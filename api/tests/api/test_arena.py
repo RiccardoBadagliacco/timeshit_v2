@@ -289,9 +289,6 @@ def test_seasons_are_separate_and_archived_ones_stay_readable(
     client, auth, clock, make_user, add_stats
 ):
     seed_roster(make_user, add_stats, 2026)
-    seed_roster(
-        make_user, add_stats, 2027, roster=[("mario", "Mario", 7000, 40)]
-    ) if False else None
     mine = make_user(7_300_001, username="newcomer")
     add_stats(mine, 2027, total=2, weight_g=2000, xp=20)
     clock.now = JAN_2_2027
@@ -354,3 +351,20 @@ def test_arena_schemas_do_not_shadow_the_config_contract(client):
     assert set(schemas["BucketOut"]["properties"]) == {"target_kg", "milestones"}
     assert set(schemas["MilestoneOut"]["properties"]) == {"kg", "label", "emoji"}
     assert set(schemas["ArenaBucketOut"]["properties"]) == BUCKET_KEYS
+
+
+def test_former_members_stay_in_archived_seasons_only(client, auth, clock, make_user, add_stats):
+    me = make_user(TELEGRAM_ID, username="mario")
+    add_stats(me, 2026, total=3, weight_g=3000, xp=30)
+    add_stats(me, 2027, total=1, weight_g=1000, xp=10)
+    gone = make_user(7_400_001, username="gone")
+    gone.is_member = False
+    add_stats(gone, 2026, total=9, weight_g=9000, xp=90)
+    add_stats(gone, 2027, total=9, weight_g=9000, xp=90)
+    clock.now = JAN_2_2027
+
+    archived = arena(client, auth, "?season=2026")
+    assert [r["user"]["username"] for r in archived["leaderboard"]] == ["gone", "mario"]
+    assert archived["bucket"]["total_kg"] == 12.0
+    current = arena(client, auth)
+    assert [r["user"]["username"] for r in current["leaderboard"]] == ["mario"]

@@ -61,7 +61,7 @@ def get_wrapped(
     row = resolve_season_or_404(session, season, now)
     cfg = load_config_or_404(row.year)
 
-    table = arena_svc.standings(session, row.id)
+    table = arena_svc.standings(session, row.id, members_only=row.ends_at > now)
     me = arena_svc.standing_of(table, user.id)
     stats = session.execute(
         select(

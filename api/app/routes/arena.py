@@ -101,7 +101,7 @@ def get_arena(
 ) -> ArenaOut:
     row = resolve_season_or_404(session, season, now)
     cfg = load_config_or_404(row.year)
-    table = svc.standings(session, row.id)
+    table = svc.standings(session, row.id, members_only=row.ends_at > now)
     me = svc.standing_of(table, user.id)
     rival, chaser = svc.rivals(table, me)
     podium_gap = svc.podium_gap_g(table, me)
@@ -157,7 +157,7 @@ def get_duel(
 ) -> DuelOut:
     row = resolve_season_or_404(session, season, now)
     cfg = load_config_or_404(row.year)
-    table = svc.standings(session, row.id)
+    table = svc.standings(session, row.id, members_only=row.ends_at > now)
     other = svc.find_opponent(table, opponent, user.id)
     if other is None:
         raise opponent_not_found()

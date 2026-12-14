@@ -5,7 +5,7 @@ from collections.abc import Sequence
 from dataclasses import dataclass
 from typing import Literal
 
-from sqlalchemy import select
+from sqlalchemy import select, true
 from sqlalchemy.orm import Session
 
 from app.models import AppUser, UserSeasonStats
@@ -50,8 +50,10 @@ def ratio(part: int, whole: int) -> float:
     return round(part / whole, 4) if whole > 0 else 1.0
 
 
-def standings(session: Session, season_id: int) -> list[Standing]:
-    """Active players of the season (current members with a live entry), best first.
+def standings(session: Session, season_id: int, *, members_only: bool = True) -> list[Standing]:
+    """Players of the season with a live entry, best first; `members_only` for the running season.
+
+    An archived season is history: whoever played it stays in it after leaving the group.
 
     One query on the derived stats: ranking is by kg, then entries, then xp, and the internal id
     settles what is left so the order never depends on the planner. Ranks are therefore unique.
@@ -72,7 +74,7 @@ def standings(session: Session, season_id: int) -> list[Standing]:
         .where(
             UserSeasonStats.season_id == season_id,
             UserSeasonStats.total > 0,
-            AppUser.is_member.is_(True),
+            AppUser.is_member.is_(True) if members_only else true(),
         )
         .order_by(
             UserSeasonStats.weight_g.desc(),
