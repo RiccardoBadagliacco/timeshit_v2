@@ -2,6 +2,7 @@
 
 import { Sheet } from "@/components/ui/Sheet";
 import { SheetRow } from "@/components/ui/SheetRow";
+import { LogoutRow } from "@/features/auth/components/LogoutRow";
 import { withSeason } from "@/features/season/lib/seasonResolution";
 import { isRouteActive } from "../lib/isRouteActive";
 import { NAV_MORE } from "../navItems";
@@ -30,6 +31,7 @@ export function MoreSheet({ open, onClose, pathname, season }: MoreSheetProps) {
           </li>
         ))}
       </ul>
+      <LogoutRow />
     </Sheet>
   );
 }

@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import { Button } from "./Button";
 import { Card } from "./Card";
 import { Icon } from "./Icon";
@@ -7,9 +8,11 @@ interface ErrorStateProps {
   description?: string;
   onRetry?: () => void;
   compact?: boolean;
+  /** Extra actions shown after the retry button. */
+  children?: ReactNode;
 }
 
-export function ErrorState({ title, description, onRetry, compact = false }: ErrorStateProps) {
+export function ErrorState({ title, description, onRetry, compact = false, children }: ErrorStateProps) {
   return (
     <Card
       role="alert"
@@ -31,6 +34,7 @@ export function ErrorState({ title, description, onRetry, compact = false }: Err
           Riprova
         </Button>
       )}
+      {children}
     </Card>
   );
 }

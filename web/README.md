@@ -15,11 +15,21 @@ Next.js (App Router, TypeScript strict, Tailwind v4), static export in `out/`. T
 - Ogni query key parte da `["season", anno]` (vedi `lib/queryKeys.ts`); la stagione si legge con `useSeason()`.
 - Ogni componente con dati ha stato di caricamento, errore e vuoto. Scritture disabilitate se `!isWritable`.
 - Credenziali: dentro Telegram `Authorization: tma <initData>`, fuori cookie + `X-CSRF-Token`. Mai loggare initData o token.
+- Login da browser (`features/auth`): `/login` (Telegram Login Widget, `NEXT_PUBLIC_BOT_USERNAME`, senza `request_access`) e `/auth/magic#t=<token>`.
+  Le chiamate di login/logout non passano da react-query: un 401/403 lì è una risposta attesa da mostrare nella pagina, non il gate di accesso.
+  Il token del magic link si legge solo dal fragment e si toglie da URL e history prima di qualunque richiesta; la pagina non carica nulla di terze parti
+  (`TelegramScript` salta `/auth/magic`). Il logout (voce "Esci" in "Altro") compare solo fuori da Telegram.
 
 ## Comandi
 `npm run dev` (proxy `/api` verso 127.0.0.1:8000), `lint`, `typecheck`, `build` (export + `csp.generated.txt`).
 
 ## Deploy (Caddy)
-`npm run build` scrive `csp.generated.txt`: snippet `header { ... }` con CSP (script-src con gli hash degli script inline di Next,
-`https://telegram.org`, `connect-src 'self'`, `frame-ancestors` Telegram) da incollare nel sito che serve `out/`. `img-src` ammette
-solo gli host delle foto profilo Telegram. Servire `out/` con `try_files {path} {path}/index.html`, `/api` verso l'API con `handle_path`.
+`npm run build` scrive `csp.generated.txt`: snippet con tre matcher e tre CSP da incollare nel sito che serve `out/` (script-src con gli hash
+degli script inline di Next, `connect-src 'self'`, `style-src 'self'`):
+- app (tutto tranne le due pagine sotto): `script-src` con `https://telegram.org`, `frame-ancestors` Telegram, `img-src` solo host delle foto profilo Telegram;
+- `/login`: in più `frame-src https://oauth.telegram.org` (il widget e' un iframe) e `'unsafe-eval'`, perche' lo script del widget trasforma
+  `data-onauth` in funzione con `eval()`. Il permesso e' confinato a questa pagina, `frame-ancestors 'none'`;
+- `/auth/magic`: nessuno script esterno (`script-src 'self'` + hash), `frame-ancestors 'none'`.
+
+Servire `out/` con `try_files {path} {path}/index.html`, `/api` verso l'API con `handle_path`. `NEXT_PUBLIC_BOT_USERNAME` va impostato
+a build time (widget di login e link "Apri il bot").

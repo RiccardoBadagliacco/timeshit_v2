@@ -23,6 +23,7 @@ export const ICON_PATHS = {
   lock: "M6 11h12v9H6zM8 11V8a4 4 0 0 1 8 0v3",
   send: "M21 4L3 11l7 3 3 7zM10 14l11-10",
   archive: "M3 5h18v4H3zM5 9v10h14V9M10 13h4",
+  logout: "M10 4H5v16h5M14 8l4 4-4 4M18 12H9",
   hourglass: "M6 3h12M6 21h12M7 3c0 5 5 6 5 9s-5 4-5 9M17 3c0 5-5 6-5 9s5 4 5 9",
 } as const;
 

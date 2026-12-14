@@ -36,5 +36,7 @@ export interface TelegramWebApp {
 declare global {
   interface Window {
     Telegram?: { WebApp?: TelegramWebApp };
+    /** Callback named in the Login Widget's data-onauth attribute; set only while the widget is mounted. */
+    onTelegramAuth?: (user: unknown) => void;
   }
 }

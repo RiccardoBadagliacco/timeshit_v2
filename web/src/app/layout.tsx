@@ -1,8 +1,8 @@
 import type { ReactNode } from "react";
 import type { Metadata, Viewport } from "next";
-import Script from "next/script";
 import { Bowlby_One, Nunito } from "next/font/google";
 import { AppProviders } from "@/features/shell/components/AppProviders";
+import { TelegramScript } from "@/lib/telegram/TelegramScript";
 import "@/styles/globals.css";
 
 // Self-hosted at build time: the browser never contacts Google Fonts.
@@ -23,7 +23,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
     // The Telegram script writes theme/viewport CSS variables on <html> before hydration.
     <html lang="it" className={`${bowlby.variable} ${nunito.variable}`} suppressHydrationWarning>
       <body>
-        <Script src="https://telegram.org/js/telegram-web-app.js" strategy="beforeInteractive" />
+        <TelegramScript />
         <AppProviders>{children}</AppProviders>
       </body>
     </html>
