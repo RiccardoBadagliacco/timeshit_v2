@@ -1,0 +1,15 @@
+.env
+.env.*
+!.env.example
+__pycache__/
+.venv/
+.pytest_cache/
+.ruff_cache/
+node_modules/
+.next/
+out/
+.DS_Store
+*.dump
+*.sql.gz
+legacy_dumps/
+reports/
