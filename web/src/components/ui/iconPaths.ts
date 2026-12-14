@@ -12,7 +12,9 @@ export const ICON_PATHS = {
   wrapped:
     "M4 10h16v10H4zM2 7h20v3H2zM12 7v13M12 7c-3 0-4-3-2-4s3 2 2 4zm0 0c3 0 4-3 2-4s-3 2-2 4z",
   close: "M6 6l12 12M18 6L6 18",
+  "chevron-left": "M15 5l-7 7 7 7",
   "chevron-right": "M9 5l7 7-7 7",
+  "arrow-right": "M5 12h14M13 6l6 6-6 6",
   "chevron-down": "M6 9l6 6 6-6",
   flame: "M12 3c1 4 5 5 5 10a5 5 0 0 1-10 0c0-2 1-3 2-4 0 2 1 3 2 3 0-3-1-5 1-9z",
   check: "M5 12l5 5 9-10",

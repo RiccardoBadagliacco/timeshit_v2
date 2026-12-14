@@ -1,6 +1,6 @@
 import { cn } from "@/lib/cn";
 
-export type ButtonVariant = "primary" | "outline" | "light";
+export type ButtonVariant = "primary" | "outline" | "light" | "inset";
 export type ButtonSize = "md" | "icon";
 
 const BASE =
@@ -11,6 +11,7 @@ const VARIANTS: Record<ButtonVariant, string> = {
     "border-3 border-ink bg-sun text-ink shadow-press rounded-tile font-display active:translate-y-[3px] active:shadow-none",
   outline: "border-2 border-line bg-surface font-black text-cream rounded-chip",
   light: "border-2 border-ink bg-cream font-black text-ink rounded-pill",
+  inset: "border-2 border-line bg-bg font-black text-cream rounded-key",
 };
 
 const SIZES: Record<ButtonSize, string> = {
