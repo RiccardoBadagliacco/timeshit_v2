@@ -12,10 +12,12 @@ from app.auth.membership import MembershipChecker, TelegramMembershipChecker
 from app.auth.routes import new_login_limiter
 from app.auth.routes import router as auth_router
 from app.auth.sessions import CSRF_HEADER
+from app.routes.achievements import router as achievements_router
 from app.routes.config import router as config_router
 from app.routes.entries import router as entries_router
 from app.routes.me import router as me_router
 from app.routes.seasons import router as seasons_router
+from app.routes.water import router as water_router
 from app.security.headers import SecurityHeadersMiddleware
 from app.security.rate_limit import TokenBucketLimiter
 from app.settings import ApiSettings, get_api_settings
@@ -135,7 +137,9 @@ def create_app(
     app.include_router(seasons_router)
     app.include_router(me_router)
     app.include_router(config_router)
+    app.include_router(achievements_router)
     app.include_router(entries_router)
+    app.include_router(water_router)
     return app
 
 

@@ -134,6 +134,54 @@ def test_create_returns_entry_xp_unlocks_and_hud(alice, db):
     assert unlock_rows(db, alice.user_id)["first"] == "engine"
 
 
+def test_create_reports_level_rank_and_nel_mirino_for_the_result_screen(alice, db):
+    data = alice.post().json()
+    assert (data["level_up"], data["previous_level"], data["rank_title"]) == (
+        False,
+        1,
+        "Novizio del WC",
+    )
+    unlocked = {u["code"] for u in data["new_unlocks"]}
+    targets = data["targets"]
+    assert len(targets) == 3
+    for target in targets:
+        assert set(target) == {"code", "title", "emoji", "description", "category", "progress"}
+        assert set(target["progress"]) == {"current", "target", "label"}
+        assert target["code"] not in unlocked
+        assert target["progress"]["current"] < target["progress"]["target"]
+    assert not {t["code"] for t in targets} & {a.code for a in CFG.achievements if a.hidden}
+    assert alice.get("/achievements").json()["targets"] == targets
+
+
+def test_create_flags_the_level_up_exactly_once(alice, clock):
+    first = alice.post().json()
+    clock.now += dt.timedelta(hours=1)
+    second = alice.post().json()
+    clock.now += dt.timedelta(hours=1)
+    third = alice.post().json()
+    steps = [
+        (d["level_up"], d["previous_level"], d["progress"]["level"])
+        for d in (first, second, third)
+    ]
+    assert steps == [(False, 1, 1), (True, 1, 2), (False, 2, 2)]
+
+
+def test_create_reports_the_new_rank_when_the_ladder_is_climbed(alice, clock):
+    seen = []
+    for _ in range(7):
+        clock.now += dt.timedelta(hours=1)
+        data = alice.post().json()
+        seen.append((data["progress"]["level"], data["rank_title"], data["level_up"]))
+    assert seen[5] == (4, "Novizio del WC", False)
+    assert seen[6] == (5, "Apprendista Scarico", True)
+
+
+def test_replayed_idempotent_post_returns_the_same_result_screen(alice):
+    key = str(uuid.uuid4())
+    first = alice.post(key=key).json()
+    assert alice.post(key=key).json() == first
+
+
 def test_delete_recomputes_stats_and_revokes_engine_unlock(alice, db, clock):
     entry_id = alice.post().json()["entry"]["id"]
     assert "first" in unlock_rows(db, alice.user_id)

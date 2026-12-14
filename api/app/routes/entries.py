@@ -20,7 +20,9 @@ from sqlalchemy.orm import Session
 from app.auth.deps import CurrentUser, rate_limit_write
 from app.clock import get_now
 from app.db import get_session
+from app.gamification import level_from_xp, load_season_config, rank_title
 from app.models import PoopEntry, Season
+from app.routes.achievements import target_out
 from app.routes.params import SeasonParam
 from app.schemas.entries import (
     DayCount,
@@ -46,12 +48,14 @@ MonthQuery = Annotated[int | None, Query(ge=1, le=12)]
 _store_guard = threading.Lock()
 
 
-def _idempotency_store(request: Request) -> svc.IdempotencyStore:
+def idempotency_store(
+    request: Request, name: str = "entries_idempotency"
+) -> svc.IdempotencyStore:
     state = request.app.state
     with _store_guard:
-        if not hasattr(state, "entries_idempotency"):
-            state.entries_idempotency = svc.IdempotencyStore()
-        store: svc.IdempotencyStore = state.entries_idempotency
+        if not hasattr(state, name):
+            setattr(state, name, svc.IdempotencyStore())
+        store: svc.IdempotencyStore = getattr(state, name)
     return store
 
 
@@ -79,6 +83,9 @@ def _entry_out(entry: PoopEntry, season_year: int) -> EntryOut:
 
 def _created(result: svc.CreatedEntry) -> EntryCreated:
     stats = result.stats
+    curve = load_season_config(result.season.year).level_curve
+    # Stats cover every entry including the new one, so the level before is what the rest earned.
+    previous_level, _, _ = level_from_xp(stats.xp - result.entry.xp_awarded, curve)
     return EntryCreated(
         entry=_entry_out(result.entry, result.season.year),
         xp=result.entry.xp_awarded,
@@ -93,10 +100,14 @@ def _created(result: svc.CreatedEntry) -> EntryCreated:
             total=stats.total,
             streak_cur=stats.streak_cur,
         ),
+        level_up=stats.level > previous_level,
+        previous_level=previous_level,
+        rank_title=rank_title(stats.level, curve),
+        targets=[target_out(t) for t in result.targets],
     )
 
 
-def _write_busy() -> HTTPException:
+def write_busy() -> HTTPException:
     return HTTPException(
         status.HTTP_503_SERVICE_UNAVAILABLE,
         detail="write_busy",
@@ -146,13 +157,13 @@ def create_entry(
         except svc.InvalidCodes as exc:
             raise _invalid_codes(exc) from None
         except svc.WriteBusy:
-            raise _write_busy() from None
+            raise write_busy() from None
 
     if idempotency_key is None:
         return produce()
     fingerprint = hashlib.sha256(body.model_dump_json().encode()).hexdigest()
     try:
-        return _idempotency_store(request).run(user_id, str(idempotency_key), fingerprint, produce)
+        return idempotency_store(request).run(user_id, str(idempotency_key), fingerprint, produce)
     except svc.IdempotencyKeyReused:
         raise HTTPException(
             status.HTTP_422_UNPROCESSABLE_CONTENT, detail="idempotency_key_reused"
@@ -177,7 +188,7 @@ def delete_entry(
     except svc.SeasonArchived:
         raise HTTPException(status.HTTP_409_CONFLICT, detail="season_archived") from None
     except svc.WriteBusy:
-        raise _write_busy() from None
+        raise write_busy() from None
     return Response(status_code=status.HTTP_204_NO_CONTENT)
 
 

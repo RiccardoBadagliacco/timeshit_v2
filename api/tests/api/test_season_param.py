@@ -1,6 +1,6 @@
 import pytest
 
-SEASON_ENDPOINTS = ["/me", "/config", "/entries", "/entries/days"]
+SEASON_ENDPOINTS = ["/me", "/config", "/achievements", "/entries", "/entries/days"]
 
 
 @pytest.mark.parametrize("path", SEASON_ENDPOINTS)

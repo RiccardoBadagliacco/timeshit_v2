@@ -6,6 +6,7 @@ from app.models.outbox import Outbox
 from app.models.season import Season
 from app.models.stats import UserSeasonStats
 from app.models.user import AppUser
+from app.models.water import WaterLog
 
 __all__ = [
     "NAMING_CONVENTION",
@@ -18,5 +19,6 @@ __all__ = [
     "Season",
     "UserAchievement",
     "UserSeasonStats",
+    "WaterLog",
     "WebSession",
 ]

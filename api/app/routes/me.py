@@ -5,12 +5,13 @@ from fastapi import APIRouter
 from sqlalchemy import func, select
 
 from app.auth.deps import CurrentUser
-from app.gamification import level_from_xp
+from app.gamification import level_from_xp, rank_title
 from app.models import PoopEntry, UserSeasonStats
 from app.routes.deps_time import Now
 from app.routes.params import SeasonParam
 from app.routes.seasons import DbSession, load_config_or_404, resolve_season_or_404
 from app.schemas.me import MeOut, ProfileOut
+from app.services.achievements import count_unlocked
 from app.services.seasons import is_writable
 
 router = APIRouter(tags=["me"])
@@ -78,4 +79,9 @@ def get_me(user: CurrentUser, session: DbSession, now: Now, season: SeasonParam 
         streak_max=stats.streak_max if stats else 0,
         last_at=stats.last_at if stats else None,
         is_writable=writable,
+        rank_title=rank_title(level, cfg.level_curve),
+        achievements_unlocked=count_unlocked(
+            session, user.id, row.id, [a.code for a in cfg.achievements]
+        ),
+        achievements_total=len(cfg.achievements),
     )

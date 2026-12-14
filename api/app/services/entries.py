@@ -19,9 +19,11 @@ from app.db_locks import lock_shared_for_app_write
 from app.gamification import SeasonConfig, SeasonStats, compute_xp, load_season_config
 from app.gamification.config import HOME_LOCATION
 from app.gamification.engine import weight_of
-from app.models import Outbox, PoopEntry, Season
+from app.gamification.trophies import trophy_progress
+from app.models import Outbox, PoopEntry, Season, UserAchievement
 from app.models.entry import DELETED_BY_USER
 from app.schemas.entries import EntryCreate
+from app.services.achievements import TargetInfo, build_targets
 from app.services.recompute import (
     RecomputeResult,
     lock_user_for_write,
@@ -89,6 +91,7 @@ class CreatedEntry:
     season: Season
     stats: SeasonStats
     new_unlocks: list[UnlockInfo]
+    targets: list[TargetInfo]
 
 
 @contextmanager
@@ -113,7 +116,7 @@ def _is_lock_timeout(exc: OperationalError) -> bool:
     return sqlstate == LOCK_NOT_AVAILABLE_SQLSTATE
 
 
-def _begin_write(session: Session, user_id: int) -> None:
+def begin_write(session: Session, user_id: int) -> None:
     session.execute(text(f"SET LOCAL lock_timeout = '{WRITE_LOCK_TIMEOUT}'"))
     lock_shared_for_app_write(session)
     lock_user_for_write(session, user_id)
@@ -194,7 +197,7 @@ def create_entry(
     session: Session, user_id: int, data: EntryCreate, now: dt.datetime
 ) -> CreatedEntry:
     """Insert an entry and everything derived from it. The caller owns commit/rollback."""
-    _begin_write(session, user_id)
+    begin_write(session, user_id)
     try:
         season = current_season(session, now)
     except SeasonNotFound:
@@ -248,14 +251,24 @@ def create_entry(
     session.add(Outbox(kind="entry_created", payload=payload))
     _enqueue_unlocks(session, user_id, season, infos, entry.id)
     session.flush()
-    return CreatedEntry(entry=entry, season=season, stats=result.stats, new_unlocks=infos)
+    unlocked = set(
+        session.scalars(
+            select(UserAchievement.code).where(
+                UserAchievement.user_id == user_id, UserAchievement.season_id == season.id
+            )
+        )
+    )
+    targets = build_targets(cfg, trophy_progress(cfg, result.entries, unlocked), unlocked)
+    return CreatedEntry(
+        entry=entry, season=season, stats=result.stats, new_unlocks=infos, targets=targets
+    )
 
 
 def delete_entry(
     session: Session, user_id: int, entry_id: int, now: dt.datetime
 ) -> RecomputeResult:
     """Soft-delete one of the caller's entries. The caller owns commit/rollback."""
-    _begin_write(session, user_id)
+    begin_write(session, user_id)
     entry = session.scalar(
         select(PoopEntry)
         .where(

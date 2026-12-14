@@ -2,7 +2,9 @@ from datetime import UTC, datetime
 
 import pytest
 
-from app.models import Season
+from app.models import AchievementDef, Season, UserAchievement
+from app.services.season_catalog import ensure_season_catalog
+from app.services.seasons import season_by_year
 from tests.api.conftest import DEC_14_2026, JAN_2_2027
 
 ME_KEYS = {
@@ -19,6 +21,9 @@ ME_KEYS = {
     "streak_max",
     "last_at",
     "is_writable",
+    "rank_title",
+    "achievements_unlocked",
+    "achievements_total",
 }
 ROME_PROFILE = {"username": "mario", "first_name": "Mario", "photo_url": "https://t.me/i/u.jpg"}
 
@@ -41,6 +46,9 @@ def test_no_stats_means_zeros_and_exact_shape(client, auth):
         "streak_max": 0,
         "last_at": None,
         "is_writable": True,
+        "rank_title": "Novizio del WC",
+        "achievements_unlocked": 0,
+        "achievements_total": 68,
     }
 
 
@@ -198,3 +206,69 @@ def test_requires_auth_before_validation(client):
 
 def test_whoami_route_still_served(client, auth):
     assert client.get("/me/whoami", headers=auth()).status_code == 200
+
+
+@pytest.mark.parametrize(
+    ("xp", "level", "title"),
+    [
+        (0, 1, "Novizio del WC"),
+        (399, 4, "Novizio del WC"),
+        (400, 5, "Apprendista Scarico"),
+        (9_900, 100, "Poop Master"),
+        (15_100, 152, "Poop Master"),
+        (19_900, 200, "Imperatore del Trono"),
+    ],
+)
+def test_rank_title_follows_the_level(client, auth, make_user, add_stats, xp, level, title):
+    add_stats(make_user(4242), total=1, xp=xp)
+    body = client.get("/me", headers=auth()).json()
+    assert (body["level"], body["rank_title"]) == (level, title)
+
+
+def _unlock(session, user, code, year=2026):
+    season = season_by_year(session, year)
+    ensure_season_catalog(session, season)
+    session.add(UserAchievement(user_id=user.id, season_id=season.id, code=code, source="engine"))
+    session.flush()
+
+
+def test_trophy_counts_are_the_callers_and_the_seasons(client, auth, make_user, migrated_session):
+    me, other = make_user(4242), make_user(9999)
+    for code in ("first", "five", "streak_3"):
+        _unlock(migrated_session, me, code)
+    _unlock(migrated_session, me, "first", year=2027)
+    _unlock(migrated_session, other, "first")
+    _unlock(migrated_session, other, "ten")
+    body = client.get("/me", headers=auth()).json()
+    assert (body["achievements_unlocked"], body["achievements_total"]) == (3, 68)
+    body = client.get("/me?season=2027", headers=auth()).json()
+    assert (body["achievements_unlocked"], body["achievements_total"]) == (1, 68)
+
+
+def test_trophy_count_ignores_codes_the_season_no_longer_defines(
+    client, auth, make_user, migrated_session
+):
+    me = make_user(4242)
+    _unlock(migrated_session, me, "first")
+    season = season_by_year(migrated_session, 2026)
+    migrated_session.add(
+        AchievementDef(season_id=season.id, code="retired", title="x", condition={"type": "x"})
+    )
+    migrated_session.flush()
+    migrated_session.add(
+        UserAchievement(user_id=me.id, season_id=season.id, code="retired", source="legacy")
+    )
+    migrated_session.flush()
+    assert client.get("/me", headers=auth()).json()["achievements_unlocked"] == 1
+
+
+def test_trophy_count_matches_the_trophies_screen(client, auth, make_user, migrated_session):
+    me = make_user(4242)
+    for code in ("first", "five", "holiday_natale"):
+        _unlock(migrated_session, me, code)
+    summary = client.get("/achievements", headers=auth()).json()["summary"]
+    me_body = client.get("/me", headers=auth()).json()
+    assert (me_body["achievements_unlocked"], me_body["achievements_total"]) == (
+        summary["unlocked"],
+        summary["total"],
+    )

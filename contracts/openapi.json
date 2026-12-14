@@ -1,6 +1,170 @@
 {
   "components": {
     "schemas": {
+      "AchievementOut": {
+        "description": "One trophy of the season, as the caller sees it.\n\nA hidden trophy the caller has not unlocked is masked: placeholder text, an opaque\n`secret_<n>` code and category \"secret\", no counter and no rarity.",
+        "properties": {
+          "category": {
+            "enum": [
+              "totals",
+              "consistency",
+              "size",
+              "location",
+              "geo",
+              "time",
+              "streak",
+              "combo",
+              "special",
+              "secret"
+            ],
+            "title": "Category",
+            "type": "string"
+          },
+          "code": {
+            "title": "Code",
+            "type": "string"
+          },
+          "description": {
+            "title": "Description",
+            "type": "string"
+          },
+          "emoji": {
+            "title": "Emoji",
+            "type": "string"
+          },
+          "hidden": {
+            "title": "Hidden",
+            "type": "boolean"
+          },
+          "progress": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/CounterOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "source": {
+            "anyOf": [
+              {
+                "enum": [
+                  "legacy",
+                  "engine"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Source"
+          },
+          "supported": {
+            "title": "Supported",
+            "type": "boolean"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          },
+          "unlocked": {
+            "title": "Unlocked",
+            "type": "boolean"
+          },
+          "unlocked_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Unlocked At"
+          },
+          "unlocked_by_pct": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Unlocked By Pct"
+          }
+        },
+        "required": [
+          "code",
+          "category",
+          "title",
+          "emoji",
+          "description",
+          "hidden",
+          "supported",
+          "unlocked",
+          "unlocked_at",
+          "source",
+          "progress",
+          "unlocked_by_pct"
+        ],
+        "title": "AchievementOut",
+        "type": "object"
+      },
+      "AchievementSummary": {
+        "properties": {
+          "total": {
+            "title": "Total",
+            "type": "integer"
+          },
+          "unlocked": {
+            "title": "Unlocked",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "unlocked",
+          "total"
+        ],
+        "title": "AchievementSummary",
+        "type": "object"
+      },
+      "AchievementsOut": {
+        "properties": {
+          "achievements": {
+            "items": {
+              "$ref": "#/components/schemas/AchievementOut"
+            },
+            "title": "Achievements",
+            "type": "array"
+          },
+          "season": {
+            "title": "Season",
+            "type": "integer"
+          },
+          "summary": {
+            "$ref": "#/components/schemas/AchievementSummary"
+          },
+          "targets": {
+            "items": {
+              "$ref": "#/components/schemas/TargetOut"
+            },
+            "title": "Targets",
+            "type": "array"
+          }
+        },
+        "required": [
+          "season",
+          "summary",
+          "achievements",
+          "targets"
+        ],
+        "title": "AchievementsOut",
+        "type": "object"
+      },
       "BucketOut": {
         "properties": {
           "milestones": {
@@ -121,6 +285,29 @@
           "level_curve"
         ],
         "title": "ConfigOut",
+        "type": "object"
+      },
+      "CounterOut": {
+        "properties": {
+          "current": {
+            "title": "Current",
+            "type": "integer"
+          },
+          "label": {
+            "title": "Label",
+            "type": "string"
+          },
+          "target": {
+            "title": "Target",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "current",
+          "target",
+          "label"
+        ],
+        "title": "CounterOut",
         "type": "object"
       },
       "DayCount": {
@@ -269,6 +456,10 @@
           "entry": {
             "$ref": "#/components/schemas/EntryOut"
           },
+          "level_up": {
+            "title": "Level Up",
+            "type": "boolean"
+          },
           "new_unlocks": {
             "items": {
               "$ref": "#/components/schemas/UnlockOut"
@@ -276,8 +467,23 @@
             "title": "New Unlocks",
             "type": "array"
           },
+          "previous_level": {
+            "title": "Previous Level",
+            "type": "integer"
+          },
           "progress": {
             "$ref": "#/components/schemas/ProgressOut"
+          },
+          "rank_title": {
+            "title": "Rank Title",
+            "type": "string"
+          },
+          "targets": {
+            "items": {
+              "$ref": "#/components/schemas/TargetOut"
+            },
+            "title": "Targets",
+            "type": "array"
           },
           "xp": {
             "title": "Xp",
@@ -288,7 +494,11 @@
           "entry",
           "xp",
           "new_unlocks",
-          "progress"
+          "progress",
+          "level_up",
+          "previous_level",
+          "rank_title",
+          "targets"
         ],
         "title": "EntryCreated",
         "type": "object"
@@ -578,6 +788,14 @@
       },
       "MeOut": {
         "properties": {
+          "achievements_total": {
+            "title": "Achievements Total",
+            "type": "integer"
+          },
+          "achievements_unlocked": {
+            "title": "Achievements Unlocked",
+            "type": "integer"
+          },
           "is_writable": {
             "title": "Is Writable",
             "type": "boolean"
@@ -597,6 +815,10 @@
           "level": {
             "title": "Level",
             "type": "integer"
+          },
+          "rank_title": {
+            "title": "Rank Title",
+            "type": "string"
           },
           "season": {
             "title": "Season",
@@ -651,7 +873,10 @@
           "streak_cur",
           "streak_max",
           "last_at",
-          "is_writable"
+          "is_writable",
+          "rank_title",
+          "achievements_unlocked",
+          "achievements_total"
         ],
         "title": "MeOut",
         "type": "object"
@@ -894,6 +1119,56 @@
         "title": "SizeOut",
         "type": "object"
       },
+      "TargetOut": {
+        "description": "A locked, visible trophy with a counter: \"nel mirino\".",
+        "properties": {
+          "category": {
+            "enum": [
+              "totals",
+              "consistency",
+              "size",
+              "location",
+              "geo",
+              "time",
+              "streak",
+              "combo",
+              "special",
+              "secret"
+            ],
+            "title": "Category",
+            "type": "string"
+          },
+          "code": {
+            "title": "Code",
+            "type": "string"
+          },
+          "description": {
+            "title": "Description",
+            "type": "string"
+          },
+          "emoji": {
+            "title": "Emoji",
+            "type": "string"
+          },
+          "progress": {
+            "$ref": "#/components/schemas/CounterOut"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          }
+        },
+        "required": [
+          "code",
+          "title",
+          "emoji",
+          "description",
+          "category",
+          "progress"
+        ],
+        "title": "TargetOut",
+        "type": "object"
+      },
       "UnlockOut": {
         "properties": {
           "code": {
@@ -956,6 +1231,43 @@
         ],
         "title": "ValidationError",
         "type": "object"
+      },
+      "WaterAdd": {
+        "description": "Body of POST /water. Identity and time are the server's, so unknown fields are dropped.",
+        "properties": {
+          "amount_ml": {
+            "default": 250,
+            "maximum": 1500.0,
+            "minimum": 1.0,
+            "title": "Amount Ml",
+            "type": "integer"
+          }
+        },
+        "title": "WaterAdd",
+        "type": "object"
+      },
+      "WaterToday": {
+        "properties": {
+          "consumed_ml": {
+            "title": "Consumed Ml",
+            "type": "integer"
+          },
+          "glasses": {
+            "title": "Glasses",
+            "type": "integer"
+          },
+          "goal_ml": {
+            "title": "Goal Ml",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "consumed_ml",
+          "goal_ml",
+          "glasses"
+        ],
+        "title": "WaterToday",
+        "type": "object"
       }
     }
   },
@@ -965,6 +1277,57 @@
   },
   "openapi": "3.1.0",
   "paths": {
+    "/achievements": {
+      "get": {
+        "operationId": "get_achievements_achievements_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "season",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maximum": 2100,
+                  "minimum": 2000,
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Season"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AchievementsOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Get Achievements",
+        "tags": [
+          "achievements"
+        ]
+      }
+    },
     "/auth/logout": {
       "post": {
         "operationId": "logout_auth_logout_post",
@@ -1539,6 +1902,96 @@
         "summary": "Get Current Season",
         "tags": [
           "seasons"
+        ]
+      }
+    },
+    "/water": {
+      "post": {
+        "operationId": "add_water_water_post",
+        "parameters": [
+          {
+            "description": "Optional UUID against double taps: the same (user, key) gets the first response back for 10 minutes. Kept in process memory, so it only holds on a single worker.",
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "uuid",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Optional UUID against double taps: the same (user, key) gets the first response back for 10 minutes. Kept in process memory, so it only holds on a single worker.",
+              "title": "Idempotency-Key"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "anyOf": [
+                  {
+                    "$ref": "#/components/schemas/WaterAdd"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "title": "Body"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WaterToday"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Add Water",
+        "tags": [
+          "water"
+        ]
+      }
+    },
+    "/water/today": {
+      "get": {
+        "operationId": "water_today_water_today_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WaterToday"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Water Today",
+        "tags": [
+          "water"
         ]
       }
     }
