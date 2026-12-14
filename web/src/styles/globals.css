@@ -1,0 +1,110 @@
+@import "tailwindcss";
+
+/* Single source of truth for the design tokens: components only use these utilities. */
+@theme {
+  --color-*: initial;
+  --color-transparent: transparent;
+  --color-white: #ffffff;
+  --color-bg: #15132b;
+  --color-bg-dot: #2b2859;
+  --color-surface: #211e45;
+  --color-line: #3d3980;
+  --color-ink: #0b0a18;
+  --color-ink-mute: #4a4566;
+  --color-cream: #fff6e0;
+  --color-cream-edge: #bfb59a;
+  --color-cream-line: #d8cfc2;
+  --color-sun: #ffd23f;
+  --color-sun-edge: #b8860b;
+  --color-sky: #5b8cff;
+  --color-sky-edge: #2f4fb8;
+  --color-brown: #9a6238;
+  --color-mute: #b9b4e0;
+  --color-idle: #d9d5f5;
+  --color-scrim: #0b0a18b3;
+
+  --radius-chip: 12px;
+  --radius-tile: 16px;
+  --radius-hud: 22px;
+  --radius-card: 24px;
+  --radius-pill: 99px;
+
+  --shadow-hud: 0 5px 0 var(--color-ink);
+  --shadow-card: 0 6px 0 var(--color-ink);
+  --shadow-sheet: 0 8px 0 var(--color-cream-edge);
+  --shadow-active: 0 3px 0 var(--color-sun-edge);
+  --shadow-press: 0 3px 0 var(--color-ink);
+  --shadow-sky: 0 6px 0 var(--color-sky-edge);
+
+  --text-tiny: 10px;
+  --text-label: 11px;
+  --text-small: 12px;
+  --text-body: 13px;
+  --text-lead: 15px;
+  --text-name: 17px;
+  --text-title: 20px;
+  --text-heading: 28px;
+
+  --container-app: 430px;
+
+  --tracking-nav: 0.02em;
+  --tracking-badge: 0.06em;
+  --tracking-label: 0.08em;
+}
+
+@theme inline {
+  --font-sans: var(--font-nunito), system-ui, sans-serif;
+}
+
+/* Bowlby One ships a single weight: pinning it avoids a synthetic bold inherited from the body. */
+@utility font-display {
+  font-family: var(--font-bowlby), "Arial Black", sans-serif;
+  font-weight: 400;
+}
+
+@utility bg-dots {
+  background-color: var(--color-bg);
+  background-image: radial-gradient(var(--color-bg-dot) 1.5px, transparent 1.5px);
+  background-size: 18px 18px;
+}
+
+@layer base {
+  html {
+    color-scheme: dark;
+    background-color: var(--color-bg);
+    -webkit-text-size-adjust: 100%;
+  }
+
+  body {
+    margin: 0;
+    font-family: var(--font-sans);
+    font-weight: 700;
+    color: var(--color-cream);
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  :focus-visible {
+    outline: 3px solid var(--color-sun);
+    outline-offset: 2px;
+  }
+
+  [data-surface="cream"] :focus-visible {
+    outline-color: var(--color-ink);
+  }
+
+  dialog {
+    max-width: none;
+    max-height: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
