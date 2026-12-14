@@ -151,7 +151,7 @@ test.describe("browser login", () => {
     await stubWidget(page);
     await page.goto("/login/");
 
-    await expect(page.getByRole("heading", { name: "Accedi a PoopLog" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Accedi a Timeshit" })).toBeVisible();
     const button = page.getByRole("button", { name: "Accedi con Telegram" });
     await expect(button).toBeVisible();
     // No script attribute is ever evaluated: everything goes through Telegram.Login.auth.

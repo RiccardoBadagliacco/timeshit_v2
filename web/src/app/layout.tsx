@@ -10,7 +10,7 @@ const bowlby = Bowlby_One({ weight: "400", subsets: ["latin"], display: "swap", 
 const nunito = Nunito({ weight: ["700", "900"], subsets: ["latin"], display: "swap", variable: "--font-nunito" });
 
 export const metadata: Metadata = {
-  title: { default: "PoopLog", template: "%s · PoopLog" },
+  title: { default: "Timeshit", template: "%s · Timeshit" },
   description: "Il diario delle sedute del gruppo.",
   robots: { index: false, follow: false },
   referrer: "no-referrer",
@@ -21,7 +21,7 @@ export const metadata: Metadata = {
     ],
     apple: [{ url: "/icons/apple-touch-icon.png", sizes: "180x180", type: "image/png" }],
   },
-  appleWebApp: { capable: true, title: "PoopLog", statusBarStyle: "black-translucent" },
+  appleWebApp: { capable: true, title: "Timeshit", statusBarStyle: "black-translucent" },
   // Next 15 renders `capable` as mobile-web-app-capable only; Safari on iOS still keys on the Apple name.
   other: { "apple-mobile-web-app-capable": "yes" },
 };

@@ -8,8 +8,8 @@ export const dynamic = "force-static";
 export default function manifest(): MetadataRoute.Manifest {
   return {
     id: "/",
-    name: "PoopLog",
-    short_name: "PoopLog",
+    name: "Timeshit",
+    short_name: "Timeshit",
     description: "Il diario delle sedute del gruppo.",
     lang: "it",
     start_url: "/wc/",

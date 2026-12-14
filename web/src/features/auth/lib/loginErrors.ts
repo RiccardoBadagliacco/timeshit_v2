@@ -8,7 +8,7 @@ export interface LoginFailure {
 // status is null when the request never got an answer (offline, blocked).
 export function loginFailure(method: LoginMethod, status: number | null): LoginFailure {
   if (status === 403) {
-    return { title: "Solo per membri del gruppo", description: "Questo account Telegram non fa parte del gruppo di PoopLog." };
+    return { title: "Solo per membri del gruppo", description: "Questo account Telegram non fa parte del gruppo di Timeshit." };
   }
   if (status === 401) {
     return method === "magic"

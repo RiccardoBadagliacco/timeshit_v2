@@ -54,7 +54,7 @@ export function LoginView() {
   if (telegram !== null) {
     return (
       <Screen>
-        <Loader label="Apertura di PoopLog" />
+        <Loader label="Apertura di Timeshit" />
       </Screen>
     );
   }
@@ -65,7 +65,7 @@ export function LoginView() {
         <PoopMascot size={64} className="motion-safe:animate-float" />
         <h1 className="m-0 font-display text-heading leading-[1.05]">
           Accedi a<br />
-          <span className="text-sun">PoopLog</span>
+          <span className="text-sun">Timeshit</span>
         </h1>
         <p className="m-0 max-w-[30ch] text-body text-mute">
           Entra con il tuo account Telegram. Possono accedere solo i membri del gruppo.
@@ -78,7 +78,7 @@ export function LoginView() {
         <EmptyState
           icon="lock"
           title="Accesso dal browser non disponibile"
-          description="Apri PoopLog da Telegram per entrare."
+          description="Apri Timeshit da Telegram per entrare."
         />
       ) : (
         <Card className="flex flex-col items-center gap-3 px-4 py-6">

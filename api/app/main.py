@@ -93,7 +93,7 @@ def create_app(
             close()
 
     docs = {} if settings.is_dev else {"docs_url": None, "redoc_url": None, "openapi_url": None}
-    app = FastAPI(title="PoopLog API", lifespan=lifespan, **docs)
+    app = FastAPI(title="Timeshit API", lifespan=lifespan, **docs)
     app.state.settings = settings
     app.state.membership_checker = checker
     app.state.auth_resolvers = build_resolvers(settings)
