@@ -14,9 +14,25 @@ export const metadata: Metadata = {
   description: "Il diario delle sedute del gruppo.",
   robots: { index: false, follow: false },
   referrer: "no-referrer",
+  icons: {
+    icon: [
+      { url: "/icons/favicon-32.png", sizes: "32x32", type: "image/png" },
+      { url: "/icons/icon-192.png", sizes: "192x192", type: "image/png" },
+    ],
+    apple: [{ url: "/icons/apple-touch-icon.png", sizes: "180x180", type: "image/png" }],
+  },
+  appleWebApp: { capable: true, title: "PoopLog", statusBarStyle: "black-translucent" },
+  // Next 15 renders `capable` as mobile-web-app-capable only; Safari on iOS still keys on the Apple name.
+  other: { "apple-mobile-web-app-capable": "yes" },
 };
 
-export const viewport: Viewport = { width: "device-width", initialScale: 1, viewportFit: "cover" };
+export const viewport: Viewport = {
+  width: "device-width",
+  initialScale: 1,
+  viewportFit: "cover",
+  // Same value as --color-bg: the status bar blends with the page.
+  themeColor: "#15132b",
+};
 
 export default function RootLayout({ children }: { children: ReactNode }) {
   return (

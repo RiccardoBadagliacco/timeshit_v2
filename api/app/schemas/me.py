@@ -23,3 +23,6 @@ class MeOut(BaseModel):
     streak_max: int
     last_at: datetime | None
     is_writable: bool
+    rank_title: str
+    achievements_unlocked: int
+    achievements_total: int

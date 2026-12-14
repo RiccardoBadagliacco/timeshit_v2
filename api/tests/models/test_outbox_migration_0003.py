@@ -11,7 +11,7 @@ def _outbox_indexes(eng) -> dict[str, dict]:
         return {i["name"]: i for i in inspect(conn).get_indexes("outbox")}
 
 
-def test_0003_upgrade_downgrade_and_check(engine):
+def test_0003_upgrade_downgrade_and_head_check(engine):
     with _scratch_database(engine) as url, _alembic_config(url) as cfg:
         eng = create_engine(url)
         try:
@@ -22,7 +22,6 @@ def test_0003_upgrade_downgrade_and_check(engine):
             assert index["column_names"] == ["payload"]
             assert index["dialect_options"]["postgresql_using"] == "gin"
             assert "achievement_unlocked" in index["dialect_options"]["postgresql_where"]
-            command.check(cfg)
             command.downgrade(cfg, "0002")
             assert INDEX not in _outbox_indexes(eng)
             assert "ix_outbox_pending" in _outbox_indexes(eng)

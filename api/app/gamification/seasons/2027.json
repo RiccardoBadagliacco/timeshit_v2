@@ -112,7 +112,16 @@
   "default_weight_g": 180,
   "level_curve": {
     "kind": "linear",
-    "xp_per_level": 100
+    "xp_per_level": 100,
+    "ranks": [
+      { "min_level": 1, "title": "Novizio del WC" },
+      { "min_level": 5, "title": "Apprendista Scarico" },
+      { "min_level": 10, "title": "Habitué del Trono" },
+      { "min_level": 25, "title": "Maestro del Sifone" },
+      { "min_level": 50, "title": "Veterano del Bidet" },
+      { "min_level": 100, "title": "Poop Master" },
+      { "min_level": 200, "title": "Imperatore del Trono" }
+    ]
   },
   "water_goal_ml": 2000,
   "bucket": {

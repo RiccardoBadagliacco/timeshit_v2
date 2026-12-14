@@ -16,6 +16,7 @@ from app.gamification.engine import (
     local_date_of,
     make_entry,
     progress,
+    rank_title,
 )
 from tests.gamification.helpers import ROME, UTC, entry, rome
 
@@ -50,6 +51,22 @@ def test_level_from_xp_legacy_curve(xp, expected):
 
 def test_level_curve_from_config():
     assert level_from_xp(250, LevelCurve(xp_per_level=50)) == (6, 0, 50)
+
+
+def test_rank_title_follows_the_ladder(cfg26):
+    curve = cfg26.level_curve
+    assert rank_title(1, curve) == "Novizio del WC"
+    assert rank_title(4, curve) == "Novizio del WC"
+    assert rank_title(5, curve) == "Apprendista Scarico"
+    assert rank_title(99, curve) == "Veterano del Bidet"
+    assert rank_title(100, curve) == "Poop Master"
+    assert rank_title(152, curve) == "Poop Master"
+    assert rank_title(10_000, curve) == cfg26.level_curve.ranks[-1].title
+
+
+def test_rank_title_needs_a_ladder():
+    with pytest.raises(ValueError, match="ranks"):
+        rank_title(3, LevelCurve())
 
 
 def test_compute_xp_samples(cfg26):

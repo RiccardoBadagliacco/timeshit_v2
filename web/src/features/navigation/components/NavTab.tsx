@@ -15,11 +15,11 @@ export function NavTab({ item, href, active }: NavTabProps) {
       href={href}
       aria-current={active ? "page" : undefined}
       className={cn(
-        "flex flex-col items-center justify-center gap-[3px] rounded-tile no-underline",
-        active ? "bg-sun text-ink shadow-active" : "text-idle",
+        "press relative flex flex-col items-center justify-center gap-[3px] rounded-tile no-underline",
+        active ? "text-ink" : "text-idle",
       )}
     >
-      <Icon name={item.icon} />
+      <Icon name={item.icon} className={active ? "animate-pop" : undefined} />
       <span className="text-label leading-none font-black tracking-nav">{item.label}</span>
     </Link>
   );

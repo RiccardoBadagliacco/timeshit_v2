@@ -1,0 +1,110 @@
+"use client";
+
+import { useEffect, useRef } from "react";
+import Link from "next/link";
+import { AnimatedNumber } from "@/components/ui/AnimatedNumber";
+import { Confetti } from "@/components/ui/Confetti";
+import { ProgressBar } from "@/components/ui/ProgressBar";
+import { stagger } from "@/components/ui/stagger";
+import { withSeason } from "@/features/season/lib/seasonResolution";
+import type { EntryCreated } from "@/lib/api/types";
+import { cn } from "@/lib/cn";
+
+interface OutcomeCardProps {
+  created: EntryCreated;
+  season: number;
+  onAgain: () => void;
+}
+
+export function OutcomeCard({ created, season, onAgain }: OutcomeCardProps) {
+  const heading = useRef<HTMLHeadingElement>(null);
+  const target = created.targets[0];
+  const streak = created.progress.streak_cur;
+
+  useEffect(() => {
+    heading.current?.focus();
+  }, []);
+
+  return (
+    <section
+      aria-labelledby="wc-outcome-title"
+      data-surface="cream"
+      className="relative flex animate-pop-in flex-col gap-3.5 rounded-card border-3 border-ink bg-sun px-4 py-4.5 text-ink shadow-sun"
+    >
+      <div className="flex items-center justify-between gap-2.5">
+        <h2
+          id="wc-outcome-title"
+          ref={heading}
+          tabIndex={-1}
+          className="m-0 -rotate-2 font-display text-season-big leading-none"
+        >
+          Flushata epica!
+        </h2>
+        <p className="m-0 flex-none rounded-chip bg-ink px-2.5 py-2 font-display text-handle leading-none text-sun">
+          +<AnimatedNumber value={created.xp} /> XP
+        </p>
+      </div>
+      <p className="m-0 text-lead leading-snug font-bold">
+        Verbale archiviato al quartier generale. Streak: {streak} {streak === 1 ? "giorno" : "giorni"} di fila.
+      </p>
+
+      {created.level_up && (
+        <div className="relative flex animate-pop-in flex-col gap-0.5 rounded-key border-2 border-ink bg-sky px-3 py-2.5 stagger-2">
+          <p className="m-0 font-display text-sub leading-none">
+            Livello {created.previous_level} → {created.progress.level}
+          </p>
+          <p className="m-0 text-body font-black">Ora sei {created.rank_title}</p>
+          <Confetti />
+        </div>
+      )}
+
+      {created.new_unlocks.length > 0 && (
+        <div className="flex flex-col gap-1.5 rounded-key border-2 border-ink bg-cream px-3 py-2.5">
+          <h3 className="m-0 text-label font-black tracking-label text-ink-mute">TROFEI SBLOCCATI</h3>
+          <ul className="m-0 flex list-none flex-col gap-1 p-0">
+            {created.new_unlocks.map((unlock, index) => (
+              <li key={unlock.code} className={cn("animate-pop-in text-body font-black", stagger(index + 3))}>
+                <span aria-hidden="true">{unlock.emoji}</span> {unlock.title}
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
+
+      {target && (
+        <div className="flex flex-col gap-1.5 rounded-key border-2 border-ink bg-cream px-3 py-2.5">
+          <div className="flex justify-between gap-2 text-body font-black">
+            <span className="min-w-0 truncate">
+              Nel mirino: {target.title}
+            </span>
+            <span className="tabular-nums">
+              {target.progress.current}/{target.progress.target}
+            </span>
+          </div>
+          <ProgressBar
+            value={target.progress.current}
+            max={target.progress.target}
+            tone="sky"
+            label={`${target.title}: ${target.progress.current} su ${target.progress.target}`}
+          />
+        </div>
+      )}
+
+      <div className="grid grid-cols-2 gap-2.5">
+        <button
+          type="button"
+          onClick={onAgain}
+          className="press flex min-h-12 cursor-pointer items-center justify-center rounded-key border-0 bg-ink text-body font-black text-cream"
+        >
+          Un&apos;altra
+        </button>
+        <Link
+          href={withSeason("/arena/", season)}
+          className="press flex min-h-12 items-center justify-center rounded-key border-2 border-ink bg-cream text-body font-black text-ink no-underline"
+        >
+          Vai in classifica
+        </Link>
+      </div>
+    </section>
+  );
+}

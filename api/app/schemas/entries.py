@@ -13,6 +13,8 @@ from pydantic import (
     model_validator,
 )
 
+from app.schemas.achievements import TargetOut
+
 # Bidi controls and zero-width characters: invisible, yet they reorder or hide text in other
 # users' clients and in the bot messages the note ends up in. U+200D (ZWJ) stays allowed because
 # composed emoji need it and it cannot reorder text.
@@ -118,6 +120,10 @@ class EntryCreated(BaseModel):
     xp: int
     new_unlocks: list[UnlockOut]
     progress: ProgressOut
+    level_up: bool
+    previous_level: int
+    rank_title: str
+    targets: list[TargetOut]
 
 
 class EntryList(BaseModel):

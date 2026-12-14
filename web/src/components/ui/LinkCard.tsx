@@ -24,7 +24,7 @@ export function LinkCard({ href, tone, title, description, leading }: LinkCardPr
     <Link
       href={href}
       className={cn(
-        "flex items-center gap-3 rounded-link border-3 border-ink px-4 py-3.5 text-ink no-underline",
+        "press press-drop-6 flex items-center gap-3 rounded-link border-3 border-ink px-4 py-3.5 text-ink no-underline",
         TONES[tone],
       )}
     >

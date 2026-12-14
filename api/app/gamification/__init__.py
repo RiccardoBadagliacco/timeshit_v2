@@ -10,6 +10,7 @@ from app.gamification.engine import (
     local_date_of,
     make_entry,
     progress,
+    rank_title,
 )
 from app.gamification.legacy import map_legacy_entry, sanitize_legacy_coords
 
@@ -28,5 +29,6 @@ __all__ = [
     "make_entry",
     "map_legacy_entry",
     "progress",
+    "rank_title",
     "sanitize_legacy_coords",
 ]

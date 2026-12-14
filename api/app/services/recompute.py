@@ -2,7 +2,7 @@ from __future__ import annotations
 
 import datetime as dt
 from collections.abc import Sequence
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from typing import Any
 
 from sqlalchemy import select, text
@@ -30,6 +30,7 @@ class RecomputeResult:
     removed_unlocks: tuple[str, ...] = ()
     stats_inserted: bool = False
     stats_updated: bool = False
+    entries: tuple[EntryFact, ...] = ()
 
 
 def lock_user_for_write(session: Session, user_id: int) -> None:
@@ -157,4 +158,4 @@ def recompute_user_season(
     )
     result = apply_recompute(session, cfg, season, user_id, entries, stats_row, unlock_rows, now)
     session.flush()
-    return result
+    return replace(result, entries=tuple(entries))

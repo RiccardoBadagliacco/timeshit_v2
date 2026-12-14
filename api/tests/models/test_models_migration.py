@@ -15,6 +15,7 @@ EXPECTED_TABLES = {
     "user_achievement",
     "user_season_stats",
     "outbox",
+    "water_log",
 }
 
 

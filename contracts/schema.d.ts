@@ -4,6 +4,23 @@
  */
 
 export interface paths {
+    "/achievements": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Achievements */
+        get: operations["get_achievements_achievements_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/auth/logout": {
         parameters: {
             query?: never;
@@ -260,10 +277,96 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/water": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Add Water */
+        post: operations["add_water_water_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/water/today": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Water Today */
+        get: operations["water_today_water_today_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        /**
+         * AchievementOut
+         * @description One trophy of the season, as the caller sees it.
+         *
+         *     A hidden trophy the caller has not unlocked is masked: placeholder text, an opaque
+         *     `secret_<n>` code and category "secret", no counter and no rarity.
+         */
+        AchievementOut: {
+            /**
+             * Category
+             * @enum {string}
+             */
+            category: "totals" | "consistency" | "size" | "location" | "geo" | "time" | "streak" | "combo" | "special" | "secret";
+            /** Code */
+            code: string;
+            /** Description */
+            description: string;
+            /** Emoji */
+            emoji: string;
+            /** Hidden */
+            hidden: boolean;
+            progress: components["schemas"]["CounterOut"] | null;
+            /** Source */
+            source: ("legacy" | "engine") | null;
+            /** Supported */
+            supported: boolean;
+            /** Title */
+            title: string;
+            /** Unlocked */
+            unlocked: boolean;
+            /** Unlocked At */
+            unlocked_at: string | null;
+            /** Unlocked By Pct */
+            unlocked_by_pct: number | null;
+        };
+        /** AchievementSummary */
+        AchievementSummary: {
+            /** Total */
+            total: number;
+            /** Unlocked */
+            unlocked: number;
+        };
+        /** AchievementsOut */
+        AchievementsOut: {
+            /** Achievements */
+            achievements: components["schemas"]["AchievementOut"][];
+            /** Season */
+            season: number;
+            summary: components["schemas"]["AchievementSummary"];
+            /** Targets */
+            targets: components["schemas"]["TargetOut"][];
+        };
         /** BucketOut */
         BucketOut: {
             /** Milestones */
@@ -304,6 +407,15 @@ export interface components {
             timezone: string;
             /** Water Goal Ml */
             water_goal_ml: number;
+        };
+        /** CounterOut */
+        CounterOut: {
+            /** Current */
+            current: number;
+            /** Label */
+            label: string;
+            /** Target */
+            target: number;
         };
         /** DayCount */
         DayCount: {
@@ -350,9 +462,17 @@ export interface components {
         /** EntryCreated */
         EntryCreated: {
             entry: components["schemas"]["EntryOut"];
+            /** Level Up */
+            level_up: boolean;
             /** New Unlocks */
             new_unlocks: components["schemas"]["UnlockOut"][];
+            /** Previous Level */
+            previous_level: number;
             progress: components["schemas"]["ProgressOut"];
+            /** Rank Title */
+            rank_title: string;
+            /** Targets */
+            targets: components["schemas"]["TargetOut"][];
             /** Xp */
             xp: number;
         };
@@ -455,12 +575,18 @@ export interface components {
         };
         /** MeOut */
         MeOut: {
+            /** Achievements Total */
+            achievements_total: number;
+            /** Achievements Unlocked */
+            achievements_unlocked: number;
             /** Is Writable */
             is_writable: boolean;
             /** Last At */
             last_at: string | null;
             /** Level */
             level: number;
+            /** Rank Title */
+            rank_title: string;
             /** Season */
             season: number;
             /** Streak Cur */
@@ -574,6 +700,26 @@ export interface components {
             /** Xp */
             xp: number;
         };
+        /**
+         * TargetOut
+         * @description A locked, visible trophy with a counter: "nel mirino".
+         */
+        TargetOut: {
+            /**
+             * Category
+             * @enum {string}
+             */
+            category: "totals" | "consistency" | "size" | "location" | "geo" | "time" | "streak" | "combo" | "special" | "secret";
+            /** Code */
+            code: string;
+            /** Description */
+            description: string;
+            /** Emoji */
+            emoji: string;
+            progress: components["schemas"]["CounterOut"];
+            /** Title */
+            title: string;
+        };
         /** UnlockOut */
         UnlockOut: {
             /** Code */
@@ -596,6 +742,26 @@ export interface components {
             /** Error Type */
             type: string;
         };
+        /**
+         * WaterAdd
+         * @description Body of POST /water. Identity and time are the server's, so unknown fields are dropped.
+         */
+        WaterAdd: {
+            /**
+             * Amount Ml
+             * @default 250
+             */
+            amount_ml: number;
+        };
+        /** WaterToday */
+        WaterToday: {
+            /** Consumed Ml */
+            consumed_ml: number;
+            /** Glasses */
+            glasses: number;
+            /** Goal Ml */
+            goal_ml: number;
+        };
     };
     responses: never;
     parameters: never;
@@ -605,6 +771,37 @@ export interface components {
 }
 export type $defs = Record<string, never>;
 export interface operations {
+    get_achievements_achievements_get: {
+        parameters: {
+            query?: {
+                season?: number | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AchievementsOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     logout_auth_logout_post: {
         parameters: {
             query?: never;
@@ -1020,6 +1217,62 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["SeasonOut"];
+                };
+            };
+        };
+    };
+    add_water_water_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Optional UUID against double taps: the same (user, key) gets the first response back for 10 minutes. Kept in process memory, so it only holds on a single worker. */
+                "Idempotency-Key"?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["WaterAdd"] | null;
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WaterToday"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    water_today_water_today_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WaterToday"];
                 };
             };
         };

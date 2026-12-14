@@ -21,7 +21,7 @@ export function ErrorState({ title, description, onRetry, compact = false, child
     >
       <div
         aria-hidden="true"
-        className="flex size-11 shrink-0 -rotate-4 items-center justify-center rounded-tile border-3 border-ink bg-sun text-ink"
+        className="flex size-11 shrink-0 animate-wiggle -rotate-4 items-center justify-center rounded-tile border-3 border-ink bg-sun text-ink"
       >
         <Icon name="refresh" size={22} />
       </div>

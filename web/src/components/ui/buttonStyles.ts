@@ -4,11 +4,11 @@ export type ButtonVariant = "primary" | "outline" | "light" | "inset";
 export type ButtonSize = "md" | "icon";
 
 const BASE =
-  "inline-flex cursor-pointer items-center justify-center gap-2 no-underline disabled:cursor-not-allowed disabled:opacity-60";
+  "press inline-flex cursor-pointer items-center justify-center gap-2 no-underline disabled:cursor-not-allowed disabled:opacity-60";
 
 const VARIANTS: Record<ButtonVariant, string> = {
   primary:
-    "border-3 border-ink bg-sun text-ink shadow-press rounded-tile font-display active:translate-y-[3px] active:shadow-none",
+    "border-3 border-ink bg-sun text-ink shadow-press rounded-tile font-display press-drop-3",
   outline: "border-2 border-line bg-surface font-black text-cream rounded-chip",
   light: "border-2 border-ink bg-cream font-black text-ink rounded-pill",
   inset: "border-2 border-line bg-bg font-black text-cream rounded-key",

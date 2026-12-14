@@ -1,13 +1,15 @@
 "use client";
 
 import { useMemo } from "react";
+import { AnimatedNumber } from "@/components/ui/AnimatedNumber";
 import { Chip } from "@/components/ui/Chip";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { ErrorState } from "@/components/ui/ErrorState";
-import { Skeleton } from "@/components/ui/Skeleton";
+import { stagger } from "@/components/ui/stagger";
 import { useConfig } from "@/features/config/hooks/useConfig";
 import { useEntries } from "../hooks/useEntries";
 import { dayTitle } from "../lib/monthCalendar";
+import { EntriesSkeleton } from "./EntriesSkeleton";
 import { EntryCard } from "./EntryCard";
 
 interface DayDetailProps {
@@ -42,8 +44,8 @@ export function DayDetail({ season, month, date }: DayDetailProps) {
     body =
       entries.length > 0 ? (
         <ul aria-label={`Log di ${title}`} className="m-0 flex list-none flex-col gap-3 p-0">
-          {entries.map((entry) => (
-            <li key={entry.id}>
+          {entries.map((entry, index) => (
+            <li key={entry.id} className={`animate-slide-up ${stagger(index)}`}>
               <EntryCard entry={entry} config={config} />
             </li>
           ))}
@@ -52,23 +54,18 @@ export function DayDetail({ season, month, date }: DayDetailProps) {
         <EmptyState icon="wc" title="Nessun log" description="Questo giorno è rimasto a secco." />
       );
   } else if (isPending) {
-    body = (
-      <div role="status" aria-busy="true">
-        <span className="sr-only">Caricamento log</span>
-        <Skeleton className="h-[82px] w-full rounded-entry" />
-      </div>
-    );
+    body = <EntriesSkeleton />;
   } else if (isError) {
     body = <ErrorState compact title="Log non disponibili" onRetry={() => void refetch()} />;
   }
 
   return (
     <section aria-label={`Dettaglio di ${title}`} className="flex flex-col gap-3">
-      <div className="flex items-center justify-between gap-2.5">
+      <div className="flex min-h-[35px] items-center justify-between gap-2.5">
         <h2 className="m-0 font-display text-sub leading-tight">{title}</h2>
         {entries.length > 0 && (
           <Chip tone="sun" tilt="right" size="md">
-            +{xp} XP
+            +<AnimatedNumber value={xp} durationMs={500} /> XP
           </Chip>
         )}
       </div>

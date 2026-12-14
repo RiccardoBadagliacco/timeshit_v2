@@ -8,7 +8,7 @@ import { EmptyState } from "@/components/ui/EmptyState";
 import { ErrorState } from "@/components/ui/ErrorState";
 import { PoopMascot } from "@/components/ui/PoopMascot";
 import { Screen } from "@/components/ui/Screen";
-import { Skeleton } from "@/components/ui/Skeleton";
+import { Loader } from "@/components/ui/Loader";
 import { BOT_ID, BOT_URL, BOT_USERNAME } from "@/lib/env";
 import { useTelegram } from "@/lib/telegram";
 import { postWidgetLogin } from "../api";
@@ -54,7 +54,7 @@ export function LoginView() {
   if (telegram !== null) {
     return (
       <Screen>
-        <Skeleton className="h-40 w-full rounded-card" />
+        <Loader label="Apertura di PoopLog" />
       </Screen>
     );
   }
@@ -62,7 +62,7 @@ export function LoginView() {
   return (
     <Screen>
       <div className="flex flex-col items-center gap-2 text-center">
-        <PoopMascot size={64} />
+        <PoopMascot size={64} className="motion-safe:animate-float" />
         <h1 className="m-0 font-display text-heading leading-[1.05]">
           Accedi a<br />
           <span className="text-sun">PoopLog</span>
@@ -83,9 +83,7 @@ export function LoginView() {
       ) : (
         <Card className="flex flex-col items-center gap-3 px-4 py-6">
           {signingIn ? (
-            <p role="status" className="m-0 text-body font-black">
-              Accesso in corso…
-            </p>
+            <Loader label="Accesso in corso" className="py-2" />
           ) : (
             <TelegramLoginButton botId={BOT_ID} onAuth={handleAuth} />
           )}

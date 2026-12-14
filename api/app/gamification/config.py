@@ -26,9 +26,24 @@ class SizeCategory(Category):
     weight_g: int = Field(gt=0)
 
 
+class Rank(_Strict):
+    min_level: int = Field(ge=1)
+    title: str = Field(min_length=1)
+
+
 class LevelCurve(_Strict):
     kind: Literal["linear"] = "linear"
     xp_per_level: int = Field(default=100, gt=0)
+    ranks: list[Rank] = []
+
+    @model_validator(mode="after")
+    def _ladder(self) -> LevelCurve:
+        levels = [r.min_level for r in self.ranks]
+        if levels and levels[0] != 1:
+            raise ValueError("ranks must start at level 1")
+        if any(a >= b for a, b in zip(levels, levels[1:], strict=False)):
+            raise ValueError("ranks must be in strictly ascending level order")
+        return self
 
 
 class BucketMilestone(_Strict):
@@ -209,6 +224,8 @@ class SeasonConfig(_Strict):
 
     @model_validator(mode="after")
     def _check_refs(self) -> SeasonConfig:
+        if not self.level_curve.ranks:
+            raise ValueError("level_curve.ranks is required")
         codes = [a.code for a in self.achievements]
         dupes = {c for c in codes if codes.count(c) > 1}
         if dupes:

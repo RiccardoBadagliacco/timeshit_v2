@@ -9,6 +9,7 @@ from app.gamification.config import (
     SEASONS_DIR,
     UNSUPPORTED_CONDITION_TYPES,
     AchievementDef,
+    LevelCurve,
     SeasonConfig,
     SeasonConfigNotFound,
     available_seasons,
@@ -200,3 +201,37 @@ def test_date_outside_season_rejected():
     raw["year"] = 2028
     with pytest.raises(ValidationError, match="outside season"):
         SeasonConfig.model_validate(raw)
+
+
+@pytest.mark.parametrize("year", [2026, 2027])
+def test_every_season_has_a_rank_ladder_starting_at_level_one(year):
+    ranks = load_season_config(year).level_curve.ranks
+    assert ranks[0].min_level == 1
+    assert [r.min_level for r in ranks] == sorted({r.min_level for r in ranks})
+    assert "Poop Master" in [r.title for r in ranks]
+
+
+def test_season_without_ranks_is_rejected():
+    raw = _raw()
+    raw["level_curve"].pop("ranks")
+    with pytest.raises(ValidationError, match="ranks"):
+        SeasonConfig.model_validate(raw)
+
+
+@pytest.mark.parametrize(
+    "ranks",
+    [
+        [{"min_level": 2, "title": "a"}],
+        [{"min_level": 1, "title": "a"}, {"min_level": 1, "title": "b"}],
+        [
+            {"min_level": 1, "title": "a"},
+            {"min_level": 5, "title": "b"},
+            {"min_level": 3, "title": "c"},
+        ],
+        [{"min_level": 1, "title": ""}],
+        [{"min_level": 0, "title": "a"}],
+    ],
+)
+def test_malformed_rank_ladders_are_rejected(ranks):
+    with pytest.raises(ValidationError):
+        LevelCurve.model_validate({"ranks": ranks})

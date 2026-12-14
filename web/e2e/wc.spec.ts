@@ -1,0 +1,282 @@
+import type { Page } from "@playwright/test";
+import { mockApi } from "./fixtures/api";
+import { expect, test } from "./fixtures/test";
+import { CSRF, mockWc } from "./fixtures/wc";
+
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/;
+
+function toasts(page: Page) {
+  return page.locator("[role='status'][aria-live='polite']");
+}
+
+function step(page: Page, title: string) {
+  return page.getByRole("radiogroup", { name: new RegExp(title) });
+}
+
+async function fillSteps(page: Page, location = "Lavoro") {
+  await step(page, "Consistenza").getByRole("radio", { name: "Normale" }).check();
+  await step(page, "Quantità").getByRole("radio", { name: "Media" }).check();
+  await step(page, "Forma").getByRole("radio", { name: "Serpente" }).check();
+  await step(page, "Location").getByRole("radio", { name: location, exact: true }).check();
+}
+
+function flush(page: Page) {
+  return page.getByRole("button", { name: "FLUSH IT!" });
+}
+
+test("logging a session sends the codes, shows the outcome and fires the XP toast", async ({ page }) => {
+  const api = await mockApi(page);
+  const wc = await mockWc(page);
+  await page.goto("/wc/?season=2026");
+
+  await expect(page.getByRole("heading", { name: "Seduta a verbale!" })).toBeVisible();
+  await expect(page.getByText("ULTIMA SEDUTA · IERI 07:41")).toBeVisible();
+  await expect(flush(page)).toBeDisabled();
+  await expect(page.getByText("0 su 4: finisci il verbale")).toBeVisible();
+
+  await step(page, "Consistenza").getByRole("radio", { name: "Normale" }).check();
+  await expect(page.getByRole("heading", { name: "2 Quantità" })).toBeFocused();
+  await fillSteps(page);
+  await expect(page.getByRole("heading", { name: /5 Dettagli/ })).toBeFocused();
+  await expect(page.getByText("Verbale completo. Tira lo sciacquone.")).toBeVisible();
+
+  await page.getByRole("button", { name: "Post caffè" }).click();
+  await page.getByLabel("Nota per i posteri").fill("  il kebab  ");
+  const meBefore = api.requestsTo("GET", "/me").length;
+  await flush(page).click();
+
+  await expect(page.getByRole("heading", { name: "Flushata epica!" })).toBeFocused();
+  await expect(toasts(page)).toContainText(/\+\s*65\s*XP/);
+  await expect(toasts(page)).toContainText("Pausa caffè");
+  await expect(page.getByRole("progressbar", { name: "Intestino d'Acciaio: 268 su 365" })).toBeVisible();
+
+  const [post] = wc.postsTo("/entries");
+  expect(post?.body).toEqual({
+    consistency: "normale",
+    size: "media",
+    shape: "serpente",
+    location: "lavoro",
+    note: "il kebab",
+    note_private: false,
+    tags: ["post-caffe"],
+  });
+  expect(post?.headers["idempotency-key"]).toMatch(UUID);
+  expect(post?.headers["x-csrf-token"]).toBe(CSRF);
+  await expect.poll(() => api.requestsTo("GET", "/me").length).toBeGreaterThan(meBefore);
+
+  await page.getByRole("button", { name: "Un'altra" }).click();
+  await expect(page.getByRole("heading", { name: "1 Consistenza" })).toBeFocused();
+  await expect(step(page, "Consistenza").getByRole("radio", { checked: true })).toHaveCount(0);
+  expect(api.unhandled).toEqual([]);
+});
+
+test("arrow keys move through a step without leaving the radiogroup", async ({ page }) => {
+  await mockApi(page);
+  await mockWc(page);
+  await page.goto("/wc/?season=2026");
+
+  const group = step(page, "Consistenza");
+  await group.getByRole("radio", { name: "Dura" }).focus();
+  await page.keyboard.press("ArrowDown");
+  await page.keyboard.press("ArrowDown");
+
+  await expect(group.getByRole("radio", { name: "Morbida" })).toBeChecked();
+  await expect(group.getByRole("radio", { name: "Morbida" })).toBeFocused();
+  await expect(group.locator(":focus")).toHaveCount(1);
+  await expect(page.getByRole("heading", { name: "2 Quantità" })).not.toBeFocused();
+});
+
+test("a level up shows the new level, the level-up toast and the confetti container", async ({ page }) => {
+  await mockApi(page);
+  await mockWc(page, { levelUp: true });
+  await page.goto("/wc/?season=2026");
+
+  await fillSteps(page);
+  await flush(page).click();
+
+  await expect(page.getByText("Livello 7 → 8")).toBeVisible();
+  await expect(page.getByText("Ora sei Veterano del WC")).toBeVisible();
+  await expect(toasts(page)).toContainText("Livello su!");
+  await expect(toasts(page)).toContainText("Sei al livello 8");
+});
+
+test("repeat the last session copies its four answers", async ({ page }) => {
+  await mockApi(page);
+  const wc = await mockWc(page);
+  await page.goto("/wc/?season=2026");
+
+  await page.getByRole("button", { name: "RIPETI LA SEDUTA" }).click();
+  await expect(page.getByRole("button", { name: "VERBALE COPIATO" })).toHaveAttribute("aria-pressed", "true");
+  await expect(step(page, "Location").getByRole("radio", { name: "Casa", exact: true })).toBeChecked();
+  await flush(page).click();
+  await expect(page.getByRole("heading", { name: "Flushata epica!" })).toBeVisible();
+  expect(wc.postsTo("/entries")[0]?.body).toMatchObject({ consistency: "normale", size: "media", shape: "serpente", location: "casa" });
+});
+
+test("location is sent only after the user asks for it and never from home", async ({ page, context }) => {
+  await context.grantPermissions(["geolocation"]);
+  await context.setGeolocation({ latitude: 45.4642, longitude: 9.19, accuracy: 20 });
+  await mockApi(page);
+  const wc = await mockWc(page);
+  await page.goto("/wc/?season=2026");
+
+  await fillSteps(page, "Casa");
+  await expect(page.getByText("A casa la posizione non si salva mai.")).toBeVisible();
+  await expect(page.getByRole("button", { name: "Aggiungi posizione" })).toHaveCount(0);
+
+  await step(page, "Location").getByRole("radio", { name: "In natura" }).check();
+  await page.getByRole("button", { name: "Aggiungi posizione" }).click();
+  await expect(page.getByText("Posizione allegata (precisione 20 m).")).toBeVisible();
+  await step(page, "Location").getByRole("radio", { name: "Casa", exact: true }).check();
+  await expect(page.getByText("Sei a casa: la posizione allegata non verrà inviata.")).toBeVisible();
+  await flush(page).click();
+  await expect(page.getByRole("heading", { name: "Flushata epica!" })).toBeVisible();
+
+  const [home] = wc.postsTo("/entries");
+  expect(home?.body).not.toHaveProperty("lat");
+  expect(home?.body).not.toHaveProperty("lng");
+  expect(home?.body).not.toHaveProperty("accuracy");
+});
+
+test("a granted position is attached and can be removed before saving", async ({ page, context }) => {
+  await context.grantPermissions(["geolocation"]);
+  await context.setGeolocation({ latitude: 45.4642, longitude: 9.19, accuracy: 20 });
+  await mockApi(page);
+  const wc = await mockWc(page, { entryStatuses: [503] });
+  await page.goto("/wc/?season=2026");
+
+  await fillSteps(page, "In natura");
+  await page.getByRole("button", { name: "Aggiungi posizione" }).click();
+  await expect(page.getByRole("button", { name: "Rimuovi posizione" })).toBeVisible();
+  await flush(page).click();
+  await expect.poll(() => wc.postsTo("/entries").length).toBe(1);
+  expect(wc.postsTo("/entries")[0]?.body).toMatchObject({ lat: 45.4642, lng: 9.19, accuracy: 20 });
+
+  await page.getByRole("button", { name: "Rimuovi posizione" }).click();
+  await flush(page).click();
+  await expect.poll(() => wc.postsTo("/entries").length).toBe(2);
+  expect(wc.postsTo("/entries")[1]?.body).not.toHaveProperty("lat");
+});
+
+test("without a permission nothing is attached to the entry", async ({ page }) => {
+  await mockApi(page);
+  const wc = await mockWc(page);
+  await page.goto("/wc/?season=2026");
+  await fillSteps(page, "In natura");
+  await flush(page).click();
+  await expect(page.getByRole("heading", { name: "Flushata epica!" })).toBeVisible();
+  const body = wc.postsTo("/entries")[0]?.body;
+  expect(body).not.toHaveProperty("lat");
+  expect(body).not.toHaveProperty("lng");
+});
+
+test("a busy server is retried with the same idempotency key", async ({ page }) => {
+  await mockApi(page);
+  const wc = await mockWc(page, { entryStatuses: [503, 201] });
+  await page.goto("/wc/?season=2026");
+
+  await fillSteps(page);
+  await flush(page).click();
+  await expect(page.getByText("Trono occupato").first()).toBeVisible();
+  await page.getByRole("button", { name: "Riprova" }).click();
+  await expect(page.getByRole("heading", { name: "Flushata epica!" })).toBeVisible();
+
+  const keys = wc.postsTo("/entries").map((post) => post.headers["idempotency-key"]);
+  expect(keys).toHaveLength(2);
+  expect(keys[0]).toMatch(UUID);
+  expect(keys[1]).toBe(keys[0]);
+});
+
+test("a closed season (409) explains why and offers no retry", async ({ page }) => {
+  await mockApi(page);
+  await mockWc(page, { entryStatuses: [409] });
+  await page.goto("/wc/?season=2026");
+
+  await fillSteps(page);
+  await flush(page).click();
+  await expect(page.getByText("Questa stagione non accetta più sedute.").first()).toBeVisible();
+  await expect(page.getByRole("button", { name: "Riprova" })).toHaveCount(0);
+  await expect(flush(page)).toBeDisabled();
+});
+
+test("a network failure offers a retry and tells offline apart from a server problem", async ({ page }) => {
+  await mockApi(page);
+  await mockWc(page);
+  await page.route("**/api/entries", (route) =>
+    route.request().method() === "POST" ? route.abort("internetdisconnected") : route.fallback(),
+  );
+  await page.goto("/wc/?season=2026");
+
+  await fillSteps(page);
+  await flush(page).click();
+  await expect(page.getByText("Il server ha fatto cilecca").first()).toBeVisible();
+  await expect(page.getByRole("button", { name: "Riprova" })).toBeVisible();
+
+  await page.evaluate(() => Object.defineProperty(Navigator.prototype, "onLine", { get: () => false, configurable: true }));
+  await page.getByRole("button", { name: "Riprova" }).click();
+  await expect(page.getByText("Sei offline").first()).toBeVisible();
+});
+
+test("a glass of water shows up at once and goes back if the API refuses it", async ({ page }) => {
+  await mockApi(page);
+  const wc = await mockWc(page);
+  await page.goto("/wc/?season=2026");
+
+  const water = page.getByRole("button", { name: /Aggiungi un bicchiere d'acqua/ });
+  await expect(water).toContainText("0,75 L");
+  await expect(water).toContainText("obiettivo 2 L");
+  await water.click();
+  await expect(water).toContainText("1 L");
+  expect(wc.postsTo("/water")[0]?.body).toEqual({ amount_ml: 250 });
+  expect(wc.postsTo("/water")[0]?.headers["idempotency-key"]).toMatch(UUID);
+});
+
+test("a refused glass of water is rolled back", async ({ page }) => {
+  await mockApi(page);
+  await mockWc(page, { waterStatus: 503 });
+  await page.goto("/wc/?season=2026");
+
+  const water = page.getByRole("button", { name: /Aggiungi un bicchiere d'acqua/ });
+  await expect(water).toContainText("0,75 L");
+  await water.click();
+  await expect(toasts(page)).toContainText("Bicchiere non salvato");
+  await expect(water).toContainText("0,75 L");
+});
+
+test("a glass over the daily limit says so and is taken back", async ({ page }) => {
+  await mockApi(page);
+  await mockWc(page, { waterStatus: 422 });
+  await page.goto("/wc/?season=2026");
+
+  const water = page.getByRole("button", { name: /Aggiungi un bicchiere d'acqua/ });
+  await expect(water).toContainText("0,75 L");
+  await water.click();
+  await expect(toasts(page)).toContainText("Hai raggiunto il limite di acqua per oggi");
+  await expect(water).toContainText("0,75 L");
+});
+
+test("an archived season shows the screen read-only with no submit", async ({ page }) => {
+  await mockApi(page);
+  const wc = await mockWc(page);
+  await page.goto("/wc/?season=2025");
+
+  await expect(page.getByText("Stagione 2025 in sola lettura")).toBeVisible();
+  await expect(step(page, "Consistenza").getByRole("radio", { name: "Normale" })).toBeDisabled();
+  await expect(flush(page)).toHaveCount(0);
+  await expect(page.getByRole("button", { name: /Aggiungi un bicchiere/ })).toHaveCount(0);
+  await expect(page.getByText(/ULTIMA SEDUTA/)).toHaveCount(0);
+
+  await page.getByRole("button", { name: "Vai alla stagione 2026" }).click();
+  await expect(page).toHaveURL(/season=2026/);
+  await expect(flush(page)).toBeVisible();
+  expect(wc.posts).toEqual([]);
+});
+
+test("with no previous session the card is not shown", async ({ page }) => {
+  await mockApi(page);
+  await mockWc(page, { lastEntry: null });
+  await page.goto("/wc/?season=2026");
+  await expect(step(page, "Consistenza")).toBeVisible();
+  await expect(page.getByText(/ULTIMA SEDUTA/)).toHaveCount(0);
+  await expect(page.getByText("Ultima seduta non disponibile")).toHaveCount(0);
+});

@@ -1,3 +1,4 @@
+import { HudFrame } from "@/features/profile/components/HudFrame";
 import { HudSkeleton } from "@/features/profile/components/HudSkeleton";
 import { Skeleton } from "@/components/ui/Skeleton";
 import { ShellFrame } from "./ShellFrame";
@@ -6,14 +7,14 @@ export function ShellSkeleton() {
   return (
     <ShellFrame
       header={
-        <div className="flex flex-col gap-4">
+        <HudFrame>
           <HudSkeleton />
-          <Skeleton className="h-11 w-44" />
-        </div>
+          <Skeleton radius="trigger" tone="line" className="h-[54px] w-[99px] shrink-0" />
+        </HudFrame>
       }
-      footer={<Skeleton className="h-[72px] w-full rounded-card" />}
+      footer={<Skeleton radius="card" className="h-[72px] w-full" />}
     >
-      <Skeleton className="h-40 w-full rounded-card" />
+      <Skeleton radius="card" className="h-40 w-full" />
     </ShellFrame>
   );
 }

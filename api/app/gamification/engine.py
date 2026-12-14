@@ -100,6 +100,16 @@ def level_from_xp(total_xp: int, curve: LevelCurve | None = None) -> tuple[int, 
     return total_xp // per_level + 1, total_xp % per_level, per_level
 
 
+def rank_title(level: int, curve: LevelCurve) -> str:
+    if not curve.ranks:
+        raise ValueError("level curve has no ranks")
+    title = curve.ranks[0].title
+    for rank in curve.ranks:
+        if level >= rank.min_level:
+            title = rank.title
+    return title
+
+
 def weight_of(cfg: SeasonConfig, size: str | None) -> int:
     cat = cfg.size.get(size or "")
     return cat.weight_g if cat else cfg.default_weight_g
