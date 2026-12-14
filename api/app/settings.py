@@ -15,6 +15,9 @@ class ApiSettings(BaseSettings):
     WEBAPP_ORIGIN: str | None = None
     DEV_AUTH_TELEGRAM_ID: int | None = None
     AUTH_MAX_AGE_S: int = Field(default=86400, gt=0, le=7 * 86400)
+    SESSION_TTL_S: int = Field(default=7 * 86400, ge=300, le=30 * 86400)
+    TELEGRAM_BOT_USERNAME: str | None = Field(default=None, pattern=r"^[A-Za-z0-9_]{5,32}$")
+    COOKIE_SECURE: bool = True
 
     @property
     def is_dev(self) -> bool:

@@ -9,7 +9,9 @@ from fastapi.responses import JSONResponse
 
 from app.auth.deps import DEV_AUTH_HEADER, build_resolvers
 from app.auth.membership import MembershipChecker, TelegramMembershipChecker
+from app.auth.routes import new_login_limiter
 from app.auth.routes import router as auth_router
+from app.auth.sessions import CSRF_HEADER
 from app.routes.config import router as config_router
 from app.routes.me import router as me_router
 from app.routes.seasons import router as seasons_router
@@ -48,6 +50,8 @@ def validate_config(settings: ApiSettings) -> None:
         return
     if settings.DEV_AUTH_TELEGRAM_ID is not None:
         raise ConfigError("DEV_AUTH_TELEGRAM_ID must not be set outside ENV=dev")
+    if not settings.COOKIE_SECURE:
+        raise ConfigError("COOKIE_SECURE=false is only allowed with ENV=dev")
     token = settings.TELEGRAM_BOT_TOKEN
     missing = [
         name
@@ -91,6 +95,7 @@ def create_app(
     app.state.membership_checker = checker
     app.state.auth_resolvers = build_resolvers(settings)
     app.state.write_limiter = TokenBucketLimiter(capacity=30, per_seconds=60)
+    app.state.login_limiter = new_login_limiter()
 
     @app.exception_handler(Exception)
     async def unhandled(request: Request, exc: Exception) -> JSONResponse:
@@ -98,7 +103,7 @@ def create_app(
         return JSONResponse({"detail": "Internal Server Error"}, status_code=500)
 
     origins = [o for o in (settings.WEBAPP_ORIGIN,) if o]
-    allow_headers = ["Authorization", "Content-Type"]
+    allow_headers = ["Authorization", "Content-Type", CSRF_HEADER]
     if settings.is_dev:
         origins.append(DEV_FRONTEND_ORIGIN)
         allow_headers.append(DEV_AUTH_HEADER)

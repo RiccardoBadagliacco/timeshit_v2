@@ -3,6 +3,7 @@ import hmac
 import json
 import re
 import time
+from collections.abc import Mapping
 from dataclasses import dataclass
 from enum import StrEnum
 from urllib.parse import parse_qsl
@@ -119,3 +120,70 @@ def validate_init_data(
     if raw_user is None:
         raise InitDataError(InitDataErrorReason.NO_USER)
     return InitData(user=_parse_user(raw_user), auth_date=auth_date)
+
+
+WIDGET_FIELDS = frozenset(
+    {"id", "first_name", "last_name", "username", "photo_url", "auth_date", "hash"}
+)
+_WIDGET_MAX_FIELD_LEN = 2048
+_DIGITS_RE = re.compile(r"[0-9]{1,20}")
+
+
+def _widget_secret_key(bot_token: str) -> bytes:
+    # Login Widget spec: plain SHA-256 of the token, unlike the Mini App "WebAppData" HMAC key.
+    return hashlib.sha256(bot_token.encode()).digest()
+
+
+def sign_widget_data(pairs: Mapping[str, str], bot_token: str) -> str:
+    data_check_string = "\n".join(f"{k}={pairs[k]}" for k in sorted(pairs))
+    return hmac.new(
+        _widget_secret_key(bot_token), data_check_string.encode(), hashlib.sha256
+    ).hexdigest()
+
+
+def _widget_value(value: object) -> str:
+    if isinstance(value, bool) or not isinstance(value, int | str):
+        raise InitDataError(InitDataErrorReason.MALFORMED)
+    text = str(value)
+    if len(text) > _WIDGET_MAX_FIELD_LEN:
+        raise InitDataError(InitDataErrorReason.MALFORMED)
+    return text
+
+
+def validate_widget_data(
+    fields: Mapping[str, object], bot_token: str, *, max_age_s: int, now: float | None = None
+) -> TelegramUser:
+    """Telegram Login Widget check: every received field except `hash`, keyed by SHA256(token)."""
+    if not fields or not set(fields) <= WIDGET_FIELDS:
+        raise InitDataError(InitDataErrorReason.MALFORMED)
+    pairs = {key: _widget_value(value) for key, value in fields.items()}
+
+    received_hash = pairs.pop("hash", "")
+    if not _HASH_RE.fullmatch(received_hash):
+        raise InitDataError(InitDataErrorReason.MALFORMED)
+    expected = sign_widget_data(pairs, bot_token)
+    if not hmac.compare_digest(expected.encode(), received_hash.encode()):
+        raise InitDataError(InitDataErrorReason.BAD_SIGNATURE)
+
+    raw_date = pairs.get("auth_date", "")
+    if not _DIGITS_RE.fullmatch(raw_date):
+        raise InitDataError(InitDataErrorReason.MALFORMED)
+    auth_date = int(raw_date)
+    current = time.time() if now is None else now
+    if auth_date - current > MAX_FUTURE_SKEW_S:
+        raise InitDataError(InitDataErrorReason.FROM_FUTURE)
+    if current - auth_date > max_age_s:
+        raise InitDataError(InitDataErrorReason.EXPIRED)
+
+    raw_id = pairs.get("id", "")
+    if not _DIGITS_RE.fullmatch(raw_id) or int(raw_id) <= 0:
+        raise InitDataError(InitDataErrorReason.NO_USER)
+    photo_url = _opt_str(pairs.get("photo_url"), _WIDGET_MAX_FIELD_LEN)
+    if photo_url is not None and not photo_url.startswith("https://"):
+        photo_url = None
+    return TelegramUser(
+        id=int(raw_id),
+        username=_opt_str(pairs.get("username")),
+        first_name=_opt_str(pairs.get("first_name")),
+        photo_url=photo_url,
+    )
