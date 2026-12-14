@@ -13,7 +13,11 @@ from sqlalchemy.orm import Session
 WRITE_LOCK_KEY = 0x504F4F504C4F4701
 
 
+PORTING_LOCK_TIMEOUT = "30s"
+
+
 def lock_exclusive_for_porting(session: Session) -> None:
+    session.execute(text(f"SET LOCAL lock_timeout = '{PORTING_LOCK_TIMEOUT}'"))
     session.execute(
         text("SELECT pg_advisory_xact_lock(CAST(:key AS bigint))"), {"key": WRITE_LOCK_KEY}
     )
