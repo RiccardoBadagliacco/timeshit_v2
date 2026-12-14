@@ -1,4 +1,5 @@
 import { mockApi } from "./fixtures/api";
+import { chooseSeason, seasonTrigger } from "./fixtures/season";
 import { FAKE_INIT_DATA, pretendInsideTelegram } from "./fixtures/telegram";
 import { expect, test } from "./fixtures/test";
 
@@ -8,8 +9,8 @@ test("the app loads and the HUD shows the profile of the mocked API", async ({ p
 
   const hud = page.getByRole("region", { name: "Il tuo profilo" });
   await expect(hud).toContainText("@test_user");
-  await expect(hud).toContainText("LVL 7");
-  await expect(hud).toContainText("Oggi 1");
+  await expect(hud).toContainText("Novizio del WC");
+  await expect(hud.getByRole("img", { name: "Livello 7" })).toBeVisible();
   await expect(page.getByRole("progressbar", { name: "Esperienza: 120 su 300" })).toBeVisible();
   expect(api.unhandled).toEqual([]);
 });
@@ -18,28 +19,26 @@ test("a bare / lands on the current season with the season in the URL", async ({
   await mockApi(page);
   await page.goto("/");
   await expect(page).toHaveURL(/\/wc\/\?season=2026$/);
-  await expect(page.getByRole("button", { name: /Stagione 2026/ })).toBeVisible();
+  await expect(seasonTrigger(page)).toHaveAccessibleName("Stagione 2026: cambia stagione");
 });
 
 test("switching season updates the URL and refetches with the new season", async ({ page }) => {
   const api = await mockApi(page);
   await page.goto("/wc/?season=2026");
   const hud = page.getByRole("region", { name: "Il tuo profilo" });
-  await expect(hud).toContainText("LVL 7");
+  await expect(hud.getByRole("img", { name: "Livello 7" })).toBeVisible();
 
-  await page.getByRole("button", { name: /Stagione 2026/ }).click();
-  await page.getByRole("button", { name: /Stagione 2027/ }).click();
+  await chooseSeason(page, 2027);
 
   await expect(page).toHaveURL(/season=2027/);
-  await expect(hud).toContainText("LVL 1");
+  await expect(hud.getByRole("img", { name: "Livello 1" })).toBeVisible();
   const seasons = api.requestsTo("GET", "/me").map((request) => request.query.season);
   expect(seasons).toContain("2027");
   expect(seasons.every((value) => value === "2026" || value === "2027")).toBe(true);
 
-  await page.getByRole("button", { name: /Stagione 2027/ }).click();
-  await page.getByRole("button", { name: /Stagione 2026/ }).click();
+  await chooseSeason(page, 2026);
   await expect(page).toHaveURL(/season=2026/);
-  await expect(hud).toContainText("LVL 7");
+  await expect(hud.getByRole("img", { name: "Livello 7" })).toBeVisible();
   expect(api.unhandled).toEqual([]);
 });
 
@@ -47,13 +46,13 @@ test("an archived season is read-only", async ({ page }) => {
   await mockApi(page);
   await page.goto("/wc/?season=2025");
 
-  await expect(page.getByText("ARCHIVIO")).toBeVisible();
-  await expect(page.getByText(": sola lettura")).toBeAttached();
-  await expect(page.getByRole("region", { name: "Il tuo profilo" })).toContainText("LVL 9");
+  await expect(seasonTrigger(page)).toContainText("ARCHIVIO");
+  await expect(page.getByText("Stagione in sola lettura")).toBeAttached();
+  await expect(page.getByRole("region", { name: "Il tuo profilo" }).getByRole("img", { name: "Livello 9" })).toBeVisible();
 
   await page.goto("/log/?season=2025");
   await expect(page.getByRole("heading", { name: "Dicembre 2025" })).toBeVisible();
-  await expect(page.getByText("ARCHIVIO")).toBeVisible();
+  await expect(seasonTrigger(page)).toContainText("ARCHIVIO");
   await expect(page.getByRole("button", { name: /elimina/i })).toHaveCount(0);
 });
 

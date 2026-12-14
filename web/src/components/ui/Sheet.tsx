@@ -34,7 +34,7 @@ export function Sheet({ open, onClose, title, children }: SheetProps) {
       data-surface="cream"
       onClose={onClose}
       onClick={closeOnBackdrop}
-      className="fixed top-auto right-2.5 bottom-2.5 left-2.5 mx-auto max-h-[calc(100dvh-20px)] w-auto max-w-app overflow-y-auto rounded-card border-3 border-ink bg-cream p-0 text-ink shadow-sheet backdrop:bg-scrim"
+      className="fixed top-auto right-2.5 bottom-2.5 left-2.5 mx-auto max-h-[calc(100dvh-20px)] w-auto max-w-app overflow-y-auto rounded-card border-3 border-ink bg-cream p-0 text-ink shadow-sheet backdrop:animate-fade-in backdrop:bg-scrim open:animate-sheet-in"
     >
       {open && (
         <div className="flex flex-col gap-2.5 px-3.5 pt-3.5 pb-4">

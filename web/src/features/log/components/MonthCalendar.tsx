@@ -35,6 +35,7 @@ export function MonthCalendar({
   if (data) {
     body = (
       <CalendarGrid
+        key={`${season}-${month}`}
         year={season}
         month={month}
         counts={counts}

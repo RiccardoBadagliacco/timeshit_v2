@@ -16,9 +16,9 @@ export function MonthKpis({ season, month }: MonthKpisProps) {
   if (data) {
     return (
       <section aria-label="Riepilogo del mese" className="grid grid-cols-3 gap-2">
-        <KpiTile value={data.kpi.total} label="LOG NEL MESE" />
-        <KpiTile value={data.kpi.active_days} label="GIORNI ATTIVI" />
-        <KpiTile value={data.kpi.max_in_day} label="RECORD IN 1 GIORNO" />
+        <KpiTile index={0} value={data.kpi.total} label="LOG NEL MESE" />
+        <KpiTile index={1} value={data.kpi.active_days} label="GIORNI ATTIVI" />
+        <KpiTile index={2} value={data.kpi.max_in_day} label="RECORD IN 1 GIORNO" />
       </section>
     );
   }

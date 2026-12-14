@@ -1,10 +1,12 @@
 "use client";
 
 import { useMemo } from "react";
+import { AnimatedNumber } from "@/components/ui/AnimatedNumber";
 import { Chip } from "@/components/ui/Chip";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { ErrorState } from "@/components/ui/ErrorState";
 import { Skeleton } from "@/components/ui/Skeleton";
+import { stagger } from "@/components/ui/stagger";
 import { useConfig } from "@/features/config/hooks/useConfig";
 import { useEntries } from "../hooks/useEntries";
 import { dayTitle } from "../lib/monthCalendar";
@@ -42,8 +44,8 @@ export function DayDetail({ season, month, date }: DayDetailProps) {
     body =
       entries.length > 0 ? (
         <ul aria-label={`Log di ${title}`} className="m-0 flex list-none flex-col gap-3 p-0">
-          {entries.map((entry) => (
-            <li key={entry.id}>
+          {entries.map((entry, index) => (
+            <li key={entry.id} className={`animate-slide-up ${stagger(index)}`}>
               <EntryCard entry={entry} config={config} />
             </li>
           ))}
@@ -68,7 +70,7 @@ export function DayDetail({ season, month, date }: DayDetailProps) {
         <h2 className="m-0 font-display text-sub leading-tight">{title}</h2>
         {entries.length > 0 && (
           <Chip tone="sun" tilt="right" size="md">
-            +{xp} XP
+            +<AnimatedNumber value={xp} durationMs={500} /> XP
           </Chip>
         )}
       </div>

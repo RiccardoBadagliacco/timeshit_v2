@@ -31,12 +31,14 @@ export function CalendarGrid({ year, month, counts, selectedDate, todayIso, onSe
           const day = index + 1;
           const date = toIsoDate(year, month, day);
           const count = counts.get(date) ?? 0;
+          const position = blanks + index;
           return (
             <DayCell
               key={date}
               day={day}
               label={`${dayTitle(date)}, ${count === 0 ? "nessun log" : `${count} log`}`}
               count={count}
+              wave={Math.floor(position / 7) + (position % 7)}
               isToday={date === todayIso}
               isFuture={date > todayIso}
               selected={date === selectedDate}
