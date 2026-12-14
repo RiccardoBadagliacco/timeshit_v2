@@ -18,5 +18,11 @@ export function loginFailure(method: LoginMethod, status: number | null): LoginF
   if (status === 429) {
     return { title: "Troppi tentativi", description: "Aspetta un minuto e riprova." };
   }
-  return { title: "Qualcosa è andato storto", description: "Controlla la connessione e riprova." };
+  if (status === null) {
+    return { title: "Qualcosa è andato storto", description: "Controlla la connessione e riprova." };
+  }
+  if (status >= 500) {
+    return { title: "Il server non risponde", description: "Il server ha avuto un problema, riprova tra poco." };
+  }
+  return { title: "Qualcosa è andato storto", description: "Riprova tra poco." };
 }
