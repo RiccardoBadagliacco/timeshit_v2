@@ -11,3 +11,6 @@ export type CategoryOut = components["schemas"]["CategoryOut"];
 export type SizeOut = components["schemas"]["SizeOut"];
 export type LoginResult = components["schemas"]["LoginResult"];
 export type SessionInfo = components["schemas"]["SessionInfo"];
+export type EntryCreate = components["schemas"]["EntryCreate"];
+export type EntryCreated = components["schemas"]["EntryCreated"];
+export type WaterToday = components["schemas"]["WaterToday"];
