@@ -7,4 +7,5 @@ export const queryKeys = {
   config: (season: number) => ["season", season, "config"] as const,
   entryDays: (season: number, month: number) => ["season", season, "entries", "days", month] as const,
   entries: (season: number, month: number) => ["season", season, "entries", "list", month] as const,
+  achievements: (season: number) => ["season", season, "achievements"] as const,
 };

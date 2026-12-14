@@ -66,6 +66,28 @@ test("magic link errors are explained", async ({ page }) => {
   await expect(page.getByRole("alert").filter({ hasText: "Solo per membri del gruppo" })).toBeVisible();
 });
 
+test("a server error on the magic link is told apart from a lost connection", async ({ page }) => {
+  await mockApi(page);
+  await page.route("**/api/auth/magic", (route) =>
+    route.fulfill({ status: 503, contentType: "application/json", body: JSON.stringify({ detail: "unavailable" }) }),
+  );
+  await page.goto("/auth/magic/#t=abc123");
+
+  const alert = page.getByRole("alert").filter({ hasText: "Il server non risponde" });
+  await expect(alert).toContainText("Il server ha avuto un problema, riprova tra poco.");
+  await expect(alert).not.toContainText("Controlla la connessione");
+});
+
+test("a lost connection on the magic link still asks to check the connection", async ({ page }) => {
+  await mockApi(page);
+  await page.route("**/api/auth/magic", (route) => route.abort("connectionfailed"));
+  await page.goto("/auth/magic/#t=abc123");
+
+  const alert = page.getByRole("alert").filter({ hasText: "Qualcosa è andato storto" });
+  await expect(alert).toContainText("Controlla la connessione e riprova.");
+  await expect(alert).not.toContainText("Il server ha avuto un problema");
+});
+
 test("a magic link without a token is rejected without calling the API", async ({ page }) => {
   const api = await mockApi(page);
   await page.goto("/auth/magic/");
@@ -171,6 +193,24 @@ test.describe("browser login", () => {
 
     await expect(page.getByRole("alert").filter({ hasText: "Solo per membri del gruppo" })).toBeVisible();
     await expect(page).toHaveURL(/\/login\/$/);
+  });
+
+  test("a server error on the widget login is told apart from a lost connection", async ({ page }) => {
+    test.skip(!process.env.NEXT_PUBLIC_BOT_USERNAME || !process.env.NEXT_PUBLIC_BOT_ID, NO_BOT);
+    await mockApi(page);
+    await page.route("**/api/auth/telegram-widget", (route) =>
+      route.fulfill({ status: 500, contentType: "application/json", body: JSON.stringify({ detail: "boom" }) }),
+    );
+    await stubWidget(page);
+    await page.goto("/login/");
+    await page.getByRole("button", { name: "Accedi con Telegram" }).click();
+
+    await finishLogin(page, { id: 3, hash: "x", auth_date: 1 });
+
+    const alert = page.getByRole("alert").filter({ hasText: "Il server non risponde" });
+    await expect(alert).toContainText("Il server ha avuto un problema, riprova tra poco.");
+    await expect(alert).not.toContainText("Controlla la connessione");
+    await expect(page.getByRole("button", { name: "Accedi con Telegram" })).toBeEnabled();
   });
 
   test("closing the Telegram popup shows an error without calling the API and the button stays usable", async ({
