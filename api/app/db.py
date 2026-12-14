@@ -1,4 +1,5 @@
 from collections.abc import Iterator
+from typing import Any
 
 from sqlalchemy import Engine, create_engine
 from sqlalchemy.orm import Session, sessionmaker
@@ -9,10 +10,15 @@ _engine: Engine | None = None
 _sessionmaker: sessionmaker[Session] | None = None
 
 
+def make_engine(url: str, **kwargs: Any) -> Engine:
+    # hide_parameters keeps bound values (names, notes, coordinates) out of exception messages.
+    return create_engine(url, hide_parameters=True, **kwargs)
+
+
 def get_engine() -> Engine:
     global _engine
     if _engine is None:
-        _engine = create_engine(get_settings().DATABASE_URL, pool_pre_ping=True)
+        _engine = make_engine(get_settings().DATABASE_URL, pool_pre_ping=True)
     return _engine
 
 

@@ -131,7 +131,30 @@ def test_entry_defaults_and_valid_coords(migrated_session):
     migrated_session.refresh(entry)
     assert entry.tags == []
     assert entry.note_private is False
-    assert entry.deleted_at is None
+    assert entry.deleted_at is None and entry.deleted_by is None
+
+
+@pytest.mark.parametrize("by", ["porting", "user"])
+def test_entry_soft_delete_pair_accepted(migrated_session, by):
+    season = _season(migrated_session)
+    user = _user(migrated_session)
+    migrated_session.add(_entry(user, season, deleted_at=NOW, deleted_by=by))
+    migrated_session.flush()
+
+
+@pytest.mark.parametrize(
+    "kw",
+    [
+        {"deleted_at": NOW},
+        {"deleted_by": "user"},
+        {"deleted_at": NOW, "deleted_by": "admin"},
+        {"deleted_at": NOW, "deleted_by": ""},
+    ],
+)
+def test_entry_soft_delete_marker_checks(migrated_session, kw):
+    season = _season(migrated_session)
+    user = _user(migrated_session)
+    _assert_integrity_error(migrated_session, _entry(user, season, **kw))
 
 
 @pytest.mark.parametrize(
