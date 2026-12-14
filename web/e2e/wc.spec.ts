@@ -273,3 +273,23 @@ test("with no previous session the card is not shown", async ({ page }) => {
   await expect(page.getByText(/ULTIMA SEDUTA/)).toHaveCount(0);
   await expect(page.getByText("Ultima seduta non disponibile")).toHaveCount(0);
 });
+
+test("taps on the bottom nav never reach the content scrolled under it", async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 640 });
+  await mockApi(page);
+  await mockWc(page);
+  await page.goto("/wc/?season=2026");
+  await expect(page.getByRole("navigation", { name: "Sezioni" })).toBeVisible();
+
+  for (const y of [0, 200, 400, 600, 800]) {
+    await page.evaluate((top) => window.scrollTo(0, top), y);
+    const hits = await page.getByRole("navigation", { name: "Sezioni" }).evaluate((nav) => {
+      const r = nav.getBoundingClientRect();
+      return [0.1, 0.3, 0.5, 0.7, 0.9].map((fx) => {
+        const el = document.elementFromPoint(r.left + r.width * fx, r.top + r.height / 2);
+        return el !== null && nav.contains(el);
+      });
+    });
+    expect(hits).toEqual([true, true, true, true, true]);
+  }
+});
