@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { ButtonLink } from "@/components/ui/ButtonLink";
 import { ErrorState } from "@/components/ui/ErrorState";
 import { Screen } from "@/components/ui/Screen";
-import { Skeleton } from "@/components/ui/Skeleton";
+import { Loader } from "@/components/ui/Loader";
 import { BOT_URL } from "@/lib/env";
 import { postMagicLogin } from "../api";
 import { loginFailure, type LoginFailure } from "../lib/loginErrors";
@@ -49,10 +49,7 @@ export function MagicLoginView() {
           </ButtonLink>
         </ErrorState>
       ) : (
-        <div role="status" aria-busy="true" className="flex flex-col gap-3">
-          <span className="sr-only">Accesso in corso</span>
-          <Skeleton className="h-40 w-full rounded-card" />
-        </div>
+        <Loader label="Accesso in corso" />
       )}
     </Screen>
   );

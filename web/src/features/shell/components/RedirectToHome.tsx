@@ -3,7 +3,7 @@
 import { useEffect } from "react";
 import { useRouter } from "next/navigation";
 import { Screen } from "@/components/ui/Screen";
-import { Skeleton } from "@/components/ui/Skeleton";
+import { Loader } from "@/components/ui/Loader";
 
 const HOME = "/wc/";
 
@@ -16,7 +16,7 @@ export function RedirectToHome() {
 
   return (
     <Screen>
-      <Skeleton className="h-40 w-full rounded-card" />
+      <Loader label="Apertura di PoopLog" />
       <noscript>
         <a href={HOME}>Apri PoopLog</a>
       </noscript>

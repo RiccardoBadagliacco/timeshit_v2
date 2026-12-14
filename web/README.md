@@ -4,7 +4,7 @@ Next.js (App Router, TypeScript strict, Tailwind v4), static export in `out/`. T
 
 ## Struttura `src/`
 - `app/` solo route sottili: compongono feature component, niente fetch né logica. Server component di default.
-- `components/ui/` primitive del design system (Button, Card, Chip, ProgressBar, Sheet, Icon, Skeleton, EmptyState, ErrorState).
+- `components/ui/` primitive del design system (Button, Card, Chip, ProgressBar, Sheet, Icon, Skeleton, Loader, EmptyState, ErrorState, AnimatedNumber, Confetti, Toast*).
 - `features/<dominio>/` `components/`, `hooks/` (react-query: `useMe(season)`, `useSeasons()`), `lib/` helper puri, `api.ts` fetcher.
 - `lib/` client API (`api/`), integrazione Telegram, `queryKeys.ts`, `queryClient.ts`, `storage/`, `env.ts`.
 - `e2e/` test Playwright (chromium, viewport 390px) contro la build statica con API mockata; `playwright.config.ts` alla radice.
@@ -16,6 +16,8 @@ Next.js (App Router, TypeScript strict, Tailwind v4), static export in `out/`. T
 - Ogni query key parte da `["season", anno]` (vedi `lib/queryKeys.ts`); la stagione si legge con `useSeason()`.
 - I mesi del diario si ricavano da `starts_at`/`ends_at` della stagione (Europe/Rome, `ends_at` esclusivo), mai da gennaio-dicembre fissi (`features/log/lib/monthRange.ts`).
   I giorni futuri del calendario sono `disabled`. Sotto 390px (breakpoint `phone` in `@theme`) il calendario riduce gap e padding: celle sempre >= 44px anche a 360px.
+- Il selettore di stagione vive nell'HUD (`profile/components/Hud` ospita `season/components/SeasonSwitcher`): bottone nella card, popover non modale sotto di essa
+  (chiude con Escape, click fuori, scelta o focus che esce; il focus torna al bottone). Non esiste un secondo selettore.
 - Ogni componente con dati ha stato di caricamento, errore e vuoto. Scritture disabilitate se `!isWritable`.
 - Credenziali: dentro Telegram `Authorization: tma <initData>`, fuori cookie + `X-CSRF-Token`. Mai loggare initData o token.
 - Login da browser (`features/auth`): `/login` (bottone nostro "Accedi con Telegram" che chiama `Telegram.Login.auth({ bot_id, request_access: false })`:
@@ -24,6 +26,30 @@ Next.js (App Router, TypeScript strict, Tailwind v4), static export in `out/`. T
   Le chiamate di login/logout non passano da react-query: un 401/403 lì è una risposta attesa da mostrare nella pagina, non il gate di accesso.
   Il token del magic link si legge solo dal fragment e si toglie da URL e history prima di qualunque richiesta; la pagina non carica nulla di terze parti
   (`TelegramScript` salta `/auth/magic`). Il logout (voce "Esci" in "Altro") compare solo fuori da Telegram.
+
+## Motion
+Tutto il movimento e' CSS-first (nessuna libreria) e usa solo `transform`/`opacity`. Nessuna animazione ritarda i dati o blocca un click.
+- Token in `styles/globals.css`: durate `--duration-fast|base|slow` (120/220/400ms), easing `--ease-standard|emphasized|spring` (spring = overshoot), `--stagger-step` (30ms).
+  Utility `duration-fast|base|slow` e `ease-standard|emphasized|spring`.
+- Keyframe come utility `animate-*`: `fade-in`, `slide-up`, `pop-in` (entrata), `pop`, `wiggle`, `shake` (errore), `bounce`, `float`, `glow`, `live` (idle, infinite),
+  `shine`, `bar-fill`, `confetti`, `popover-in`, `sheet-in`, `toast-in|out`, `xp-out`. Nuove animazioni: keyframe + `--animate-*` in `@theme inline`, mai in un componente.
+- Ritardi a classi, non con `style`: `stagger-N` (N x 30ms) e `anim-delay-N` (N ms). Il CSP ha `style-src 'self'`, quindi niente `style={{ "--i": n }}` (l'HTML statico porterebbe un
+  attributo `style` bloccato): le classi vanno scritte per intero nel sorgente, per questo `components/ui/stagger.ts` (`stagger(index)`, tetto a 11 = 330ms) elenca i nomi.
+- Press: `press` (scale 0.96 su `:active`, transizione 120ms; gia' su Button, ButtonLink, LinkCard, SheetRow, NavTab, DayCell) e `press-drop-N` per i controlli con ombra
+  a rilievo: l'ombra sparisce e l'elemento scende di N px (N = offset dell'ombra, es. `press-drop-3` con `shadow-press`).
+- `prefers-reduced-motion: reduce`: regola globale in `globals.css` (animazioni e transizioni a ~0ms, senza ritardi: ogni elemento mostra subito lo stato finale). Il movimento guidato da JS
+  usa `useReducedMotion()` (`lib/`). Le animazioni infinite sono solo decorative e con `motion-safe:`.
+- Componenti (`components/ui/`):
+  - `AnimatedNumber` conteggio con requestAnimationFrame; ai lettori di schermo da' sempre il valore finale. Per numeri che cambiano dopo un salvataggio (XP, livello, KPI).
+  - `ProgressBar` (`tone`, `size`; senza `label` e' decorativa): il riempimento entra da sinistra al mount e a ogni cambio di valore.
+  - `Loader` pallini rimbalzanti per attese senza forma (login, redirect); dove c'e' un layout da imitare resta `Skeleton`.
+  - `Confetti` burst di 24 pezzi dal centro dell'antenato posizionato, si smonta da solo (`onDone`); montarlo = lanciarlo. Niente sotto reduced motion.
+  - `ToastProvider` (gia' in `AppProviders`, regione fissa `role="status"` `aria-live="polite"`, max 3) e `useToast()`:
+    `show({ variant: "xp", amount })`, `{ variant: "achievement", title, description? }`, `{ variant: "levelup", level }`, `{ variant: "error", title, description? }`; ritorna un id per `dismiss(id)`.
+    Chiamarlo dopo un salvataggio riuscito (xp, e achievement/levelup se la risposta li porta) o fallito (error). Sparisce da solo (2,4s xp, 4,8s achievement/levelup, 5s error).
+  - Entrata di pagina: `features/shell/components/PageTransition` (nel layout `(app)`) rimonta solo il contenuto al cambio di pathname, mai shell e provider.
+- e2e: `playwright.config.ts` forza `reducedMotion: "reduce"` per avere sempre lo stato finale (le misure dei bounding box non vedono celle a meta' pop). Le specifiche sul movimento
+  (`e2e/motion.spec.ts`) tornano a `no-preference` con `test.use`.
 
 ## Comandi
 `npm run dev` (proxy `/api` verso 127.0.0.1:8000), `lint`, `typecheck`, `build` (export + `csp.generated.txt`), `e2e`.

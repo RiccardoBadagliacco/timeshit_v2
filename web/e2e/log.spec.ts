@@ -1,4 +1,5 @@
 import { mockApi } from "./fixtures/api";
+import { chooseSeason, seasonTrigger } from "./fixtures/season";
 import { SEASONS, type SeasonOut } from "./fixtures/data";
 import { expect, test } from "./fixtures/test";
 
@@ -117,15 +118,14 @@ test("switching season refetches the diary and keeps the month when the season h
   await page.goto("/log/?season=2026");
   await expect(page.getByText("Loot Totale: 11")).toBeVisible();
 
-  await page.getByRole("button", { name: /Stagione 2026/ }).click();
-  await page.getByRole("button", { name: /Stagione 2025/ }).click();
+  await chooseSeason(page, 2025);
 
   await expect(page.getByRole("heading", { name: "Novembre 2025" })).toBeVisible();
   await expect(page).toHaveURL(/season=2025&month=11$/);
   await expect(page.getByText("Loot Totale: 0")).toBeVisible();
   // A past season has all twelve months.
   await expect(page.getByRole("button", { name: "Mese successivo" })).toBeEnabled();
-  await expect(page.getByText("ARCHIVIO")).toBeVisible();
+  await expect(seasonTrigger(page)).toContainText("ARCHIVIO");
   expect(api.requestsTo("GET", "/entries/days").map((request) => request.query)).toContainEqual({
     season: "2025",
     month: "11",
@@ -140,8 +140,7 @@ test("an upcoming season only offers its first month", async ({ page }) => {
   await mockApi(page);
   await page.goto("/log/?season=2026");
   await expect(page.getByRole("heading", { name: "Novembre 2026" })).toBeVisible();
-  await page.getByRole("button", { name: /Stagione 2026/ }).click();
-  await page.getByRole("button", { name: /Stagione 2027/ }).click();
+  await chooseSeason(page, 2027);
   await expect(page.getByRole("heading", { name: "Gennaio 2027" })).toBeVisible();
   await expect(page).toHaveURL(/season=2027&month=1$/);
 

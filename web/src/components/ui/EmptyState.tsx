@@ -15,7 +15,7 @@ export function EmptyState({ icon, title, description, children }: EmptyStatePro
     <Card className="flex flex-col items-center gap-3 px-5 py-8 text-center">
       <div
         aria-hidden="true"
-        className="flex size-14 -rotate-4 items-center justify-center rounded-tile border-3 border-ink bg-sun text-ink"
+        className="flex size-14 animate-pop-in -rotate-4 items-center justify-center rounded-tile border-3 border-ink bg-sun text-ink"
       >
         <Icon name={icon} size={28} />
       </div>

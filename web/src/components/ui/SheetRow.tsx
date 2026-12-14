@@ -16,7 +16,7 @@ type SheetRowProps = SheetRowAction & {
 };
 
 const ROW =
-  "flex min-h-[60px] w-full items-center gap-3 rounded-tile border-2 px-3 py-2 text-left text-ink no-underline";
+  "press flex min-h-[60px] w-full items-center gap-3 rounded-tile border-2 px-3 py-2 text-left text-ink no-underline";
 
 export function SheetRow({ icon, title, description, active = false, trailing = "chevron-right", ...action }: SheetRowProps) {
   const className = cn(ROW, active ? "border-ink bg-sun" : "border-cream-line bg-transparent");
@@ -35,7 +35,7 @@ export function SheetRow({ icon, title, description, active = false, trailing = 
         <span className="font-display text-lead leading-none">{title}</span>
         {description && <span className="text-small font-bold text-ink-mute">{description}</span>}
       </span>
-      {trailing && <Icon name={trailing} size={20} strokeWidth={3} />}
+      {trailing && <Icon name={trailing} size={20} strokeWidth={3} className={active ? "animate-pop-in" : undefined} />}
     </>
   );
 

@@ -1,26 +1,52 @@
 import { cn } from "@/lib/cn";
 
+export type ProgressTone = "sun" | "sky" | "edge";
+export type ProgressSize = "md" | "sm";
+
+const TONES: Record<ProgressTone, string> = {
+  sun: "fill-sun",
+  sky: "fill-sky",
+  edge: "fill-cream-edge",
+};
+
+const SIZES: Record<ProgressSize, { track: string; radius: number }> = {
+  md: { track: "h-2", radius: 4 },
+  sm: { track: "h-1.5", radius: 3 },
+};
+
 interface ProgressBarProps {
   value: number;
   max: number;
-  label: string;
+  /** Without a label the bar is decorative and hidden from assistive tech. */
+  label?: string;
+  tone?: ProgressTone;
+  size?: ProgressSize;
   className?: string;
 }
 
 // The fill is an SVG attribute (not an inline style) so it also works under a strict style-src CSP.
-export function ProgressBar({ value, max, label, className }: ProgressBarProps) {
+// The key replays the slide-in whenever the value changes, so a gained XP never snaps.
+export function ProgressBar({ value, max, label, tone = "sun", size = "md", className }: ProgressBarProps) {
   const ratio = max > 0 ? Math.min(Math.max(value / max, 0), 1) : 0;
+  const { track, radius } = SIZES[size];
   return (
     <div
-      role="progressbar"
+      role={label ? "progressbar" : undefined}
       aria-label={label}
-      aria-valuemin={0}
-      aria-valuemax={max}
-      aria-valuenow={Math.min(Math.max(value, 0), max)}
-      className={cn("h-2.5 overflow-hidden rounded-pill bg-ink", className)}
+      aria-valuemin={label ? 0 : undefined}
+      aria-valuemax={label ? max : undefined}
+      aria-valuenow={label ? Math.min(Math.max(value, 0), max) : undefined}
+      aria-hidden={label ? undefined : true}
+      className={cn("overflow-hidden rounded-pill bg-ink", track, className)}
     >
       <svg width="100%" height="100%" aria-hidden="true" className="block">
-        <rect width={`${ratio * 100}%`} height="100%" rx="5" className="fill-sun" />
+        <rect
+          key={ratio}
+          width={`${ratio * 100}%`}
+          height="100%"
+          rx={radius}
+          className={cn("animate-bar-fill [transform-box:fill-box]", TONES[tone])}
+        />
       </svg>
     </div>
   );

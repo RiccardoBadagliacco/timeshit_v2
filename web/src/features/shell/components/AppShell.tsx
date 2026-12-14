@@ -4,7 +4,6 @@ import { Suspense, type ReactNode } from "react";
 import { Hud } from "@/features/profile/components/Hud";
 import { Nav } from "@/features/navigation/components/Nav";
 import { SeasonProvider } from "@/features/season/components/SeasonProvider";
-import { SeasonSwitcher } from "@/features/season/components/SeasonSwitcher";
 import { ShellFrame } from "./ShellFrame";
 import { ShellSkeleton } from "./ShellSkeleton";
 
@@ -18,15 +17,7 @@ export function AppShell({ children }: AppShellProps) {
   return (
     <Suspense fallback={<ShellSkeleton />}>
       <SeasonProvider fallback={<ShellSkeleton />}>
-        <ShellFrame
-          header={
-            <div className="flex flex-col gap-4">
-              <Hud />
-              <SeasonSwitcher />
-            </div>
-          }
-          footer={<Nav />}
-        >
+        <ShellFrame header={<Hud />} footer={<Nav />}>
           {children}
         </ShellFrame>
       </SeasonProvider>

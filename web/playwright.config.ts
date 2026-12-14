@@ -13,6 +13,9 @@ export default defineConfig({
     baseURL: `http://127.0.0.1:${PORT}`,
     viewport: { width: 390, height: 844 },
     locale: "it-IT",
+    // Deterministic by default: no entrance animation or count-up is ever half-way when a test looks at the page.
+    // Specs about motion opt back in with `test.use({ reducedMotion: "no-preference" })`.
+    reducedMotion: "reduce",
     timezoneId: "Europe/Rome",
     trace: "retain-on-failure",
   },
