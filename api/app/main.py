@@ -10,6 +10,9 @@ from fastapi.responses import JSONResponse
 from app.auth.deps import DEV_AUTH_HEADER, build_resolvers
 from app.auth.membership import MembershipChecker, TelegramMembershipChecker
 from app.auth.routes import router as auth_router
+from app.routes.config import router as config_router
+from app.routes.me import router as me_router
+from app.routes.seasons import router as seasons_router
 from app.security.headers import SecurityHeadersMiddleware
 from app.security.rate_limit import TokenBucketLimiter
 from app.settings import ApiSettings, get_api_settings
@@ -118,6 +121,9 @@ def create_app(
         return {"status": "ok"}
 
     app.include_router(auth_router)
+    app.include_router(seasons_router)
+    app.include_router(me_router)
+    app.include_router(config_router)
     return app
 
 
