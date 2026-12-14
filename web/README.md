@@ -7,6 +7,7 @@ Next.js (App Router, TypeScript strict, Tailwind v4), static export in `out/`. T
 - `components/ui/` primitive del design system (Button, Card, Chip, ProgressBar, Sheet, Icon, Skeleton, EmptyState, ErrorState).
 - `features/<dominio>/` `components/`, `hooks/` (react-query: `useMe(season)`, `useSeasons()`), `lib/` helper puri, `api.ts` fetcher.
 - `lib/` client API (`api/`), integrazione Telegram, `queryKeys.ts`, `queryClient.ts`, `storage/`, `env.ts`.
+- `e2e/` test Playwright (chromium, viewport 390px) contro la build statica con API mockata; `playwright.config.ts` alla radice.
 - `styles/globals.css` unica sede dei token (`@theme`): niente hex nei componenti.
 
 ## Regole
@@ -21,7 +22,13 @@ Next.js (App Router, TypeScript strict, Tailwind v4), static export in `out/`. T
   (`TelegramScript` salta `/auth/magic`). Il logout (voce "Esci" in "Altro") compare solo fuori da Telegram.
 
 ## Comandi
-`npm run dev` (proxy `/api` verso 127.0.0.1:8000), `lint`, `typecheck`, `build` (export + `csp.generated.txt`).
+`npm run dev` (proxy `/api` verso 127.0.0.1:8000), `lint`, `typecheck`, `build` (export + `csp.generated.txt`), `e2e`.
+
+## Test e2e
+`npm run build && npm run e2e` (una tantum `npx playwright install chromium`). `e2e/static-server.mjs` serve `out/` come Caddy (`try_files`) con le stesse CSP
+generate da `scripts/csp-hashes.mjs`; ogni test fallisce se il browser segnala una violazione CSP. Le chiamate `/api/**` sono intercettate con
+`page.route` (`e2e/fixtures`: dati finti tipizzati sul contratto, orologio fissato al 2026-11-12 Europe/Rome), `telegram.org` e' stubbato: nessuna rete.
+I test del login con widget richiedono la build con `NEXT_PUBLIC_BOT_USERNAME` impostato (la CI usa `pooplog_ci_bot`) e vengono saltati altrimenti.
 
 ## Deploy (Caddy)
 `npm run build` scrive `csp.generated.txt`: snippet con tre matcher e tre CSP da incollare nel sito che serve `out/` (script-src con gli hash

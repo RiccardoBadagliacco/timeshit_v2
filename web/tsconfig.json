@@ -20,6 +20,6 @@
       "@contracts/*": ["../contracts/*"]
     }
   },
-  "include": ["next-env.d.ts", "src/**/*.ts", "src/**/*.tsx", ".next/types/**/*.ts"],
+  "include": ["next-env.d.ts", "src/**/*.ts", "src/**/*.tsx", ".next/types/**/*.ts", "e2e/**/*.ts", "playwright.config.ts"],
   "exclude": ["node_modules"]
 }

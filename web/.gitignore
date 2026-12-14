@@ -7,3 +7,5 @@ next-env.d.ts
 !.env.local.example
 csp.generated.txt
 csp.generated.json
+/test-results/
+/playwright-report/
