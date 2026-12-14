@@ -399,35 +399,79 @@ def _compare_histograms(out: _Out, lg: _Side, v3: _Side) -> None:
     )
 
 
+_COUNT_DIMS = ("consistency", "size", "shape", "location")
+
+
 def _compare_stats(out: _Out, v3_conn: Connection, season_id: int, users: dict[int, int | None]):
     p = {"sid": season_id}
+    live = "season_id = :sid AND deleted_at IS NULL"
     recalc = {
         r[0]: (r[1], r[2], r[3])
         for r in v3_conn.execute(
             text(
                 "SELECT user_id, count(*), coalesce(sum(xp_awarded), 0),"
-                " coalesce(sum(weight_g), 0) FROM poop_entry"
-                " WHERE season_id = :sid AND deleted_at IS NULL GROUP BY user_id"
+                f" coalesce(sum(weight_g), 0) FROM poop_entry WHERE {live} GROUP BY user_id"
             ),
             p,
         )
     }
     stored = {
-        r[0]: (r[1], r[2], r[3])
+        r[0]: (r[1], r[2], r[3], r[4], r[5])
         for r in v3_conn.execute(
             text(
-                "SELECT user_id, total, xp, weight_g FROM user_season_stats WHERE season_id = :sid"
+                "SELECT user_id, total, xp, weight_g, streak_max, counts FROM user_season_stats"
+                " WHERE season_id = :sid"
             ),
             p,
         )
     }
+    # Longest run of consecutive Rome days: days minus their rank is constant inside a run.
+    streaks = {
+        r[0]: r[1]
+        for r in v3_conn.execute(
+            text(
+                "SELECT user_id, max(run) FROM ("
+                " SELECT user_id, count(DISTINCT local_date) AS run FROM ("
+                "  SELECT user_id, local_date, local_date - (dense_rank() OVER"
+                "   (PARTITION BY user_id ORDER BY local_date))::int AS grp"
+                f"  FROM poop_entry WHERE {live}) d GROUP BY user_id, grp) g GROUP BY user_id"
+            ),
+            p,
+        )
+    }
+    counts: dict[int, dict[str, dict[str, int]]] = {}
+    for dim in _COUNT_DIMS:
+        for uid, key, n in v3_conn.execute(
+            text(
+                f"SELECT user_id, {dim}, count(*) FROM poop_entry"
+                f" WHERE {live} AND {dim} IS NOT NULL GROUP BY 1, 2"
+            ),
+            p,
+        ):
+            counts.setdefault(uid, {d: {} for d in _COUNT_DIMS})[dim][key] = n
+
     for uid in sorted(recalc.keys() | stored.keys()):
         legacy_id = users.get(uid)
         note = "" if legacy_id is not None else f"native app_user id={uid}"
         want = recalc.get(uid, (0, 0, 0))
-        got = stored.get(uid, (None, None, None))
+        row = stored.get(uid)
+        got = row[:3] if row else (None, None, None)
         for i, name in enumerate(("stats_total", "stats_xp", "stats_weight_g")):
             out.user(name, "blocking", legacy_id, want[i], got[i], detail=note)
+        out.user(
+            "stats_streak_max", "info", legacy_id, streaks.get(uid, 0), row[3] if row else None
+        )
+        want_counts = counts.get(uid, {d: {} for d in _COUNT_DIMS})
+        got_counts = (
+            {d: dict(sorted(row[4].get(d, {}).items())) for d in _COUNT_DIMS} if row else None
+        )
+        out.user(
+            "stats_counts",
+            "info",
+            legacy_id,
+            {d: dict(sorted(want_counts[d].items())) for d in _COUNT_DIMS},
+            got_counts,
+        )
 
 
 def _compare_unlock_sources(out: _Out, v3_conn: Connection, season_id: int, legacy_n: int) -> None:
@@ -492,18 +536,21 @@ def _season_checks(
     out: _Out,
     v3_conn: Connection,
     season: Any,
-    start: dt.datetime,
-    end: dt.datetime,
     lg: _Side,
     v3: _Side,
     legacy_total: int,
     legacy_utc_grams: int,
 ) -> None:
     p = {"sid": season.id}
+    # The comparison window is the season row itself; this only flags a row that is not the
+    # Rome calendar year it is expected to be.
     out.add(
         "season_bounds",
         "blocking",
-        (start.astimezone(dt.UTC), end.astimezone(dt.UTC)),
+        (
+            dt.datetime(season.year, 1, 1, tzinfo=ROME).astimezone(dt.UTC),
+            dt.datetime(season.year + 1, 1, 1, tzinfo=ROME).astimezone(dt.UTC),
+        ),
         (season.starts_at.astimezone(dt.UTC), season.ends_at.astimezone(dt.UTC)),
     )
     outside = v3_conn.execute(
@@ -523,16 +570,24 @@ def _season_checks(
     ).scalar_one()
     out.add("home_coords_in_v3", "blocking", 0, leaked)
 
-    native, deleted = v3_conn.execute(
+    native, deleted, user_deleted = v3_conn.execute(
         text(
             "SELECT count(*) FILTER (WHERE legacy_id IS NULL AND deleted_at IS NULL),"
-            " count(*) FILTER (WHERE legacy_id IS NOT NULL AND deleted_at IS NOT NULL)"
+            " count(*) FILTER (WHERE legacy_id IS NOT NULL AND deleted_by = 'porting'),"
+            " count(*) FILTER (WHERE legacy_id IS NOT NULL AND deleted_by = 'user')"
             " FROM poop_entry WHERE season_id = :sid"
         ),
         p,
     ).one()
     out.add("v3_native_entries", "info", 0, native)
     out.add("v3_soft_deleted_legacy_entries", "info", 0, deleted)
+    out.add(
+        "v3_user_deleted_legacy_entries",
+        "info",
+        0,
+        user_deleted,
+        detail="legacy entries deleted by the user in v3: they show up as blocking MISMATCH",
+    )
 
     out.add("legacy_entries_other_years", "info", 0, legacy_total - _sum(lg, "n"))
     out.add(
@@ -546,8 +601,6 @@ def _season_checks(
 
 def reconcile(source_engine: Engine, target_engine: Engine, year: int) -> list[Check]:
     """Compare legacy and v3 for one season year. Never writes to either database."""
-    start = dt.datetime(year, 1, 1, tzinfo=ROME)
-    end = dt.datetime(year + 1, 1, 1, tzinfo=ROME)
     out = _Out(year)
 
     with target_engine.connect() as t_conn, source_engine.connect() as s_conn:
@@ -555,13 +608,14 @@ def reconcile(source_engine: Engine, target_engine: Engine, year: int) -> list[C
         _begin_readonly(s_conn)
         try:
             season = t_conn.execute(
-                text("SELECT id, starts_at, ends_at FROM season WHERE year = :y"), {"y": year}
+                text("SELECT id, year, starts_at, ends_at FROM season WHERE year = :y"),
+                {"y": year},
             ).one_or_none()
             if season is None:
                 out.add("season_exists", "blocking", True, False)
                 return out.checks
 
-            lg = _read_legacy(s_conn, start, end)
+            lg = _read_legacy(s_conn, season.starts_at, season.ends_at)
             v3, users = _read_v3(t_conn, year, season.id)
             catalog = {
                 r[0]
@@ -591,7 +645,7 @@ def reconcile(source_engine: Engine, target_engine: Engine, year: int) -> list[C
             _compare_users(out, s_conn, t_conn)
             _compare_userstats(out, s_conn)
             _compare_histograms(out, lg, v3)
-            _season_checks(out, t_conn, season, start, end, lg, v3, legacy_total, utc_grams)
+            _season_checks(out, t_conn, season, lg, v3, legacy_total, utc_grams)
         finally:
             t_conn.rollback()
             s_conn.rollback()

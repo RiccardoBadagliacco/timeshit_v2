@@ -4,7 +4,7 @@ import pytest
 from sqlalchemy import Engine, func, select
 from sqlalchemy.orm import Session
 
-from app.models import PoopEntry
+from app.models import AppUser, PoopEntry
 from app.settings import get_settings
 from scripts import port_legacy as cli
 
@@ -40,3 +40,29 @@ def test_cli_dry_run_rolls_back(env, legacy, v3_engine, capsys):
     assert "do-not-print" not in out and "secret note" not in out
     with Session(v3_engine) as s:
         assert s.scalar(select(func.count()).select_from(PoopEntry)) == 0
+
+
+def test_cli_database_error_prints_no_row_values(env, legacy, v3_engine, capsys):
+    legacy.user(424242, username="do-not-print", first_name="Mario")
+    legacy.user(424242, username="do-not-print-either")
+    env(v3_engine)
+
+    assert cli.main([]) == 2
+
+    captured = capsys.readouterr()
+    assert captured.out == ""
+    assert captured.err.startswith("database error, nothing committed: IntegrityError")
+    assert "table=app_user" in captured.err and "constraint=uq_app_user_telegram_id" in captured.err
+    everything = captured.out + captured.err
+    for leaked in (
+        "424242",
+        "do-not-print",
+        "Mario",
+        "DETAIL",
+        "INSERT",
+        "Traceback",
+        "parameters",
+    ):
+        assert leaked not in everything
+    with Session(v3_engine) as s:
+        assert s.scalar(select(func.count()).select_from(AppUser)) == 0

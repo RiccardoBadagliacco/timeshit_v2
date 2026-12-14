@@ -9,6 +9,7 @@ from typing import Any
 from sqlalchemy import Connection, Engine, func, select, text
 from sqlalchemy.orm import Session
 
+from app.db_locks import lock_exclusive_for_porting
 from app.gamification import (
     EntryFact,
     SeasonConfig,
@@ -28,9 +29,12 @@ from app.models import (
     UserAchievement,
     UserSeasonStats,
 )
+from app.models.entry import DELETED_BY_PORTING, DELETED_BY_USER
 from app.porting.report import PortReport
 
 Row = dict[str, Any]
+
+PROFILE_FIELDS = ("username", "first_name", "photo_url")
 
 
 @dataclass(frozen=True, slots=True)
@@ -61,7 +65,8 @@ def read_source(conn: Connection) -> SourceData:
 
 def _read_readonly(source_engine: Engine) -> SourceData:
     with source_engine.connect() as conn:
-        conn.execute(text("SET TRANSACTION READ ONLY"))
+        # One snapshot for users, entries and unlocks even while the legacy bot keeps writing.
+        conn.execute(text("SET TRANSACTION ISOLATION LEVEL REPEATABLE READ READ ONLY"))
         try:
             return read_source(conn)
         finally:
@@ -110,21 +115,24 @@ def _port_users(session: Session, src: SourceData, report: PortReport) -> dict[i
     by_telegram = {u.telegram_id: u for u in users}
     mapped: dict[int, AppUser] = {}
     for row in src.users:
-        values = {
-            "legacy_id": row["id"],
-            "telegram_id": row["telegram_id"],
-            "username": row["username"],
-            "first_name": row["first_name"],
-            "photo_url": row["photo_url"],
-            "is_member": True,
-        }
         user = by_legacy.get(row["id"]) or by_telegram.get(row["telegram_id"])
         if user is None:
-            user = AppUser(**values)
+            user = AppUser(
+                legacy_id=row["id"],
+                telegram_id=row["telegram_id"],
+                is_member=True,
+                **{f: row[f] for f in PROFILE_FIELDS},
+            )
             session.add(user)
             changes.inserted += 1
-        elif _assign(user, values):
-            changes.updated += 1
+        else:
+            # v3 may have edited the profile since: legacy only fills fields that are still empty.
+            values: Row = {"legacy_id": row["id"], "telegram_id": row["telegram_id"]}
+            values |= {
+                f: row[f] for f in PROFILE_FIELDS if getattr(user, f) is None and row[f] is not None
+            }
+            if _assign(user, values):
+                changes.updated += 1
         mapped[row["id"]] = user
     session.flush()
     return mapped
@@ -262,15 +270,20 @@ def _port_entries(
             session.add(PoopEntry(legacy_id=legacy_id, created_at=values["occurred_at"], **values))
             changes.inserted += 1
             continue
+        if entry.deleted_by == DELETED_BY_USER:
+            report.skipped["entry_deleted_by_user"] += 1
+            continue
         changed = _assign(entry, values)
         if entry.deleted_at is not None:
             entry.deleted_at = None
+            entry.deleted_by = None
             changes.restored += 1
         elif changed:
             changes.updated += 1
     for legacy_id, entry in existing.items():
         if legacy_id not in planned and entry.deleted_at is None:
             entry.deleted_at = now
+            entry.deleted_by = DELETED_BY_PORTING
             changes.deleted += 1
     session.flush()
 
@@ -400,8 +413,9 @@ def port_legacy(source_engine: Engine, target_session: Session, *, now: dt.datet
     if now.tzinfo is None:
         raise ValueError("now must be timezone-aware")
     report = PortReport()
-    src = _read_readonly(source_engine)
     session = target_session
+    lock_exclusive_for_porting(session)
+    src = _read_readonly(source_engine)
     seasons = _Seasons(session)
 
     users = _port_users(session, src, report)

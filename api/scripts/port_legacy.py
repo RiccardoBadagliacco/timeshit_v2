@@ -17,10 +17,13 @@ from pathlib import Path
 from alembic.config import Config
 from alembic.runtime.migration import MigrationContext
 from alembic.script import ScriptDirectory
-from sqlalchemy import Engine, create_engine
+from sqlalchemy import Engine
+from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.orm import Session
 
+from app.db import make_engine
 from app.porting import port_legacy
+from app.porting.errors import describe_db_error
 from app.settings import get_settings
 
 ALEMBIC_INI = Path(__file__).resolve().parents[1] / "alembic.ini"
@@ -44,8 +47,8 @@ def main(argv: list[str] | None = None) -> int:
     if not settings.SOURCE_DATABASE_URL:
         print("SOURCE_DATABASE_URL is not set", file=sys.stderr)
         return 2
-    source = create_engine(settings.SOURCE_DATABASE_URL)
-    target = create_engine(settings.DATABASE_URL)
+    source = make_engine(settings.SOURCE_DATABASE_URL)
+    target = make_engine(settings.DATABASE_URL)
     try:
         error = _check_migrated(target)
         if error:
@@ -57,6 +60,10 @@ def main(argv: list[str] | None = None) -> int:
                 session.rollback()
             else:
                 session.commit()
+    except SQLAlchemyError as exc:
+        # No traceback and no str(exc): driver messages quote the offending row values.
+        print(f"database error, nothing committed: {describe_db_error(exc)}", file=sys.stderr)
+        return 2
     finally:
         source.dispose()
         target.dispose()

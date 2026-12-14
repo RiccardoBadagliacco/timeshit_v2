@@ -154,11 +154,18 @@ def upgrade() -> None:
             nullable=False,
         ),
         sa.Column("deleted_at", sa.DateTime(timezone=True), nullable=True),
+        sa.Column("deleted_by", sa.Text(), nullable=True),
         sa.CheckConstraint(
             "(lat IS NULL AND lng IS NULL) OR "
             "(lat IS NOT NULL AND lng IS NOT NULL "
             "AND lat BETWEEN -90 AND 90 AND lng BETWEEN -180 AND 180)",
             name=op.f("ck_poop_entry_lat_lng"),
+        ),
+        sa.CheckConstraint(
+            "deleted_by IN ('porting', 'user')", name=op.f("ck_poop_entry_deleted_by_values")
+        ),
+        sa.CheckConstraint(
+            "(deleted_at IS NULL) = (deleted_by IS NULL)", name=op.f("ck_poop_entry_deleted_pair")
         ),
         sa.CheckConstraint("duration_s >= 0", name=op.f("ck_poop_entry_duration_non_negative")),
         sa.CheckConstraint("xp_awarded >= 0", name=op.f("ck_poop_entry_xp_awarded_non_negative")),

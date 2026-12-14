@@ -4,6 +4,7 @@ from pathlib import Path
 
 import pytest
 from sqlalchemy import Engine, text
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from app.porting import port_legacy
@@ -149,6 +150,78 @@ def test_userstats_difference_is_info_only(ported, legacy_engine, v3_engine, leg
     assert blocking_bad(checks) == set()
 
 
+def test_stats_streak_max_and_counts_match(ported, legacy_engine, v3_engine):
+    checks = run(legacy_engine, v3_engine)
+
+    u1, u2 = ported["u1"], ported["u2"]
+    streak = named(checks, "stats_streak_max", u1)
+    assert (streak.severity, streak.expected, streak.actual, streak.ok) == ("info", 5, 5, True)
+    assert named(checks, "stats_streak_max", u2).actual == 2
+    counts = named(checks, "stats_counts", u1)
+    assert counts.severity == "info" and counts.ok
+    assert counts.actual["consistency"] == {"dura": 2, "normale": 6}
+    assert counts.actual["shape"] == {"palline": 1}
+    assert all(c.ok for c in checks if c.name.startswith("stats_"))
+
+
+def test_streak_max_counts_days_not_entries(ported, legacy, legacy_engine, v3_engine):
+    legacy.entry(ported["u1"], at(1, 1, 8))
+    legacy.entry(ported["u1"], at(1, 3, 8))
+    with Session(v3_engine) as session:
+        port_legacy(legacy_engine, session, now=NOW)
+        session.commit()
+
+    checks = run(legacy_engine, v3_engine)
+
+    streak = named(checks, "stats_streak_max", ported["u1"])
+    assert (streak.expected, streak.actual, streak.ok) == (5, 5, True)
+    assert named(checks, "entries_count", ported["u1"]).actual == 10
+    assert blocking_bad(checks) == set()
+
+
+def test_stale_streak_and_counts_are_info_only(ported, legacy_engine, v3_engine):
+    v3(v3_engine, "UPDATE user_season_stats SET streak_max = streak_max + 1, counts = '{}'::jsonb")
+
+    checks = run(legacy_engine, v3_engine)
+
+    for name in ("stats_streak_max", "stats_counts"):
+        stale = named(checks, name, ported["u1"])
+        assert stale.severity == "info" and not stale.ok
+    assert blocking_bad(checks) == set()
+
+
+def test_comparison_window_is_the_season_row(ported, legacy_engine, v3_engine):
+    with v3_engine.connect() as conn:
+        ends_at = conn.execute(text("SELECT ends_at FROM season WHERE year = 2026")).scalar_one()
+    v3(
+        v3_engine,
+        "UPDATE season SET ends_at = :e WHERE year = 2026",
+        e=dt.datetime(2026, 2, 28, 23, tzinfo=dt.UTC),
+    )
+    try:
+        checks = run(legacy_engine, v3_engine)
+    finally:
+        v3(v3_engine, "UPDATE season SET ends_at = :e WHERE year = 2026", e=ends_at)
+
+    # Rome calendar year would have counted 11 legacy entries; the shortened season keeps 9.
+    assert named(checks, "entries_total").expected == 9
+    assert ("season_bounds", None) in blocking_bad(checks)
+
+
+def test_user_deleted_legacy_entry_is_reported(ported, legacy_engine, v3_engine):
+    v3(
+        v3_engine,
+        "UPDATE poop_entry SET deleted_at = now(), deleted_by = 'user' WHERE legacy_id = :i",
+        i=ported["u1_d2"],
+    )
+
+    checks = run(legacy_engine, v3_engine)
+
+    assert named(checks, "v3_user_deleted_legacy_entries").actual == 1
+    assert named(checks, "v3_soft_deleted_legacy_entries").actual == 0
+    assert ("entries_count", ported["u1"]) in blocking_bad(checks)
+
+
 def test_missing_entry(ported, legacy_engine, v3_engine):
     v3(v3_engine, "DELETE FROM poop_entry WHERE legacy_id = :i", i=ported["u1_d3"])
 
@@ -279,3 +352,41 @@ def test_cli_requires_source_url(env, monkeypatch, capsys):
 
     assert cli.main(["--year", "2026"]) == 2
     assert "SOURCE_DATABASE_URL" in capsys.readouterr().err
+
+
+def test_cli_database_error_exits_2_without_values(ported, env, v3_engine, monkeypatch, capsys):
+    monkeypatch.setenv("SOURCE_DATABASE_URL", v3_engine.url.render_as_string(hide_password=False))
+    get_settings.cache_clear()
+
+    assert cli.main(["--year", "2026"]) == 2
+
+    captured = capsys.readouterr()
+    assert captured.out == ""
+    assert captured.err.startswith("database error: ProgrammingError")
+    assert "Traceback" not in captured.err and "poopentry" not in captured.err
+
+
+def test_cli_integrity_error_prints_only_schema_names(env, monkeypatch, capsys):
+    class Diag:
+        table_name = "poop_entry"
+        constraint_name = "uq_poop_entry_legacy_id"
+
+    class Orig(Exception):
+        diag = Diag()
+
+    def boom(*_args):
+        raise IntegrityError(
+            "INSERT INTO poop_entry (note) VALUES (%(note)s)",
+            {"note": "secret note"},
+            Orig("DETAIL: Key (legacy_id)=(777777) already exists."),
+            hide_parameters=True,
+        )
+
+    monkeypatch.setattr(cli, "reconcile", boom)
+
+    assert cli.main(["--year", "2026"]) == 2
+
+    err = capsys.readouterr().err
+    assert err == (
+        "database error: IntegrityError table=poop_entry constraint=uq_poop_entry_legacy_id\n"
+    )

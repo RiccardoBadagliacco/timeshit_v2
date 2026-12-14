@@ -22,6 +22,9 @@ from sqlalchemy.orm import Mapped, mapped_column
 
 from app.models.base import Base
 
+DELETED_BY_PORTING = "porting"
+DELETED_BY_USER = "user"
+
 
 class PoopEntry(Base):
     __tablename__ = "poop_entry"
@@ -35,6 +38,11 @@ class PoopEntry(Base):
             "AND lat BETWEEN -90 AND 90 AND lng BETWEEN -180 AND 180)",
             name="lat_lng",
         ),
+        CheckConstraint(
+            f"deleted_by IN ('{DELETED_BY_PORTING}', '{DELETED_BY_USER}')",
+            name="deleted_by_values",
+        ),
+        CheckConstraint("(deleted_at IS NULL) = (deleted_by IS NULL)", name="deleted_pair"),
         Index(
             "ix_poop_entry_season_user_occurred",
             "season_id",
@@ -74,3 +82,4 @@ class PoopEntry(Base):
     legacy_id: Mapped[int | None] = mapped_column(Integer, unique=True)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
     deleted_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    deleted_by: Mapped[str | None] = mapped_column(Text)

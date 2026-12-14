@@ -2,7 +2,8 @@
 
     uv run --env-file ../.env python -m scripts.reconcile --year 2026 [--csv reports/r.csv]
 
-Read-only on both databases. Exit code 1 if any blocking check is a MISMATCH, 0 otherwise.
+Read-only on both databases. Exit code 1 if any blocking check is a MISMATCH, 2 on a database
+error, 0 otherwise.
 Output carries aggregates and numeric legacy user ids only.
 """
 
@@ -18,8 +19,10 @@ from decimal import Decimal
 from pathlib import Path
 from typing import Any
 
-from sqlalchemy import create_engine
+from sqlalchemy.exc import SQLAlchemyError
 
+from app.db import make_engine
+from app.porting.errors import describe_db_error
 from app.porting.reconcile import Check, reconcile
 from app.settings import get_settings
 
@@ -126,10 +129,14 @@ def main(argv: list[str] | None = None) -> int:
     if not settings.SOURCE_DATABASE_URL:
         print("SOURCE_DATABASE_URL is not set", file=sys.stderr)
         return 2
-    source = create_engine(settings.SOURCE_DATABASE_URL)
-    target = create_engine(settings.DATABASE_URL)
+    source = make_engine(settings.SOURCE_DATABASE_URL)
+    target = make_engine(settings.DATABASE_URL)
     try:
         checks = reconcile(source, target, args.year)
+    except SQLAlchemyError as exc:
+        # No traceback and no str(exc): driver messages quote the offending row values.
+        print(f"database error: {describe_db_error(exc)}", file=sys.stderr)
+        return 2
     finally:
         source.dispose()
         target.dispose()
