@@ -2,7 +2,6 @@
 
 import { useCallback, useEffect } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
-import { useQueryClient } from "@tanstack/react-query";
 import type { SeasonOut } from "@/lib/api/types";
 import { readStorage, writeStorage } from "@/lib/storage/safeStorage";
 import {
@@ -24,7 +23,6 @@ export function useSeasonResolution(): SeasonResolution {
   const router = useRouter();
   const pathname = usePathname();
   const searchParams = useSearchParams();
-  const queryClient = useQueryClient();
   const { data: seasons, isError, refetch } = useSeasons();
 
   const paramValue = searchParams.get(SEASON_PARAM);
@@ -57,9 +55,8 @@ export function useSeasonResolution(): SeasonResolution {
       if (year === season || !seasons?.some((candidate) => candidate.year === year)) return;
       writeStorage(SEASON_STORAGE_KEY, String(year));
       replaceSeasonInUrl(year);
-      void queryClient.invalidateQueries();
     },
-    [season, seasons, replaceSeasonInUrl, queryClient],
+    [season, seasons, replaceSeasonInUrl],
   );
 
   if (isError && seasons === undefined) return { status: "error", retry: () => void refetch() };

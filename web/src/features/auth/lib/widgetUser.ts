@@ -1,4 +1,4 @@
-// What the Login Widget hands to data-onauth: Telegram's signed fields (id, first_name, username,
+// What Telegram.Login.auth hands to its callback (false when cancelled): Telegram's signed fields (id, first_name, username,
 // photo_url, auth_date, hash). Only strings and numbers are forwarded, the API verifies the signature.
 export function parseWidgetUser(raw: unknown): Record<string, string | number> | null {
   if (typeof raw !== "object" || raw === null) return null;

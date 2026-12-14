@@ -9,12 +9,12 @@ import { ErrorState } from "@/components/ui/ErrorState";
 import { PoopMascot } from "@/components/ui/PoopMascot";
 import { Screen } from "@/components/ui/Screen";
 import { Skeleton } from "@/components/ui/Skeleton";
-import { BOT_URL, BOT_USERNAME } from "@/lib/env";
+import { BOT_ID, BOT_URL, BOT_USERNAME } from "@/lib/env";
 import { useTelegram } from "@/lib/telegram";
 import { postWidgetLogin } from "../api";
 import { loginFailure, type LoginFailure } from "../lib/loginErrors";
 import { parseWidgetUser } from "../lib/widgetUser";
-import { TelegramLoginWidget } from "./TelegramLoginWidget";
+import { TelegramLoginButton } from "./TelegramLoginButton";
 
 const HOME = "/wc/";
 
@@ -74,7 +74,7 @@ export function LoginView() {
 
       {failure && <ErrorState title={failure.title} description={failure.description} />}
 
-      {BOT_USERNAME === null ? (
+      {BOT_USERNAME === null || BOT_ID === null ? (
         <EmptyState
           icon="lock"
           title="Accesso dal browser non disponibile"
@@ -87,7 +87,7 @@ export function LoginView() {
               Accesso in corso…
             </p>
           ) : (
-            <TelegramLoginWidget botUsername={BOT_USERNAME} onAuth={handleAuth} />
+            <TelegramLoginButton botId={BOT_ID} onAuth={handleAuth} />
           )}
         </Card>
       )}

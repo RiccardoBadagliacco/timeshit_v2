@@ -33,10 +33,20 @@ export interface TelegramWebApp {
   offEvent(event: "themeChanged", callback: () => void): void;
 }
 
+export interface TelegramLoginOptions {
+  bot_id: number;
+  request_access?: boolean;
+}
+
+/** `false` when the popup was closed or Telegram refused, otherwise the signed user fields. */
+export type TelegramLoginResult = false | Record<string, unknown>;
+
+export interface TelegramLoginApi {
+  auth(options: TelegramLoginOptions, callback: (result: TelegramLoginResult) => void): void;
+}
+
 declare global {
   interface Window {
-    Telegram?: { WebApp?: TelegramWebApp };
-    /** Callback named in the Login Widget's data-onauth attribute; set only while the widget is mounted. */
-    onTelegramAuth?: (user: unknown) => void;
+    Telegram?: { WebApp?: TelegramWebApp; Login?: TelegramLoginApi };
   }
 }

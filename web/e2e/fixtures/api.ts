@@ -7,6 +7,7 @@ import {
   entriesOfMonth,
   meFor,
   type EntryList,
+  type SeasonOut,
 } from "./data";
 
 export interface ApiRequest {
@@ -24,6 +25,8 @@ export interface ApiMockOptions {
   magic?: "ok" | "invalid" | "forbidden";
   /** Result of POST /auth/telegram-widget. */
   widget?: "ok" | "forbidden";
+  /** Replaces the list returned by GET /seasons (newest first, like the API). */
+  seasons?: readonly SeasonOut[];
 }
 
 export interface ApiMock {
@@ -98,7 +101,7 @@ export async function mockApi(page: Page, options: ApiMockOptions = {}): Promise
 
     const season = intParam(query, "season", 2026);
     const month = intParam(query, "month", 11);
-    if (method === "GET" && path === "/seasons") return json(route, 200, SEASONS);
+    if (method === "GET" && path === "/seasons") return json(route, 200, options.seasons ?? SEASONS);
     if (method === "GET" && path === "/me") return json(route, 200, meFor(season));
     if (method === "GET" && path === "/config") return json(route, 200, { ...CONFIG, season });
     if (method === "GET" && path === "/entries/days") return json(route, 200, daysOfMonth(season, month));

@@ -23,9 +23,10 @@ export function DayCell({ day, label, count, isToday, isFuture, selected, onSele
       aria-label={label}
       aria-pressed={selected}
       aria-current={isToday ? "date" : undefined}
+      disabled={isFuture}
       onClick={onSelect}
       className={cn(
-        "box-border flex h-[50px] min-w-0 cursor-pointer flex-col items-center justify-between rounded-cell border-2 px-0 py-[5px]",
+        "box-border flex h-[50px] min-w-0 cursor-pointer flex-col items-center justify-between rounded-cell border-2 px-0 py-[5px] disabled:cursor-default",
         tone,
         selected && "shadow-select",
       )}
@@ -36,7 +37,7 @@ export function DayCell({ day, label, count, isToday, isFuture, selected, onSele
       {count > 0 && (
         <span
           aria-hidden="true"
-          className="flex h-5 min-w-[22px] items-center justify-center rounded-[8px_8px_10px_10px] border-2 border-ink bg-brown px-1 font-display text-label leading-none text-white"
+          className="flex h-5 min-w-[22px] items-center justify-center rounded-count border-2 border-ink bg-brown px-1 font-display text-label leading-none text-white"
         >
           {count}
         </span>

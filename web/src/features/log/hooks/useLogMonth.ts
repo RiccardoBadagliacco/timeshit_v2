@@ -15,12 +15,12 @@ export interface LogMonth {
 }
 
 export function useLogMonth(): LogMonth {
-  const { season } = useSeason();
+  const { season, info } = useSeason();
   const router = useRouter();
   const pathname = usePathname();
   const searchParams = useSearchParams();
 
-  const range = monthRange(season, romeToday(Date.now()));
+  const range = monthRange(info, romeToday(Date.now()));
   const monthParam = searchParams.get(MONTH_PARAM);
   const month = resolveMonth(monthParam, range);
   const seasonInUrl = searchParams.get(SEASON_PARAM) === String(season);

@@ -33,6 +33,7 @@
   --radius-cell: 13px;
   --radius-entry: 18px;
   --radius-link: 20px;
+  --radius-count: 8px 8px 10px 10px;
 
   --shadow-hud: 0 5px 0 var(--color-ink);
   --shadow-card: 0 6px 0 var(--color-ink);
@@ -56,6 +57,8 @@
   --text-heading: 28px;
 
   --container-app: 430px;
+
+  --breakpoint-phone: 390px;
 
   --tracking-nav: 0.02em;
   --tracking-badge: 0.06em;

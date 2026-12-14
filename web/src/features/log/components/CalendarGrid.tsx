@@ -18,12 +18,12 @@ export function CalendarGrid({ year, month, counts, selectedDate, todayIso, onSe
 
   return (
     <>
-      <div aria-hidden="true" className="grid grid-cols-7 gap-1 text-center text-label font-black tracking-badge text-mute">
+      <div aria-hidden="true" className="grid grid-cols-7 gap-0.5 text-center text-label font-black tracking-badge text-mute phone:gap-1">
         {WEEKDAY_SHORT.map((weekday) => (
           <div key={weekday}>{weekday}</div>
         ))}
       </div>
-      <div role="group" aria-label={`Giorni di ${monthName(month)} ${year}`} className="grid grid-cols-7 gap-1">
+      <div role="group" aria-label={`Giorni di ${monthName(month)} ${year}`} className="grid grid-cols-7 gap-0.5 phone:gap-1">
         {Array.from({ length: blanks }, (_, index) => (
           <div key={`blank-${index}`} aria-hidden="true" className="h-[50px]" />
         ))}

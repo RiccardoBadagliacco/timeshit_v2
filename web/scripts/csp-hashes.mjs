@@ -1,6 +1,6 @@
 // Next's static export inlines its bootstrap/RSC payload as <script> blocks, so a strict
 // script-src needs their hashes. Run after `next build`; writes a Caddy snippet to csp.generated.txt.
-// Three policies: the app, the browser login page (it needs the Telegram Login Widget) and the
+// Three policies: the app, the browser login page (it needs the Telegram login popup script) and the
 // magic-link page (it carries a token in the URL fragment, so no third-party script at all).
 import { createHash } from "node:crypto";
 import { readdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
@@ -40,6 +40,9 @@ for (const file of htmlFiles(outDir)) {
 
 const sorted = (group) => [...hashes[group]].sort().join(" ");
 const TELEGRAM_FRAMES = "https://web.telegram.org https://*.telegram.org";
+// Shared with safeAvatarUrl (src/lib/avatarHosts.json): the CSP and the code can not drift apart.
+const avatarHosts = JSON.parse(readFileSync(new URL("../src/lib/avatarHosts.json", import.meta.url), "utf8"));
+const avatarSources = avatarHosts.map((host) => `https://${host}`).join(" ");
 
 function policy(directives) {
   return directives.join("; ");
@@ -49,7 +52,6 @@ const common = [
   "default-src 'none'",
   "style-src 'self'",
   "font-src 'self'",
-  "connect-src 'self'",
   "base-uri 'none'",
   "form-action 'none'",
   "object-src 'none'",
@@ -57,23 +59,25 @@ const common = [
 
 const appPolicy = policy([
   ...common,
+  "connect-src 'self'",
   `script-src 'self' https://telegram.org ${sorted("app")}`,
-  "img-src 'self' https://t.me https://*.telesco.pe https://*.cdn-telegram.org",
+  `img-src 'self' ${avatarSources}`,
   `frame-ancestors ${TELEGRAM_FRAMES}`,
 ]);
 
-// The widget script turns data-onauth into a function with eval(), so this page (and only this one)
-// needs 'unsafe-eval'. The widget itself is an iframe from oauth.telegram.org.
+// Telegram.Login.auth opens oauth.telegram.org in a popup (no frame) and, once the popup closes, asks
+// oauth.telegram.org/auth/get for the result: hence connect-src and nothing else. No 'unsafe-eval'.
 const loginPolicy = policy([
   ...common,
-  `script-src 'self' https://telegram.org 'unsafe-eval' ${sorted("login")}`,
-  "frame-src https://oauth.telegram.org",
+  "connect-src 'self' https://oauth.telegram.org",
+  `script-src 'self' https://telegram.org ${sorted("login")}`,
   "img-src 'self'",
   "frame-ancestors 'none'",
 ]);
 
 const magicPolicy = policy([
   ...common,
+  "connect-src 'self'",
   `script-src 'self' ${sorted("magic")}`,
   "img-src 'self'",
   "frame-ancestors 'none'",

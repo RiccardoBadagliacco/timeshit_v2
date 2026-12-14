@@ -28,6 +28,7 @@ export function SeasonProvider({ fallback, children }: SeasonProviderProps) {
     const kind = seasonKind(selected, Date.now());
     return {
       season,
+      info: selected,
       seasons,
       kind,
       isWritable: selected.is_writable,

@@ -1,4 +1,5 @@
 import { mockApi } from "./fixtures/api";
+import { SEASONS, type SeasonOut } from "./fixtures/data";
 import { expect, test } from "./fixtures/test";
 
 test("the diary shows the calendar and the KPIs of the current month", async ({ page }) => {
@@ -160,6 +161,77 @@ test("day cells are at least 44px wide and tall on a 390px screen", async ({ pag
   const nav = await page.getByRole("button", { name: "Mese precedente" }).boundingBox();
   expect(nav?.width).toBeGreaterThanOrEqual(44);
   expect(nav?.height).toBeGreaterThanOrEqual(44);
+});
+
+test("days after today are disabled and cannot be selected", async ({ page }) => {
+  await mockApi(page);
+  await page.goto("/log/?season=2026");
+
+  const detail = page.getByRole("region", { name: "Dettaglio di Giovedì 12 Novembre" });
+  await expect(detail).toBeVisible();
+  const future = page.getByRole("button", { name: "Venerdì 13 Novembre, nessun log" });
+  await expect(future).toBeDisabled();
+  await expect(future).toHaveAttribute("aria-pressed", "false");
+  await expect(page.getByRole("button", { name: /^Giovedì 12 Novembre/ })).toBeEnabled();
+  await expect(page.getByRole("button", { name: "Mercoledì 4 Novembre, nessun log" })).toBeEnabled();
+
+  await future.click({ force: true });
+  await expect(detail).toBeVisible();
+  await expect(page.getByRole("region", { name: "Dettaglio di Venerdì 13 Novembre" })).toHaveCount(0);
+});
+
+test("the months offered come from the season's start and end dates in Rome time", async ({ page }) => {
+  // 2025 runs from 1 February to the end of August (ends_at is exclusive, 22:00Z is already 1 September in Rome);
+  // 2026 starts on 1 April Rome time (22:00Z of 31 March) and is the running one.
+  const seasons: SeasonOut[] = [
+    { ...SEASONS[0]! },
+    { ...SEASONS[1]!, starts_at: "2026-03-31T22:00:00Z" },
+    { ...SEASONS[2]!, starts_at: "2025-01-31T23:00:00Z", ends_at: "2025-08-31T22:00:00Z" },
+  ];
+  await mockApi(page, { seasons });
+
+  await page.goto("/log/?season=2025");
+  await expect(page.getByRole("heading", { name: "Agosto 2025" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Mese successivo" })).toBeDisabled();
+  for (let month = 7; month >= 2; month -= 1) {
+    await page.getByRole("button", { name: "Mese precedente" }).click();
+  }
+  await expect(page.getByRole("heading", { name: "Febbraio 2025" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Mese precedente" })).toBeDisabled();
+
+  await page.goto("/log/?season=2026&month=2");
+  await expect(page.getByRole("heading", { name: "Novembre 2026" })).toBeVisible();
+  for (let month = 10; month >= 4; month -= 1) {
+    await page.getByRole("button", { name: "Mese precedente" }).click();
+  }
+  await expect(page.getByRole("heading", { name: "Aprile 2026" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Mese precedente" })).toBeDisabled();
+});
+
+test.describe("360px screen", () => {
+  test.use({ viewport: { width: 360, height: 800 } });
+
+  test("every day cell and the month buttons are at least 44px and the page does not scroll sideways", async ({
+    page,
+  }) => {
+    await mockApi(page);
+    await page.goto("/log/?season=2026");
+    const days = page.getByRole("group", { name: "Giorni di Novembre 2026" });
+    await expect(days.getByRole("button")).toHaveCount(30);
+
+    for (const cell of await days.getByRole("button").all()) {
+      const box = await cell.boundingBox();
+      expect(box?.width, (await cell.getAttribute("aria-label")) ?? "").toBeGreaterThanOrEqual(44);
+      expect(box?.height).toBeGreaterThanOrEqual(44);
+    }
+    for (const name of ["Mese precedente", "Mese successivo"]) {
+      const box = await page.getByRole("button", { name }).boundingBox();
+      expect(box?.width).toBeGreaterThanOrEqual(44);
+      expect(box?.height).toBeGreaterThanOrEqual(44);
+    }
+    const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+    expect(overflow).toBeLessThanOrEqual(0);
+  });
 });
 
 test("the cards link to the bulletin and to Wrapped for the selected season", async ({ page }) => {

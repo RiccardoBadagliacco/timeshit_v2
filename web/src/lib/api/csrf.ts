@@ -1,5 +1,7 @@
-// The API sets the CSRF cookie readable by script (double submit); __Host- only exists over https.
-const CSRF_COOKIE_NAMES = ["__Host-pl_csrf", "pl_csrf"] as const;
+// The API sets the CSRF cookie readable by script (double submit). In production only the __Host- one
+// (https, Path=/, no Domain) is trusted: the plain name could be planted by a sibling subdomain.
+const CSRF_COOKIE_NAMES =
+  process.env.NODE_ENV === "production" ? (["__Host-pl_csrf"] as const) : (["__Host-pl_csrf", "pl_csrf"] as const);
 
 export function readCsrfToken(): string | null {
   if (typeof document === "undefined") return null;
