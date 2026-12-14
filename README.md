@@ -21,3 +21,8 @@ uv run ruff check .           # lint
 - `api/` FastAPI + SQLAlchemy 2 + Alembic (uv)
 - `web/` Next.js (placeholder)
 - `bot/` aiogram (placeholder)
+
+## Contratto API
+- `cd api && uv run python -m scripts.export_openapi` rigenera `contracts/openapi.json`
+- `npx --yes openapi-typescript@7.13.0 contracts/openapi.json -o contracts/schema.d.ts` rigenera i tipi TS
+- La CI (`.github/workflows/ci.yml`) fallisce se uno dei due non è aggiornato.
