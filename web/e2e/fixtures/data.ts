@@ -44,6 +44,9 @@ export function meFor(year: number): MeOut {
     streak_cur: 3,
     streak_max: 5,
     last_at: null,
+    rank_title: "Novizio del WC",
+    achievements_unlocked: 22,
+    achievements_total: 68,
     ...base,
   };
 }
