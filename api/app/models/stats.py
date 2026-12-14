@@ -1,7 +1,7 @@
 from datetime import datetime
 from typing import Any
 
-from sqlalchemy import DateTime, ForeignKey, Integer, func, text
+from sqlalchemy import CheckConstraint, DateTime, ForeignKey, Integer, func, text
 from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import Mapped, mapped_column
 
@@ -10,6 +10,13 @@ from app.models.base import Base
 
 class UserSeasonStats(Base):
     __tablename__ = "user_season_stats"
+    __table_args__ = (
+        CheckConstraint("total >= 0", name="total_non_negative"),
+        CheckConstraint("xp >= 0", name="xp_non_negative"),
+        CheckConstraint("weight_g >= 0", name="weight_g_non_negative"),
+        CheckConstraint("streak_cur >= 0", name="streak_cur_non_negative"),
+        CheckConstraint("streak_max >= 0", name="streak_max_non_negative"),
+    )
 
     user_id: Mapped[int] = mapped_column(
         ForeignKey("app_user.id", ondelete="RESTRICT"), primary_key=True

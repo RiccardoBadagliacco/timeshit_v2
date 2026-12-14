@@ -6,6 +6,7 @@ from app.gamification.legacy import (
     LEGACY_LOCATION,
     LEGACY_SIZE,
     map_legacy_entry,
+    sanitize_legacy_coords,
 )
 
 
@@ -98,3 +99,18 @@ def test_pellets_xp_differs_only_by_documented_delta(cfg26):
     c, s, shape, lo = map_legacy_entry("pellets", "M", "home")
     delta = cfg26.consistency["dura"].xp - cfg26.legacy.pellets_consistency_xp
     assert compute_xp(cfg26, c, s, lo, shape) == _legacy_xp("pellets", "M", "home") + delta
+
+
+def test_home_coords_never_imported():
+    assert sanitize_legacy_coords("casa", 45.46, 9.19, 12) == (None, None, None)
+    assert sanitize_legacy_coords("casa", None, None, None) == (None, None, None)
+
+
+@pytest.mark.parametrize("location", ["lavoro", "natura", "pubblico", "viaggio", "ospite", None])
+def test_non_home_coords_kept(location):
+    assert sanitize_legacy_coords(location, 45.46, 9.19, 12) == (45.46, 9.19, 12)
+
+
+def test_sanitize_applies_to_mapped_home():
+    location = map_legacy_entry(None, None, "home")[3]
+    assert sanitize_legacy_coords(location, 45.46, 9.19, 12) == (None, None, None)

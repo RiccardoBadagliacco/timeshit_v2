@@ -49,7 +49,7 @@ class UserAchievement(Base):
 
     id: Mapped[int] = mapped_column(Integer, Identity(), primary_key=True)
     user_id: Mapped[int] = mapped_column(ForeignKey("app_user.id", ondelete="RESTRICT"))
-    season_id: Mapped[int] = mapped_column(ForeignKey("season.id", ondelete="RESTRICT"))
+    season_id: Mapped[int] = mapped_column(Integer)
     code: Mapped[str] = mapped_column(Text)
     unlocked_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), server_default=func.now()

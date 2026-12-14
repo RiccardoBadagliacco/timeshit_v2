@@ -1,4 +1,6 @@
 import datetime as dt
+import itertools
+import json
 
 import pytest
 from freezegun import freeze_time
@@ -6,6 +8,7 @@ from freezegun import freeze_time
 from app.gamification.config import LevelCurve
 from app.gamification.engine import (
     EntryFact,
+    _chronological,
     compute_stats,
     compute_xp,
     evaluate_achievements,
@@ -296,6 +299,24 @@ def test_unique_locations(cfg26):
     assert progress(cfg26, entries)["geo_new_20"] == (6, 20)
 
 
+def test_unique_locations_ignores_home(cfg26):
+    coords = [(45.0 + i * 0.01, 9.0) for i in range(8)]
+    home = [
+        entry(cfg26, rome(2026, 4, 1, 8) + dt.timedelta(hours=i), location="casa", lat=lat, lng=lng)
+        for i, (lat, lng) in enumerate(coords)
+    ]
+    assert "geo_new_5" not in unlocked(cfg26, home)
+    assert progress(cfg26, home)["geo_new_5"] == (0, 5)
+    away = [
+        entry(
+            cfg26, rome(2026, 4, 2, 8) + dt.timedelta(hours=i), location="viaggio", lat=lat, lng=lng
+        )
+        for i, (lat, lng) in enumerate(coords[:5])
+    ]
+    assert "geo_new_5" in unlocked(cfg26, home + away)
+    assert progress(cfg26, home + away)["geo_new_5"] == (5, 5)
+
+
 def test_poops_in_one_day(cfg26):
     entries = [entry(cfg26, rome(2026, 4, 1, 22)), entry(cfg26, rome(2026, 4, 1, 23))]
     entries.append(entry(cfg26, dt.datetime(2026, 4, 1, 22, 30, tzinfo=UTC)))
@@ -431,3 +452,50 @@ def test_entry_fact_is_plain_dataclass():
         weight_g=180,
     )
     assert e.weight_g == 180
+
+
+def test_same_timestamp_ordered_by_id(cfg26):
+    when = rome(2026, 4, 1, 9)
+    facts = [
+        entry(cfg26, rome(2026, 4, 1, 8), id=1),
+        entry(cfg26, when, location="lavoro", id=7),
+        entry(cfg26, when, location="casa", id=3),
+    ]
+    assert [e.id for e in _chronological(reversed(facts))] == [1, 3, 7]
+    results = {
+        (
+            tuple(sorted(unlocked(cfg26, list(perm)).items())),
+            tuple(sorted(progress(cfg26, list(perm)).items())),
+            json.dumps(compute_stats(cfg26, list(perm), today=dt.date(2026, 4, 1)).to_counts()),
+        )
+        for perm in itertools.permutations(facts)
+    }
+    assert len(results) == 1
+
+
+def test_same_timestamp_without_id_keeps_input_order(cfg26):
+    when = rome(2026, 4, 1, 9)
+    first, second = entry(cfg26, when), entry(cfg26, when, location="lavoro")
+    assert _chronological([first, second]) == [first, second]
+    assert _chronological([second, first]) == [second, first]
+
+
+def test_to_counts_shape_and_json(cfg26):
+    empty = compute_stats(cfg26, [], today=dt.date(2026, 5, 6)).to_counts()
+    assert empty == {"consistency": {}, "size": {}, "shape": {}, "location": {}}
+    entries = [
+        entry(cfg26, rome(2026, 5, 1, 8), consistency="dura", size="boss", shape="palline"),
+        entry(cfg26, rome(2026, 5, 2, 8), location="lavoro"),
+    ]
+    stats = compute_stats(cfg26, entries, today=dt.date(2026, 5, 2))
+    counts = stats.to_counts()
+    assert list(counts) == ["consistency", "size", "shape", "location"]
+    assert counts == {
+        "consistency": {"dura": 1, "normale": 1},
+        "size": {"boss": 1, "media": 1},
+        "shape": {"palline": 1},
+        "location": {"casa": 1, "lavoro": 1},
+    }
+    assert json.loads(json.dumps(counts)) == counts
+    counts["size"]["boss"] = 99
+    assert stats.size_counts["boss"] == 1

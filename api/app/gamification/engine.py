@@ -7,6 +7,7 @@ from dataclasses import dataclass, field
 from zoneinfo import ZoneInfo
 
 from app.gamification.config import (
+    HOME_LOCATION,
     UNSUPPORTED_CONDITION_TYPES,
     AchievementDef,
     LevelCurve,
@@ -28,6 +29,7 @@ class EntryFact:
     lng: float | None
     xp_awarded: int
     weight_g: int
+    id: int | None = None
 
     def __post_init__(self) -> None:
         if self.occurred_at.tzinfo is None or self.occurred_at.utcoffset() is None:
@@ -55,6 +57,14 @@ class SeasonStats:
     shape_counts: dict[str, int] = field(default_factory=dict)
     location_counts: dict[str, int] = field(default_factory=dict)
     last_at: dt.datetime | None = None
+
+    def to_counts(self) -> dict[str, dict[str, int]]:
+        return {
+            "consistency": dict(self.consistency_counts),
+            "size": dict(self.size_counts),
+            "shape": dict(self.shape_counts),
+            "location": dict(self.location_counts),
+        }
 
 
 def local_date_of(moment: dt.datetime, tz: str | ZoneInfo) -> dt.date:
@@ -105,6 +115,7 @@ def make_entry(
     lat: float | None = None,
     lng: float | None = None,
     xp_awarded: int | None = None,
+    id: int | None = None,
 ) -> EntryFact:
     return EntryFact(
         occurred_at=occurred_at,
@@ -121,11 +132,12 @@ def make_entry(
             else xp_awarded
         ),
         weight_g=weight_of(cfg, size),
+        id=id,
     )
 
 
 def _chronological(entries: Iterable[EntryFact]) -> list[EntryFact]:
-    return sorted(entries, key=lambda e: e.occurred_at)
+    return sorted(entries, key=lambda e: (e.occurred_at, e.id or 0))
 
 
 class _Replay:
@@ -185,7 +197,7 @@ class _Replay:
         if e.local_date.weekday() >= 5:
             self.weekend += 1
 
-        if e.lat is not None and e.lng is not None:
+        if e.lat is not None and e.lng is not None and e.location != HOME_LOCATION:
             for p, places in self.places.items():
                 places.add((round(e.lat, p), round(e.lng, p)))
 

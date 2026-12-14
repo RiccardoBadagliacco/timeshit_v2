@@ -1,4 +1,5 @@
 import json
+import os
 from pathlib import Path
 
 import pytest
@@ -14,9 +15,22 @@ from app.gamification.config import (
     load_season_config,
 )
 
-LEGACY_CONFIG = Path(__file__).resolve().parents[5] / (
-    "timeshit_be/app/gamification/game_config.json"
-)
+LEGACY_RELPATH = Path("timeshit_be/app/gamification/game_config.json")
+
+
+def _find_legacy_config() -> Path | None:
+    override = os.environ.get("LEGACY_GAME_CONFIG")
+    if override:
+        path = Path(override)
+        return path if path.is_file() else None
+    for parent in Path(__file__).resolve().parents:
+        candidate = parent / LEGACY_RELPATH
+        if candidate.is_file():
+            return candidate
+    return None
+
+
+LEGACY_CONFIG = _find_legacy_config()
 
 SUPPORTED_TYPES = {
     "total_poops",
@@ -113,7 +127,11 @@ def test_legacy_pellets_xp_documented(cfg26):
     assert "palline" in cfg26.legacy.pellets_note
 
 
-@pytest.mark.skipif(not LEGACY_CONFIG.is_file(), reason="legacy repo not available")
+@pytest.mark.skipif(
+    LEGACY_CONFIG is None,
+    reason="legacy game_config.json not found: set LEGACY_GAME_CONFIG or place timeshit_be "
+    "in an ancestor directory",
+)
 def test_2026_faithful_to_legacy(cfg26):
     legacy = json.loads(LEGACY_CONFIG.read_text(encoding="utf-8"))
     assert cfg26.base_xp == legacy["base_xp"]

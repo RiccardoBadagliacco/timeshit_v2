@@ -1,8 +1,8 @@
 from datetime import UTC, date, datetime
 
 import pytest
-from sqlalchemy import select
-from sqlalchemy.exc import IntegrityError
+from sqlalchemy import inspect, select, text
+from sqlalchemy.exc import DBAPIError, IntegrityError
 
 from app.models import (
     AchievementDef,
@@ -33,7 +33,6 @@ def _entry(user, season, **kw) -> PoopEntry:
         user_id=user.id,
         season_id=season.id,
         occurred_at=NOW,
-        local_date=date(2027, 3, 1),
         consistency="normale",
         size="media",
         location="casa",
@@ -143,6 +142,8 @@ def test_entry_defaults_and_valid_coords(migrated_session):
         {"lat": 91.0, "lng": 9.0},
         {"lat": 45.0, "lng": -181.0},
         {"duration_s": -1},
+        {"xp_awarded": -1},
+        {"weight_g": -1},
     ],
 )
 def test_entry_checks(migrated_session, kw):
@@ -232,3 +233,73 @@ def test_stats_and_outbox_defaults(migrated_session):
     migrated_session.refresh(msg)
     assert (stats.total, stats.xp, stats.streak_max, stats.counts) == (0, 0, 0, {})
     assert msg.attempts == 0 and msg.sent_at is None
+
+
+def test_local_date_generated_in_rome_tz(migrated_session):
+    season = _season(migrated_session, 2026)
+    user = _user(migrated_session)
+    new_year = _entry(user, season, occurred_at=datetime(2026, 12, 31, 23, 30, tzinfo=UTC))
+    summer = _entry(user, season, occurred_at=datetime(2026, 6, 30, 22, 30, tzinfo=UTC))
+    winter = _entry(user, season, occurred_at=datetime(2026, 1, 15, 22, 59, tzinfo=UTC))
+    migrated_session.add_all([new_year, summer, winter])
+    migrated_session.flush()
+    migrated_session.refresh(new_year)
+    assert new_year.local_date == date(2027, 1, 1)
+    assert summer.local_date == date(2026, 7, 1)
+    assert winter.local_date == date(2026, 1, 15)
+
+
+def test_local_date_not_writable(migrated_session):
+    season = _season(migrated_session)
+    user = _user(migrated_session)
+    migrated_session.add(_entry(user, season, local_date=date(2000, 1, 1)))
+    with pytest.raises(DBAPIError):
+        migrated_session.flush()
+    migrated_session.rollback()
+
+
+@pytest.mark.parametrize(
+    "kw",
+    [
+        {"total": -1},
+        {"xp": -1},
+        {"weight_g": -1},
+        {"streak_cur": -1},
+        {"streak_max": -1},
+    ],
+)
+def test_stats_checks(migrated_session, kw):
+    season = _season(migrated_session)
+    user = _user(migrated_session)
+    _assert_integrity_error(
+        migrated_session, UserSeasonStats(user_id=user.id, season_id=season.id, **kw)
+    )
+
+
+def test_poop_entry_indexes_are_partial(migrated_session):
+    rows = migrated_session.execute(
+        text(
+            "SELECT indexname, indexdef FROM pg_indexes "
+            "WHERE tablename = 'poop_entry' AND indexname LIKE 'ix_poop_entry_%'"
+        )
+    ).all()
+    defs = {r.indexname: r.indexdef for r in rows}
+    assert set(defs) == {
+        "ix_poop_entry_season_user_occurred",
+        "ix_poop_entry_season_local_date",
+        "ix_poop_entry_user",
+    }
+    assert all("WHERE (deleted_at IS NULL)" in d for d in defs.values())
+    legacy = migrated_session.execute(
+        text("SELECT indexdef FROM pg_indexes WHERE indexname = 'uq_poop_entry_legacy_id'")
+    ).scalar_one()
+    assert "WHERE" not in legacy
+
+
+def test_user_achievement_has_no_direct_season_fk(migrated_session):
+    fks = inspect(migrated_session.connection()).get_foreign_keys("user_achievement")
+    targets = {(fk["referred_table"], tuple(fk["constrained_columns"])) for fk in fks}
+    assert targets == {
+        ("app_user", ("user_id",)),
+        ("achievement_def", ("season_id", "code")),
+    }

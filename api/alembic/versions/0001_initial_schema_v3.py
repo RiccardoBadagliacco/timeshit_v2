@@ -122,7 +122,12 @@ def upgrade() -> None:
         sa.Column("user_id", sa.Integer(), nullable=False),
         sa.Column("season_id", sa.Integer(), nullable=False),
         sa.Column("occurred_at", sa.DateTime(timezone=True), nullable=False),
-        sa.Column("local_date", sa.Date(), nullable=False),
+        sa.Column(
+            "local_date",
+            sa.Date(),
+            sa.Computed("(occurred_at AT TIME ZONE 'Europe/Rome')::date", persisted=True),
+            nullable=False,
+        ),
         sa.Column("consistency", sa.Text(), nullable=False),
         sa.Column("size", sa.Text(), nullable=False),
         sa.Column("shape", sa.Text(), nullable=True),
@@ -156,6 +161,8 @@ def upgrade() -> None:
             name=op.f("ck_poop_entry_lat_lng"),
         ),
         sa.CheckConstraint("duration_s >= 0", name=op.f("ck_poop_entry_duration_non_negative")),
+        sa.CheckConstraint("xp_awarded >= 0", name=op.f("ck_poop_entry_xp_awarded_non_negative")),
+        sa.CheckConstraint("weight_g >= 0", name=op.f("ck_poop_entry_weight_g_non_negative")),
         sa.ForeignKeyConstraint(
             ["season_id"],
             ["season.id"],
@@ -172,13 +179,25 @@ def upgrade() -> None:
         sa.UniqueConstraint("legacy_id", name=op.f("uq_poop_entry_legacy_id")),
     )
     op.create_index(
-        "ix_poop_entry_season_local_date", "poop_entry", ["season_id", "local_date"], unique=False
+        "ix_poop_entry_season_local_date",
+        "poop_entry",
+        ["season_id", "local_date"],
+        unique=False,
+        postgresql_where=sa.text("deleted_at IS NULL"),
     )
     op.create_index(
         "ix_poop_entry_season_user_occurred",
         "poop_entry",
         ["season_id", "user_id", "occurred_at"],
         unique=False,
+        postgresql_where=sa.text("deleted_at IS NULL"),
+    )
+    op.create_index(
+        "ix_poop_entry_user",
+        "poop_entry",
+        ["user_id"],
+        unique=False,
+        postgresql_where=sa.text("deleted_at IS NULL"),
     )
     op.create_table(
         "user_season_stats",
@@ -201,6 +220,17 @@ def upgrade() -> None:
             sa.DateTime(timezone=True),
             server_default=sa.text("now()"),
             nullable=False,
+        ),
+        sa.CheckConstraint("total >= 0", name=op.f("ck_user_season_stats_total_non_negative")),
+        sa.CheckConstraint("xp >= 0", name=op.f("ck_user_season_stats_xp_non_negative")),
+        sa.CheckConstraint(
+            "weight_g >= 0", name=op.f("ck_user_season_stats_weight_g_non_negative")
+        ),
+        sa.CheckConstraint(
+            "streak_cur >= 0", name=op.f("ck_user_season_stats_streak_cur_non_negative")
+        ),
+        sa.CheckConstraint(
+            "streak_max >= 0", name=op.f("ck_user_season_stats_streak_max_non_negative")
         ),
         sa.ForeignKeyConstraint(
             ["season_id"],
@@ -239,12 +269,6 @@ def upgrade() -> None:
             ondelete="RESTRICT",
         ),
         sa.ForeignKeyConstraint(
-            ["season_id"],
-            ["season.id"],
-            name=op.f("fk_user_achievement_season_id_season"),
-            ondelete="RESTRICT",
-        ),
-        sa.ForeignKeyConstraint(
             ["user_id"],
             ["app_user.id"],
             name=op.f("fk_user_achievement_user_id_app_user"),
@@ -271,6 +295,7 @@ def upgrade() -> None:
 def downgrade() -> None:
     op.drop_table("user_achievement")
     op.drop_table("user_season_stats")
+    op.drop_index("ix_poop_entry_user", table_name="poop_entry")
     op.drop_index("ix_poop_entry_season_user_occurred", table_name="poop_entry")
     op.drop_index("ix_poop_entry_season_local_date", table_name="poop_entry")
     op.drop_table("poop_entry")

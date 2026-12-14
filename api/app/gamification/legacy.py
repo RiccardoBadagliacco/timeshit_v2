@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+from app.gamification.config import HOME_LOCATION
+
 LEGACY_CONSISTENCY: dict[str, tuple[str, str | None]] = {
     "hard": ("dura", None),
     "normal": ("normale", None),
@@ -47,3 +49,12 @@ def map_legacy_entry(
         shape,
         _lookup(LEGACY_LOCATION, location, "location"),
     )
+
+
+def sanitize_legacy_coords(
+    location: str | None, lat: float | None, lng: float | None, accuracy: int | None
+) -> tuple[float | None, float | None, int | None]:
+    """`location` is the already-mapped (new) code; home coordinates are never imported."""
+    if location == HOME_LOCATION:
+        return None, None, None
+    return lat, lng, accuracy

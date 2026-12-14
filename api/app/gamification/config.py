@@ -9,6 +9,7 @@ from zoneinfo import ZoneInfo
 from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
 SEASONS_DIR = Path(__file__).parent / "seasons"
+HOME_LOCATION = "casa"
 
 
 class _Strict(BaseModel):
