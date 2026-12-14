@@ -1,0 +1,1100 @@
+{
+  "year": 2026,
+  "timezone": "Europe/Rome",
+  "base_xp": 10,
+  "consistency": {
+    "dura": {
+      "label": "Dura",
+      "emoji": "🪨",
+      "xp": 15
+    },
+    "normale": {
+      "label": "Normale",
+      "emoji": "💩",
+      "xp": 20
+    },
+    "morbida": {
+      "label": "Morbida",
+      "emoji": "🧈",
+      "xp": 18
+    },
+    "liquida": {
+      "label": "Liquida",
+      "emoji": "💧",
+      "xp": 10
+    }
+  },
+  "size": {
+    "piccola": {
+      "label": "Piccola",
+      "emoji": "🔸",
+      "xp": 10,
+      "weight_g": 120
+    },
+    "media": {
+      "label": "Media",
+      "emoji": "🔶",
+      "xp": 20,
+      "weight_g": 180
+    },
+    "grande": {
+      "label": "Grande",
+      "emoji": "🔴",
+      "xp": 30,
+      "weight_g": 250
+    },
+    "boss": {
+      "label": "Boss",
+      "emoji": "🟤",
+      "xp": 50,
+      "weight_g": 350
+    }
+  },
+  "shape": {
+    "serpente": {
+      "label": "Serpente",
+      "emoji": "🐍",
+      "xp": 0
+    },
+    "salsiccia": {
+      "label": "Salsiccia",
+      "emoji": "🌭",
+      "xp": 0
+    },
+    "tronchetto": {
+      "label": "Tronchetto",
+      "emoji": "🪵",
+      "xp": 0
+    },
+    "pezzetti": {
+      "label": "Pezzetti",
+      "emoji": "🧩",
+      "xp": 0
+    },
+    "palline": {
+      "label": "Palline",
+      "emoji": "⚫",
+      "xp": 0
+    }
+  },
+  "location": {
+    "casa": {
+      "label": "Casa",
+      "emoji": "🏠",
+      "xp": 5
+    },
+    "lavoro": {
+      "label": "Lavoro",
+      "emoji": "🏢",
+      "xp": 15
+    },
+    "natura": {
+      "label": "In natura",
+      "emoji": "🌲",
+      "xp": 25
+    },
+    "pubblico": {
+      "label": "Bagno pubblico",
+      "emoji": "🚻",
+      "xp": 20
+    },
+    "viaggio": {
+      "label": "In viaggio",
+      "emoji": "🧳",
+      "xp": 30
+    },
+    "ospite": {
+      "label": "A casa di...",
+      "emoji": "🏡",
+      "xp": 15
+    }
+  },
+  "default_weight_g": 180,
+  "level_curve": {
+    "kind": "linear",
+    "xp_per_level": 100
+  },
+  "water_goal_ml": 2000,
+  "bucket": {
+    "target_kg": 1000,
+    "milestones": [
+      {
+        "kg": 5,
+        "label": "gatto",
+        "emoji": "🐱"
+      },
+      {
+        "kg": 30,
+        "label": "cane",
+        "emoji": "🐶"
+      },
+      {
+        "kg": 80,
+        "label": "uomo",
+        "emoji": "🧍"
+      },
+      {
+        "kg": 180,
+        "label": "maiale",
+        "emoji": "🐖"
+      },
+      {
+        "kg": 300,
+        "label": "motore",
+        "emoji": "⚙️"
+      },
+      {
+        "kg": 450,
+        "label": "macchina",
+        "emoji": "🚗"
+      },
+      {
+        "kg": 600,
+        "label": "autobus",
+        "emoji": "🚌"
+      },
+      {
+        "kg": 750,
+        "label": "camion",
+        "emoji": "🚛"
+      },
+      {
+        "kg": 900,
+        "label": "treno",
+        "emoji": "🚆"
+      },
+      {
+        "kg": 1000,
+        "label": "balena",
+        "emoji": "🐋"
+      }
+    ]
+  },
+  "legacy": {
+    "source": "timeshit_be/app/gamification/game_config.json v2",
+    "pellets_consistency_xp": 12,
+    "pellets_note": "Il codice legacy 'pellets' (XP consistenza 12) e' mappato a dura + shape=palline. Le entry importate conservano xp_awarded storico; il valore serve solo a verificare/ricostruire l'XP delle entry legacy a palline."
+  },
+  "achievements": [
+    {
+      "code": "first",
+      "title": "Prima Cacca",
+      "emoji": "💩",
+      "description": "Il primo log non si scorda mai.",
+      "hidden": false,
+      "sort": 10,
+      "condition": {
+        "type": "total_poops",
+        "count": 1
+      },
+      "supported": true
+    },
+    {
+      "code": "five",
+      "title": "Cinque e Via!",
+      "emoji": "5️⃣",
+      "description": "Cinque sessioni registrate: stai prendendo il ritmo.",
+      "hidden": false,
+      "sort": 20,
+      "condition": {
+        "type": "total_poops",
+        "count": 5
+      },
+      "supported": true
+    },
+    {
+      "code": "ten",
+      "title": "Dieci di Numero",
+      "emoji": "🔟",
+      "description": "Dieci missioni completate, la routine è solida.",
+      "hidden": false,
+      "sort": 30,
+      "condition": {
+        "type": "total_poops",
+        "count": 10
+      },
+      "supported": true
+    },
+    {
+      "code": "twenty_five",
+      "title": "Maratoneta del WC",
+      "emoji": "🚽",
+      "description": "25 volte in lista, ora sei un professionista.",
+      "hidden": false,
+      "sort": 40,
+      "condition": {
+        "type": "total_poops",
+        "count": 25
+      },
+      "supported": true
+    },
+    {
+      "code": "legend_50",
+      "title": "Leggenda del WC",
+      "emoji": "🏆",
+      "description": "50 passaggi: la costanza ripaga.",
+      "hidden": false,
+      "sort": 50,
+      "condition": {
+        "type": "total_poops",
+        "count": 50
+      },
+      "supported": true
+    },
+    {
+      "code": "hundred_100",
+      "title": "Centocacche",
+      "emoji": "💯",
+      "description": "Tripla cifra raggiunta, sei un veterano del WC.",
+      "hidden": false,
+      "sort": 60,
+      "condition": {
+        "type": "total_poops",
+        "count": 100
+      },
+      "supported": true
+    },
+    {
+      "code": "marathon_250",
+      "title": "Maratoneta dello Scarico",
+      "emoji": "🏁",
+      "description": "Oltre 250 log: intestino inarrestabile.",
+      "hidden": false,
+      "sort": 70,
+      "condition": {
+        "type": "total_poops",
+        "count": 250
+      },
+      "supported": true
+    },
+    {
+      "code": "iron_bowel_365",
+      "title": "Intestino d'Acciaio",
+      "emoji": "🛡️",
+      "description": "365 registrazioni: un anno di disciplina ferrea.",
+      "hidden": false,
+      "sort": 80,
+      "condition": {
+        "type": "total_poops",
+        "count": 365
+      },
+      "supported": true
+    },
+    {
+      "code": "mythic_500",
+      "title": "Mito del WC",
+      "emoji": "🧻",
+      "description": "500 registrazioni: entri nella leggenda.",
+      "hidden": false,
+      "sort": 90,
+      "condition": {
+        "type": "total_poops",
+        "count": 500
+      },
+      "supported": true
+    },
+    {
+      "code": "pellet_pro",
+      "title": "Re delle Palline",
+      "emoji": "⚫",
+      "description": "10 volte a palline: precisione chirurgica.",
+      "hidden": false,
+      "sort": 100,
+      "condition": {
+        "type": "shape_count",
+        "code": "palline",
+        "count": 10
+      },
+      "supported": true
+    },
+    {
+      "code": "pellet_marathon",
+      "title": "Metronomo Intestinale",
+      "emoji": "🎯",
+      "description": "30 registrazioni a palline: ritmo costante.",
+      "hidden": false,
+      "sort": 110,
+      "condition": {
+        "type": "shape_count",
+        "code": "palline",
+        "count": 30
+      },
+      "supported": true
+    },
+    {
+      "code": "soft_cloud",
+      "title": "Routine Normale",
+      "emoji": "☁️",
+      "description": "10 registrazioni normali: stai tenendo il ritmo.",
+      "hidden": false,
+      "sort": 120,
+      "condition": {
+        "type": "consistency_count",
+        "code": "normale",
+        "count": 10
+      },
+      "supported": true
+    },
+    {
+      "code": "soft_pillow",
+      "title": "Flusso Costante",
+      "emoji": "🪶",
+      "description": "25 log normali: comfort zone raggiunta.",
+      "hidden": false,
+      "sort": 130,
+      "condition": {
+        "type": "consistency_count",
+        "code": "normale",
+        "count": 25
+      },
+      "supported": true
+    },
+    {
+      "code": "norm_20",
+      "title": "Precisione Normale",
+      "emoji": "✨",
+      "description": "20 log normali impeccabili.",
+      "hidden": false,
+      "sort": 140,
+      "condition": {
+        "type": "consistency_count",
+        "code": "normale",
+        "count": 20
+      },
+      "supported": true
+    },
+    {
+      "code": "norm_50",
+      "title": "Standard d'Oro",
+      "emoji": "🏅",
+      "description": "50 log normali: equilibrio assoluto.",
+      "hidden": false,
+      "sort": 150,
+      "condition": {
+        "type": "consistency_count",
+        "code": "normale",
+        "count": 50
+      },
+      "supported": true
+    },
+    {
+      "code": "hard_rock",
+      "title": "Roccia Pura",
+      "emoji": "🪨",
+      "description": "15 registrazioni dure: stomaco di granito.",
+      "hidden": false,
+      "sort": 160,
+      "condition": {
+        "type": "consistency_count",
+        "code": "dura",
+        "count": 15
+      },
+      "supported": true
+    },
+    {
+      "code": "heavy_master",
+      "title": "Maestro dei Carichi Pesanti",
+      "emoji": "🐘",
+      "description": "Almeno 5 log taglia L, non ti spaventa la gravità.",
+      "hidden": false,
+      "sort": 170,
+      "condition": {
+        "type": "size_count",
+        "code": "grande",
+        "count": 5
+      },
+      "supported": true
+    },
+    {
+      "code": "heavy_titan",
+      "title": "Titanico",
+      "emoji": "🏔️",
+      "description": "20 taglie L: gestisci carichi imponenti.",
+      "hidden": false,
+      "sort": 180,
+      "condition": {
+        "type": "size_count",
+        "code": "grande",
+        "count": 20
+      },
+      "supported": true
+    },
+    {
+      "code": "xl_god",
+      "title": "Distruttore di Tubi",
+      "emoji": "🟤",
+      "description": "3 XL senza inceppare il tubo.",
+      "hidden": false,
+      "sort": 190,
+      "condition": {
+        "type": "size_count",
+        "code": "boss",
+        "count": 3
+      },
+      "supported": true
+    },
+    {
+      "code": "xl_10",
+      "title": "Boss Assoluto",
+      "emoji": "💣",
+      "description": "10 XL consecutive: solo coraggio.",
+      "hidden": false,
+      "sort": 200,
+      "condition": {
+        "type": "size_count",
+        "code": "boss",
+        "count": 10
+      },
+      "supported": true
+    },
+    {
+      "code": "xl_25",
+      "title": "Cataclisma",
+      "emoji": "🌋",
+      "description": "25 XL totali: la città chiama l'idraulico.",
+      "hidden": false,
+      "sort": 210,
+      "condition": {
+        "type": "size_count",
+        "code": "boss",
+        "count": 25
+      },
+      "supported": true
+    },
+    {
+      "code": "xl_50",
+      "title": "Apocalisse del Tuo Scarico",
+      "emoji": "☄️",
+      "description": "50 XL: leggenda metropolitana.",
+      "hidden": false,
+      "sort": 220,
+      "condition": {
+        "type": "size_count",
+        "code": "boss",
+        "count": 50
+      },
+      "supported": true
+    },
+    {
+      "code": "office_10",
+      "title": "Impiegato Modello",
+      "emoji": "💼",
+      "description": "10 al lavoro: hai domato la toilette aziendale.",
+      "hidden": false,
+      "sort": 230,
+      "condition": {
+        "type": "location_count",
+        "code": "lavoro",
+        "count": 10
+      },
+      "supported": true
+    },
+    {
+      "code": "office_50",
+      "title": "Manager del Bagno",
+      "emoji": "📈",
+      "description": "50 al lavoro: re dell'open space.",
+      "hidden": false,
+      "sort": 240,
+      "condition": {
+        "type": "location_count",
+        "code": "lavoro",
+        "count": 50
+      },
+      "supported": true
+    },
+    {
+      "code": "wild_5",
+      "title": "Esploratore Selvaggio",
+      "emoji": "🌴",
+      "description": "5 nella natura: vero scout.",
+      "hidden": false,
+      "sort": 250,
+      "condition": {
+        "type": "location_count",
+        "code": "natura",
+        "count": 5
+      },
+      "supported": true
+    },
+    {
+      "code": "wild_20",
+      "title": "Survivalista",
+      "emoji": "🧭",
+      "description": "20 log outdoor: GPS sempre pronto.",
+      "hidden": false,
+      "sort": 260,
+      "condition": {
+        "type": "location_count",
+        "code": "natura",
+        "count": 20
+      },
+      "supported": true
+    },
+    {
+      "code": "public_10",
+      "title": "Eroe dei Bagni Pubblici",
+      "emoji": "🚻",
+      "description": "10 bagni pubblici conquistati.",
+      "hidden": false,
+      "sort": 270,
+      "condition": {
+        "type": "location_count",
+        "code": "pubblico",
+        "count": 10
+      },
+      "supported": true
+    },
+    {
+      "code": "public_30",
+      "title": "Gladiatore Urbano",
+      "emoji": "🏛️",
+      "description": "30 bagni pubblici diversi: non ti fermi davanti a nulla.",
+      "hidden": false,
+      "sort": 280,
+      "condition": {
+        "type": "location_count",
+        "code": "pubblico",
+        "count": 30
+      },
+      "supported": true
+    },
+    {
+      "code": "travel_5",
+      "title": "Cacatore in Trasferta",
+      "emoji": "✈️",
+      "description": "5 in viaggio: sempre pronto.",
+      "hidden": false,
+      "sort": 290,
+      "condition": {
+        "type": "location_count",
+        "code": "viaggio",
+        "count": 5
+      },
+      "supported": true
+    },
+    {
+      "code": "travel_20",
+      "title": "Nomade del WC",
+      "emoji": "🧳",
+      "description": "20 log on the road: bagaglio leggero, cuore pesante.",
+      "hidden": false,
+      "sort": 300,
+      "condition": {
+        "type": "location_count",
+        "code": "viaggio",
+        "count": 20
+      },
+      "supported": true
+    },
+    {
+      "code": "geo_new_5",
+      "title": "Cartografo della Cacca",
+      "emoji": "🗺️",
+      "description": "5 location uniche mappate.",
+      "hidden": false,
+      "sort": 310,
+      "condition": {
+        "type": "unique_locations",
+        "count": 5
+      },
+      "supported": true
+    },
+    {
+      "code": "geo_new_20",
+      "title": "Collezionista di Bagni",
+      "emoji": "📍",
+      "description": "20 bagni diversi nella tua collezione.",
+      "hidden": false,
+      "sort": 320,
+      "condition": {
+        "type": "unique_locations",
+        "count": 20
+      },
+      "supported": true
+    },
+    {
+      "code": "geo_new_50",
+      "title": "Guida Michelin del WC",
+      "emoji": "⭐",
+      "description": "50 location uniche: il tuo itinerario fa scuola.",
+      "hidden": false,
+      "sort": 330,
+      "condition": {
+        "type": "unique_locations",
+        "count": 50
+      },
+      "supported": true
+    },
+    {
+      "code": "geo_far_20km",
+      "title": "Viaggiatore Intestinale",
+      "emoji": "🚀",
+      "description": "Oltre 20 km da casa per un log.",
+      "hidden": false,
+      "sort": 340,
+      "condition": {
+        "type": "distance_from_home_km",
+        "km": 20
+      },
+      "supported": false
+    },
+    {
+      "code": "geo_far_100km",
+      "title": "Oltre Ogni Limite",
+      "emoji": "🧭",
+      "description": "100 km lontano dal tuo trono.",
+      "hidden": false,
+      "sort": 350,
+      "condition": {
+        "type": "distance_from_home_km",
+        "km": 100
+      },
+      "supported": false
+    },
+    {
+      "code": "geo_far_250km",
+      "title": "Intercity",
+      "emoji": "🚄",
+      "description": "250 km lontano: un log da pendolare serio.",
+      "hidden": false,
+      "sort": 360,
+      "condition": {
+        "type": "distance_from_home_km",
+        "km": 250
+      },
+      "supported": false
+    },
+    {
+      "code": "geo_world",
+      "title": "Cacatore del Mondo",
+      "emoji": "🌍",
+      "description": "3 Paesi diversi: cittadino del WC.",
+      "hidden": false,
+      "sort": 370,
+      "condition": {
+        "type": "countries",
+        "count": 3
+      },
+      "supported": false
+    },
+    {
+      "code": "geo_world_8",
+      "title": "Passaporto Pieno",
+      "emoji": "🛂",
+      "description": "8 Paesi diversi: dogana ormai ti conosce.",
+      "hidden": false,
+      "sort": 380,
+      "condition": {
+        "type": "countries",
+        "count": 8
+      },
+      "supported": false
+    },
+    {
+      "code": "night_owl",
+      "title": "Gufo Notturno",
+      "emoji": "🌙",
+      "description": "Registra tra mezzanotte e le 5.",
+      "hidden": false,
+      "sort": 390,
+      "condition": {
+        "type": "time_range",
+        "start": "00:00",
+        "end": "05:00"
+      },
+      "supported": true
+    },
+    {
+      "code": "morning_boost",
+      "title": "Potenza del Mattino",
+      "emoji": "🌅",
+      "description": "Log tra le 5 e le 9: turbo mattutino.",
+      "hidden": false,
+      "sort": 400,
+      "condition": {
+        "type": "time_range",
+        "start": "05:00",
+        "end": "09:00"
+      },
+      "supported": true
+    },
+    {
+      "code": "lunch_break",
+      "title": "Pausa Strategica",
+      "emoji": "🍽️",
+      "description": "Pausa pranzo ottimizzata tra le 12 e le 14.",
+      "hidden": false,
+      "sort": 410,
+      "condition": {
+        "type": "time_range",
+        "start": "12:00",
+        "end": "14:00"
+      },
+      "supported": true
+    },
+    {
+      "code": "streak_3",
+      "title": "Streak da Tre Giorni",
+      "emoji": "🔥",
+      "description": "3 giorni consecutivi di log.",
+      "hidden": false,
+      "sort": 420,
+      "condition": {
+        "type": "daily_streak",
+        "days": 3
+      },
+      "supported": true
+    },
+    {
+      "code": "streak_7",
+      "title": "Settimana da Guerriero",
+      "emoji": "⚔️",
+      "description": "Una settimana intera senza saltare.",
+      "hidden": false,
+      "sort": 430,
+      "condition": {
+        "type": "daily_streak",
+        "days": 7
+      },
+      "supported": true
+    },
+    {
+      "code": "streak_30",
+      "title": "Mese di Ferro",
+      "emoji": "🏋️",
+      "description": "30 giorni filati: disciplina assoluta.",
+      "hidden": false,
+      "sort": 440,
+      "condition": {
+        "type": "daily_streak",
+        "days": 30
+      },
+      "supported": true
+    },
+    {
+      "code": "streak_60",
+      "title": "Bimestre d'Acciaio",
+      "emoji": "🧱",
+      "description": "60 giorni consecutivi di log.",
+      "hidden": false,
+      "sort": 450,
+      "condition": {
+        "type": "daily_streak",
+        "days": 60
+      },
+      "supported": true
+    },
+    {
+      "code": "streak_100",
+      "title": "Centurione",
+      "emoji": "🛡️",
+      "description": "100 giorni di fila: mito di costanza.",
+      "hidden": false,
+      "sort": 460,
+      "condition": {
+        "type": "daily_streak",
+        "days": 100
+      },
+      "supported": true
+    },
+    {
+      "code": "combo_day_3",
+      "title": "Tripletta Giornaliera",
+      "emoji": "💥",
+      "description": "3 log nello stesso giorno.",
+      "hidden": false,
+      "sort": 470,
+      "condition": {
+        "type": "poops_in_one_day",
+        "count": 3
+      },
+      "supported": true
+    },
+    {
+      "code": "combo_day_5",
+      "title": "Full House Intestinale",
+      "emoji": "🏠",
+      "description": "5 log nello stesso giorno.",
+      "hidden": false,
+      "sort": 480,
+      "condition": {
+        "type": "poops_in_one_day",
+        "count": 5
+      },
+      "supported": true
+    },
+    {
+      "code": "combo_day_7",
+      "title": "Settebello",
+      "emoji": "7️⃣",
+      "description": "7 log nello stesso giorno: giornata epica.",
+      "hidden": false,
+      "sort": 490,
+      "condition": {
+        "type": "poops_in_one_day",
+        "count": 7
+      },
+      "supported": true
+    },
+    {
+      "code": "combo_types",
+      "title": "Varietà Giornaliere",
+      "emoji": "🎁",
+      "description": "3 consistenze diverse in 24 ore.",
+      "hidden": false,
+      "sort": 500,
+      "condition": {
+        "type": "unique_consistency_in_day",
+        "count": 3
+      },
+      "supported": true
+    },
+    {
+      "code": "zero_day_3",
+      "title": "Calma Apparente",
+      "emoji": "🤐",
+      "description": "3 giorni senza log: che suspense.",
+      "hidden": false,
+      "sort": 510,
+      "condition": {
+        "type": "days_without_poop",
+        "days": 3
+      },
+      "supported": true
+    },
+    {
+      "code": "zero_day_7",
+      "title": "Silenzio Radio",
+      "emoji": "📵",
+      "description": "7 giorni di stop completo.",
+      "hidden": false,
+      "sort": 520,
+      "condition": {
+        "type": "days_without_poop",
+        "days": 7
+      },
+      "supported": true
+    },
+    {
+      "code": "speedrun_double",
+      "title": "Back-to-Back",
+      "emoji": "⚡",
+      "description": "Due log a meno di 30 minuti di distanza.",
+      "hidden": false,
+      "sort": 530,
+      "condition": {
+        "type": "max_minutes_between_two_poops",
+        "minutes": 30
+      },
+      "supported": true
+    },
+    {
+      "code": "speedrun_lightning",
+      "title": "Lightning Run",
+      "emoji": "🌩️",
+      "description": "Due log in 10 minuti: turbo attivato.",
+      "hidden": false,
+      "sort": 540,
+      "condition": {
+        "type": "max_minutes_between_two_poops",
+        "minutes": 10
+      },
+      "supported": true
+    },
+    {
+      "code": "weekend_lover",
+      "title": "Relax da Weekend",
+      "emoji": "🎉",
+      "description": "10 registrazioni nel weekend.",
+      "hidden": false,
+      "sort": 550,
+      "condition": {
+        "type": "weekend_poops",
+        "count": 10
+      },
+      "supported": true
+    },
+    {
+      "code": "weekend_legend",
+      "title": "Eroe del Fine Settimana",
+      "emoji": "🥳",
+      "description": "25 log nel weekend: il bagno del sabato è tuo.",
+      "hidden": false,
+      "sort": 560,
+      "condition": {
+        "type": "weekend_poops",
+        "count": 25
+      },
+      "supported": true
+    },
+    {
+      "code": "holiday_capodanno",
+      "title": "Capodanno Segreto",
+      "emoji": "🎆",
+      "description": "Registra un log il 1° gennaio.",
+      "hidden": true,
+      "sort": 570,
+      "condition": {
+        "type": "date",
+        "date": "2026-01-01",
+        "holiday": "capodanno"
+      },
+      "supported": true
+    },
+    {
+      "code": "holiday_epifania",
+      "title": "Calza della Befana",
+      "emoji": "🧦",
+      "description": "Un log il 6 gennaio: la Befana ha lasciato un regalino.",
+      "hidden": true,
+      "sort": 580,
+      "condition": {
+        "type": "date",
+        "date": "2026-01-06",
+        "holiday": "epifania"
+      },
+      "supported": true
+    },
+    {
+      "code": "holiday_pasqua",
+      "title": "Uovo a Sorpresa",
+      "emoji": "🐣",
+      "description": "Log di Pasqua: sorpresa nel nido.",
+      "hidden": true,
+      "sort": 590,
+      "condition": {
+        "type": "date",
+        "date": "2026-04-05",
+        "holiday": "pasqua"
+      },
+      "supported": true
+    },
+    {
+      "code": "holiday_pasquetta",
+      "title": "Grigliata d'Assalto",
+      "emoji": "🍗",
+      "description": "Log di Pasquetta dopo il picnic.",
+      "hidden": true,
+      "sort": 600,
+      "condition": {
+        "type": "date",
+        "date": "2026-04-06",
+        "holiday": "pasquetta"
+      },
+      "supported": true
+    },
+    {
+      "code": "holiday_liberazione",
+      "title": "Liberazione",
+      "emoji": "🕊️",
+      "description": "25 aprile: liberi anche l'intestino.",
+      "hidden": true,
+      "sort": 610,
+      "condition": {
+        "type": "date",
+        "date": "2026-04-25",
+        "holiday": "liberazione"
+      },
+      "supported": true
+    },
+    {
+      "code": "holiday_lavoro",
+      "title": "Primo Maggio",
+      "emoji": "🛠️",
+      "description": "Festa del Lavoro ma il log non riposa.",
+      "hidden": true,
+      "sort": 620,
+      "condition": {
+        "type": "date",
+        "date": "2026-05-01",
+        "holiday": "festa_lavoro"
+      },
+      "supported": true
+    },
+    {
+      "code": "holiday_repubblica",
+      "title": "Festa della Repubblica",
+      "emoji": "🇮🇹",
+      "description": "2 giugno: onori il bagno e la bandiera.",
+      "hidden": true,
+      "sort": 630,
+      "condition": {
+        "type": "date",
+        "date": "2026-06-02",
+        "holiday": "festa_repubblica"
+      },
+      "supported": true
+    },
+    {
+      "code": "holiday_ferragosto",
+      "title": "Ferragosto",
+      "emoji": "☀️",
+      "description": "15 agosto: log in pieno sole.",
+      "hidden": true,
+      "sort": 640,
+      "condition": {
+        "type": "date",
+        "date": "2026-08-15",
+        "holiday": "ferragosto"
+      },
+      "supported": true
+    },
+    {
+      "code": "holiday_ognissanti",
+      "title": "Ognissanti",
+      "emoji": "🕯️",
+      "description": "1 novembre: anche i santi capiscono.",
+      "hidden": true,
+      "sort": 650,
+      "condition": {
+        "type": "date",
+        "date": "2026-11-01",
+        "holiday": "ognissanti"
+      },
+      "supported": true
+    },
+    {
+      "code": "holiday_immacolata",
+      "title": "Immacolata",
+      "emoji": "🙏",
+      "description": "8 dicembre: log candido come la neve.",
+      "hidden": true,
+      "sort": 660,
+      "condition": {
+        "type": "date",
+        "date": "2026-12-08",
+        "holiday": "immacolata"
+      },
+      "supported": true
+    },
+    {
+      "code": "holiday_natale",
+      "title": "Natale",
+      "emoji": "🎄",
+      "description": "25 dicembre: dopo il pranzo, inevitabile.",
+      "hidden": true,
+      "sort": 670,
+      "condition": {
+        "type": "date",
+        "date": "2026-12-25",
+        "holiday": "natale"
+      },
+      "supported": true
+    },
+    {
+      "code": "holiday_santo_stefano",
+      "title": "Santo Stefano",
+      "emoji": "🧣",
+      "description": "26 dicembre: secondo round natalizio.",
+      "hidden": true,
+      "sort": 680,
+      "condition": {
+        "type": "date",
+        "date": "2026-12-26",
+        "holiday": "santo_stefano"
+      },
+      "supported": true
+    }
+  ]
+}

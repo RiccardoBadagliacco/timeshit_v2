@@ -1,0 +1,76 @@
+from datetime import date, datetime
+
+from sqlalchemy import (
+    BigInteger,
+    Boolean,
+    CheckConstraint,
+    Computed,
+    Date,
+    DateTime,
+    Double,
+    ForeignKey,
+    Identity,
+    Index,
+    Integer,
+    Text,
+    false,
+    func,
+    text,
+)
+from sqlalchemy.dialects.postgresql import ARRAY
+from sqlalchemy.orm import Mapped, mapped_column
+
+from app.models.base import Base
+
+
+class PoopEntry(Base):
+    __tablename__ = "poop_entry"
+    __table_args__ = (
+        CheckConstraint("duration_s >= 0", name="duration_non_negative"),
+        CheckConstraint("xp_awarded >= 0", name="xp_awarded_non_negative"),
+        CheckConstraint("weight_g >= 0", name="weight_g_non_negative"),
+        CheckConstraint(
+            "(lat IS NULL AND lng IS NULL) OR "
+            "(lat IS NOT NULL AND lng IS NOT NULL "
+            "AND lat BETWEEN -90 AND 90 AND lng BETWEEN -180 AND 180)",
+            name="lat_lng",
+        ),
+        Index(
+            "ix_poop_entry_season_user_occurred",
+            "season_id",
+            "user_id",
+            "occurred_at",
+            postgresql_where=text("deleted_at IS NULL"),
+        ),
+        Index(
+            "ix_poop_entry_season_local_date",
+            "season_id",
+            "local_date",
+            postgresql_where=text("deleted_at IS NULL"),
+        ),
+        Index("ix_poop_entry_user", "user_id", postgresql_where=text("deleted_at IS NULL")),
+    )
+
+    id: Mapped[int] = mapped_column(BigInteger, Identity(), primary_key=True)
+    user_id: Mapped[int] = mapped_column(ForeignKey("app_user.id", ondelete="RESTRICT"))
+    season_id: Mapped[int] = mapped_column(ForeignKey("season.id", ondelete="RESTRICT"))
+    occurred_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+    local_date: Mapped[date] = mapped_column(
+        Date, Computed("(occurred_at AT TIME ZONE 'Europe/Rome')::date", persisted=True)
+    )
+    consistency: Mapped[str] = mapped_column(Text)
+    size: Mapped[str] = mapped_column(Text)
+    shape: Mapped[str | None] = mapped_column(Text)
+    location: Mapped[str] = mapped_column(Text)
+    note: Mapped[str | None] = mapped_column(Text)
+    note_private: Mapped[bool] = mapped_column(Boolean, server_default=false())
+    tags: Mapped[list[str]] = mapped_column(ARRAY(Text), server_default=text("'{}'::text[]"))
+    duration_s: Mapped[int | None] = mapped_column(Integer)
+    lat: Mapped[float | None] = mapped_column(Double)
+    lng: Mapped[float | None] = mapped_column(Double)
+    accuracy: Mapped[int | None] = mapped_column(Integer)
+    xp_awarded: Mapped[int] = mapped_column(Integer)
+    weight_g: Mapped[int] = mapped_column(Integer)
+    legacy_id: Mapped[int | None] = mapped_column(Integer, unique=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+    deleted_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
