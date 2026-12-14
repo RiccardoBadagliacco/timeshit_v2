@@ -1,0 +1,11 @@
+node_modules/
+.next/
+out/
+next-env.d.ts
+*.tsbuildinfo
+.env*.local
+!.env.local.example
+csp.generated.txt
+csp.generated.json
+/test-results/
+/playwright-report/
