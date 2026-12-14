@@ -1,9 +1,13 @@
+import os
 from collections.abc import Iterator
 
 import pytest
 from sqlalchemy import Engine, create_engine
 from sqlalchemy.orm import Session
 from testcontainers.community.postgres import PostgresContainer
+
+# ENV has no default (unset means production) and app.main builds the app at import time.
+os.environ["ENV"] = "dev"
 
 
 @pytest.fixture(scope="session")

@@ -218,6 +218,21 @@ def test_unhandled_error_is_generic_500(build_app, caplog, monkeypatch):
     assert any("unhandled error on GET /boom" in r.getMessage() for r in caplog.records)
 
 
+def test_unhandled_500_is_not_cacheable_nor_sniffable(build_app):
+    # Starlette answers unhandled errors outside the middleware stack, so the headers must be
+    # set on the response itself.
+    app = build_app()
+
+    @app.get("/boom")
+    def boom() -> None:
+        raise RuntimeError("secret internal detail")
+
+    response = TestClient(app, raise_server_exceptions=False).get("/boom")
+    assert response.status_code == 500
+    assert response.headers["cache-control"] == "no-store"
+    assert response.headers["x-content-type-options"] == "nosniff"
+
+
 def test_bot_token_absent_from_logs_and_responses(client, caplog):
     caplog.set_level(logging.DEBUG)
     responses = [

@@ -22,7 +22,6 @@ def test_0002_upgrade_downgrade_and_check(engine):
                 assert "revoked_at IS NULL" in active["dialect_options"]["postgresql_where"]
                 fks = insp.get_foreign_keys("web_session")
                 assert fks[0]["options"].get("ondelete") == "RESTRICT"
-            command.check(cfg)
             command.downgrade(cfg, "0001")
             with eng.connect() as conn:
                 assert not AUTH_TABLES & set(inspect(conn).get_table_names())

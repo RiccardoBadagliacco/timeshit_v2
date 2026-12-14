@@ -11,7 +11,8 @@ from dataclasses import dataclass, field
 from typing import Any, TypeVar
 from zoneinfo import ZoneInfo
 
-from sqlalchemy import func, select
+from sqlalchemy import exists, func, literal, select, text
+from sqlalchemy.exc import OperationalError
 from sqlalchemy.orm import Session
 
 from app.db_locks import lock_shared_for_app_write
@@ -32,6 +33,13 @@ from app.services.seasons import SeasonNotFound, current_season, is_writable
 # Matches the timezone baked into the generated poop_entry.local_date column.
 LOCAL_TZ = ZoneInfo("Europe/Rome")
 TAG_SLUG = re.compile(r"[a-z0-9_-]+")
+UNLOCK_EVENT = "achievement_unlocked"
+
+# Bounds how long a write waits for an advisory lock (e.g. while porting holds the exclusive one)
+# before the request is answered with 503 instead of tying up a worker and a DB connection.
+WRITE_LOCK_TIMEOUT = "5s"
+WRITE_RETRY_AFTER_S = 5
+LOCK_NOT_AVAILABLE_SQLSTATE = "55P03"
 
 T = TypeVar("T")
 
@@ -54,6 +62,10 @@ class EntryNotFound(EntryError):
 
 class IdempotencyKeyReused(EntryError):
     code = "idempotency_key_reused"
+
+
+class WriteBusy(EntryError):
+    code = "write_busy"
 
 
 class InvalidCodes(EntryError):
@@ -85,12 +97,24 @@ def write_transaction(session: Session) -> Iterator[None]:
     try:
         yield
         session.commit()
+    except OperationalError as exc:
+        session.rollback()
+        if _is_lock_timeout(exc):
+            raise WriteBusy from None
+        raise
     except BaseException:
         session.rollback()
         raise
 
 
+def _is_lock_timeout(exc: OperationalError) -> bool:
+    orig = exc.orig
+    sqlstate = getattr(orig, "sqlstate", None) or getattr(orig, "pgcode", None)
+    return sqlstate == LOCK_NOT_AVAILABLE_SQLSTATE
+
+
 def _begin_write(session: Session, user_id: int) -> None:
+    session.execute(text(f"SET LOCAL lock_timeout = '{WRITE_LOCK_TIMEOUT}'"))
     lock_shared_for_app_write(session)
     lock_user_for_write(session, user_id)
 
@@ -125,13 +149,35 @@ def _unlock_infos(cfg: SeasonConfig, codes: tuple[str, ...]) -> list[UnlockInfo]
     return [UnlockInfo(a.code, a.title, a.emoji) for a in defs]
 
 
+def unlock_already_queued(session: Session, user_id: int, season_year: int, code: str) -> bool:
+    """True if an achievement_unlocked event for (user, season, code) was ever queued.
+
+    The kind is inlined (not a bind parameter) so the planner can match the partial index.
+    """
+    probe = {"user_id": user_id, "season_year": season_year, "code": code}
+    return bool(
+        session.scalar(
+            select(
+                exists().where(
+                    Outbox.kind == literal(UNLOCK_EVENT, literal_execute=True),
+                    Outbox.payload.contains(probe),
+                )
+            )
+        )
+    )
+
+
 def _enqueue_unlocks(
     session: Session, user_id: int, season: Season, infos: list[UnlockInfo], entry_id: int | None
 ) -> None:
+    # Delete + recreate re-earns the same unlock; announcing it again would let one user spam the
+    # group. The caller holds the per-user write lock, so check-then-insert cannot race.
     for info in infos:
+        if unlock_already_queued(session, user_id, season.year, info.code):
+            continue
         session.add(
             Outbox(
-                kind="achievement_unlocked",
+                kind=UNLOCK_EVENT,
                 payload={
                     "user_id": user_id,
                     "season_year": season.year,

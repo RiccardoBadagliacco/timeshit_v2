@@ -21,6 +21,7 @@ from app.auth.deps import CurrentUser, rate_limit_write
 from app.clock import get_now
 from app.db import get_session
 from app.models import PoopEntry, Season
+from app.routes.params import SeasonParam
 from app.schemas.entries import (
     DayCount,
     EntryCreate,
@@ -40,7 +41,6 @@ router = APIRouter(prefix="/entries", tags=["entries"])
 SessionDep = Annotated[Session, Depends(get_session)]
 NowDep = Annotated[dt.datetime, Depends(get_now)]
 EntryId = Annotated[int, Path(ge=1, le=2**63 - 1)]
-SeasonQuery = Annotated[int | None, Query(alias="season", ge=2000, le=9999)]
 MonthQuery = Annotated[int | None, Query(ge=1, le=12)]
 
 _store_guard = threading.Lock()
@@ -96,6 +96,14 @@ def _created(result: svc.CreatedEntry) -> EntryCreated:
     )
 
 
+def _write_busy() -> HTTPException:
+    return HTTPException(
+        status.HTTP_503_SERVICE_UNAVAILABLE,
+        detail="write_busy",
+        headers={"Retry-After": str(svc.WRITE_RETRY_AFTER_S)},
+    )
+
+
 def _invalid_codes(exc: svc.InvalidCodes) -> HTTPException:
     detail = [
         {"loc": ["body", field], "msg": "invalid value for this season", "type": kind}
@@ -137,6 +145,8 @@ def create_entry(
             raise HTTPException(status.HTTP_409_CONFLICT, detail="season_closed") from None
         except svc.InvalidCodes as exc:
             raise _invalid_codes(exc) from None
+        except svc.WriteBusy:
+            raise _write_busy() from None
 
     if idempotency_key is None:
         return produce()
@@ -166,6 +176,8 @@ def delete_entry(
         raise HTTPException(status.HTTP_404_NOT_FOUND, detail="entry_not_found") from None
     except svc.SeasonArchived:
         raise HTTPException(status.HTTP_409_CONFLICT, detail="season_archived") from None
+    except svc.WriteBusy:
+        raise _write_busy() from None
     return Response(status_code=status.HTTP_204_NO_CONTENT)
 
 
@@ -196,7 +208,7 @@ def entry_days(
     user: CurrentUser,
     session: SessionDep,
     now: NowDep,
-    season: SeasonQuery = None,
+    season: SeasonParam = None,
     month: MonthQuery = None,
 ) -> EntryDays:
     resolved, month = _read_scope(session, season, month, now)
@@ -218,7 +230,7 @@ def list_entries(
     user: CurrentUser,
     session: SessionDep,
     now: NowDep,
-    season: SeasonQuery = None,
+    season: SeasonParam = None,
     month: MonthQuery = None,
 ) -> EntryList:
     resolved, month = _read_scope(session, season, month, now)

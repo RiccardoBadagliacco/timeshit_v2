@@ -8,7 +8,8 @@ from app.auth.deps import CurrentUser
 from app.gamification import level_from_xp
 from app.models import PoopEntry, UserSeasonStats
 from app.routes.deps_time import Now
-from app.routes.seasons import DbSession, SeasonParam, load_config_or_404, resolve_season_or_404
+from app.routes.params import SeasonParam
+from app.routes.seasons import DbSession, load_config_or_404, resolve_season_or_404
 from app.schemas.me import MeOut, ProfileOut
 from app.services.seasons import is_writable
 

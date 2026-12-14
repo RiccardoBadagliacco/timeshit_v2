@@ -17,6 +17,7 @@ from app.settings import ApiSettings
 CSRF_HEADER = "X-CSRF-Token"
 UNSAFE_METHODS = frozenset({"POST", "PUT", "PATCH", "DELETE"})
 LAST_SEEN_RESOLUTION = timedelta(minutes=5)
+MAX_ACTIVE_SESSIONS = 10
 MAX_TOKEN_LEN = 128
 _CONTROL_RE = re.compile(r"[\x00-\x1f\x7f]")
 
@@ -98,6 +99,21 @@ def revoke_session(db: Session, session_id: int) -> None:
     )
 
 
+def revoke_excess_sessions(db: Session, user_id: int, keep: int = MAX_ACTIVE_SESSIONS) -> None:
+    """Keep only the `keep` newest active sessions of a user (ids grow with creation time)."""
+    oldest = (
+        select(WebSession.id)
+        .where(
+            WebSession.user_id == user_id,
+            WebSession.revoked_at.is_(None),
+            WebSession.expires_at > func.now(),
+        )
+        .order_by(WebSession.id.desc())
+        .offset(keep)
+    )
+    db.execute(update(WebSession).where(WebSession.id.in_(oldest)).values(revoked_at=func.now()))
+
+
 def revoke_all_sessions(db: Session, user_id: int) -> None:
     db.execute(
         update(WebSession)
@@ -126,6 +142,25 @@ def enforce_csrf(request: Request, settings: ApiSettings, web_session: WebSessio
         raise forbidden()
 
 
+def touch_session(db: Session, session_id: int) -> None:
+    """Refresh last_seen_at (at most every LAST_SEEN_RESOLUTION) and commit right away.
+
+    Runs after the membership check: the row lock of the UPDATE must not be held while Telegram
+    is being asked.
+    """
+    touched = db.execute(
+        update(WebSession)
+        .where(
+            WebSession.id == session_id,
+            WebSession.revoked_at.is_(None),
+            WebSession.last_seen_at < func.now() - LAST_SEEN_RESOLUTION,
+        )
+        .values(last_seen_at=func.now())
+    )
+    if touched.rowcount:
+        db.commit()
+
+
 def session_resolver(request: Request, settings: ApiSettings, db: Session) -> Identity | None:
     raw = request.cookies.get(cookie_names(settings).session)
     if raw is None:
@@ -134,14 +169,6 @@ def session_resolver(request: Request, settings: ApiSettings, db: Session) -> Id
     if web_session is None:
         raise unauthorized()
     enforce_csrf(request, settings, web_session)
-    db.execute(
-        update(WebSession)
-        .where(
-            WebSession.id == web_session.id,
-            WebSession.last_seen_at < func.now() - LAST_SEEN_RESOLUTION,
-        )
-        .values(last_seen_at=func.now())
-    )
     telegram_id = db.scalars(
         select(AppUser.telegram_id).where(AppUser.id == web_session.user_id)
     ).one()

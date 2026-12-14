@@ -19,6 +19,7 @@ from app.auth.sessions import (
     enforce_csrf,
     find_active_session,
     revoke_all_sessions,
+    revoke_excess_sessions,
     revoke_session,
     set_session_cookies,
 )
@@ -81,6 +82,7 @@ def _start_session(request: Request, response: Response, db: Session, user: AppU
     if previous is not None:
         revoke_session(db, previous.id)
     issued = create_session(db, user.id, settings, request.headers.get("user-agent"))
+    revoke_excess_sessions(db, user.id)
     db.commit()
     set_session_cookies(response, settings, issued)
     return LoginResult(id=user.id, username=user.username, first_name=user.first_name)
@@ -104,7 +106,7 @@ def telegram_widget_login(
         raise unauthorized()
     try:
         profile = validate_widget_data(
-            fields, token.get_secret_value(), max_age_s=settings.AUTH_MAX_AGE_S
+            fields, token.get_secret_value(), max_age_s=settings.WIDGET_MAX_AGE_S
         )
     except InitDataError as exc:
         logger.info("widget auth rejected: %s", exc.reason.value)

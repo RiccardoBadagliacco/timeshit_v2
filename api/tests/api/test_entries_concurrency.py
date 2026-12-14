@@ -5,12 +5,15 @@ from concurrent.futures import ThreadPoolExecutor
 
 import pytest
 from fastapi.testclient import TestClient
-from sqlalchemy import Engine, func, select
+from sqlalchemy import Engine, func, select, text
 from sqlalchemy.orm import Session
 
 from app.clock import get_now
+from app.db_locks import WRITE_LOCK_KEY
 from app.gamification import compute_xp, load_season_config
 from app.models import AchievementDef, AppUser, Outbox, PoopEntry, UserAchievement, UserSeasonStats
+from app.services import entries as svc
+from app.services.recompute import USER_LOCK_NAMESPACE
 from tests.api.test_entries_support import (
     UTC,
     Actor,
@@ -106,3 +109,86 @@ def test_first_posts_of_two_users_race_on_the_season_catalog(committed_engine):
         )
         totals = sorted(t for (t,) in s.execute(select(UserSeasonStats.total)))
         assert totals == [1, 1]
+
+
+@pytest.fixture
+def impatient(monkeypatch):
+    monkeypatch.setattr(svc, "WRITE_LOCK_TIMEOUT", "150ms")
+
+
+def _hold_global_lock(engine: Engine):
+    conn = engine.connect()
+    conn.execute(text("SELECT pg_advisory_xact_lock(CAST(:k AS bigint))"), {"k": WRITE_LOCK_KEY})
+    return conn
+
+
+def _hold_user_lock(engine: Engine, user_id: int):
+    conn = engine.connect()
+    conn.execute(
+        text("SELECT pg_advisory_xact_lock(CAST(:ns AS integer), CAST(:uid AS integer))"),
+        {"ns": USER_LOCK_NAMESPACE, "uid": user_id},
+    )
+    return conn
+
+
+def _entry_count(engine: Engine) -> int:
+    with Session(engine) as s:
+        return s.scalar(select(func.count()).select_from(PoopEntry))
+
+
+def test_global_write_lock_held_elsewhere_gives_503_with_retry_after(committed_engine, impatient):
+    race = _Race(committed_engine)
+    actor = race.actor(1001)
+    holder = _hold_global_lock(committed_engine)
+    try:
+        created = actor.post()
+        deleted = actor.delete(1)
+    finally:
+        holder.rollback()
+        holder.close()
+
+    for response in (created, deleted):
+        assert response.status_code == 503
+        assert response.headers["retry-after"] == "5"
+        assert response.json() == {"detail": "write_busy"}
+    assert _entry_count(committed_engine) == 0
+    assert actor.post().status_code == 201
+
+
+def test_user_lock_held_elsewhere_gives_503_and_frees_the_shared_lock(committed_engine, impatient):
+    race = _Race(committed_engine)
+    actor = race.actor(1001)
+    assert actor.post().status_code == 201
+    with Session(committed_engine) as s:
+        user_id = s.scalars(select(AppUser.id).where(AppUser.telegram_id == 1001)).one()
+    holder = _hold_user_lock(committed_engine, user_id)
+    try:
+        response = actor.post()
+    finally:
+        holder.rollback()
+        holder.close()
+
+    assert response.status_code == 503
+    assert response.headers["retry-after"] == "5"
+    assert _entry_count(committed_engine) == 1
+    with committed_engine.connect() as probe:
+        got = probe.scalar(
+            text("SELECT pg_try_advisory_xact_lock(CAST(:k AS bigint))"), {"k": WRITE_LOCK_KEY}
+        )
+        assert got is True
+    assert actor.post().status_code == 201
+
+
+def test_503_is_not_remembered_by_the_idempotency_key(committed_engine, impatient):
+    race = _Race(committed_engine)
+    actor = race.actor(1001)
+    key = "6f1c1c1e-7b7a-4c55-9a43-0f3f4c4c9d11"
+    holder = _hold_global_lock(committed_engine)
+    try:
+        assert actor.post(key=key).status_code == 503
+    finally:
+        holder.rollback()
+        holder.close()
+
+    assert actor.post(key=key).status_code == 201
+    assert _entry_count(committed_engine) == 1

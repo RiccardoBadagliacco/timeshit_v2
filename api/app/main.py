@@ -101,7 +101,12 @@ def create_app(
     @app.exception_handler(Exception)
     async def unhandled(request: Request, exc: Exception) -> JSONResponse:
         logger.error("unhandled error on %s %s", request.method, request.url.path, exc_info=exc)
-        return JSONResponse({"detail": "Internal Server Error"}, status_code=500)
+        # Starlette serves this outside the middleware stack, so the headers are set here.
+        return JSONResponse(
+            {"detail": "Internal Server Error"},
+            status_code=500,
+            headers={"Cache-Control": "no-store", "X-Content-Type-Options": "nosniff"},
+        )
 
     origins = [o for o in (settings.WEBAPP_ORIGIN,) if o]
     allow_headers = ["Authorization", "Content-Type", "Idempotency-Key", CSRF_HEADER]

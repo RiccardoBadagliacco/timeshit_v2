@@ -1,7 +1,7 @@
 from datetime import datetime
 from typing import Annotated
 
-from fastapi import APIRouter, Depends, HTTPException, Query, status
+from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy import exists, select
 from sqlalchemy.orm import Session
 
@@ -22,7 +22,6 @@ from app.services.seasons import (
 
 router = APIRouter(prefix="/seasons", tags=["seasons"])
 
-SeasonParam = Annotated[int | None, Query(ge=2000, le=2100)]
 DbSession = Annotated[Session, Depends(get_session)]
 
 

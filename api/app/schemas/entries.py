@@ -1,13 +1,36 @@
 from __future__ import annotations
 
 import datetime as dt
+import unicodedata
 from typing import Annotated
 
-from pydantic import BaseModel, Field, StringConstraints, field_validator, model_validator
+from pydantic import (
+    AfterValidator,
+    BaseModel,
+    Field,
+    StringConstraints,
+    field_validator,
+    model_validator,
+)
+
+# Bidi controls and zero-width characters: invisible, yet they reorder or hide text in other
+# users' clients and in the bot messages the note ends up in.
+_INVISIBLE = frozenset(
+    chr(c) for c in (*range(0x200B, 0x2010), *range(0x202A, 0x202F), *range(0x2066, 0x206A), 0xFEFF)
+)
+
+
+def _plain_text(value: str) -> str:
+    if any(unicodedata.category(ch) == "Cc" or ch in _INVISIBLE for ch in value):
+        raise ValueError("control and invisible formatting characters are not allowed")
+    return value
+
 
 Code = Annotated[str, StringConstraints(min_length=1, max_length=32)]
-Tag = Annotated[str, StringConstraints(min_length=1, max_length=24)]
-Note = Annotated[str, StringConstraints(strip_whitespace=True, max_length=280)]
+Tag = Annotated[str, StringConstraints(min_length=1, max_length=24), AfterValidator(_plain_text)]
+Note = Annotated[
+    str, StringConstraints(strip_whitespace=True, max_length=280), AfterValidator(_plain_text)
+]
 
 MAX_TAGS = 5
 MAX_DURATION_S = 3600

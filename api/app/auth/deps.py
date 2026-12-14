@@ -9,7 +9,7 @@ from sqlalchemy.orm import Session
 
 from app.auth.identity import AuthResolver, Identity, forbidden, unauthorized
 from app.auth.membership import MembershipChecker
-from app.auth.sessions import revoke_all_sessions, session_resolver
+from app.auth.sessions import revoke_all_sessions, session_resolver, touch_session
 from app.auth.telegram import InitDataError, validate_init_data
 from app.db import get_session
 from app.models import AppUser
@@ -120,7 +120,10 @@ def current_user(request: Request, session: Annotated[Session, Depends(get_sessi
     settings: ApiSettings = request.app.state.settings
     identity = _resolve(request, settings, session)
     request.state.identity = identity
-    return authorize(request, session, identity)
+    user = authorize(request, session, identity)
+    if identity.session_id is not None:
+        touch_session(session, identity.session_id)
+    return user
 
 
 CurrentUser = Annotated[AppUser, Depends(current_user)]

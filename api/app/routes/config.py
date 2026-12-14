@@ -3,7 +3,8 @@ from fastapi import APIRouter
 from app.auth.deps import CurrentUser
 from app.gamification.config import Category, SizeCategory
 from app.routes.deps_time import Now
-from app.routes.seasons import DbSession, SeasonParam, load_config_or_404, resolve_season_or_404
+from app.routes.params import SeasonParam
+from app.routes.seasons import DbSession, load_config_or_404, resolve_season_or_404
 from app.schemas.config import (
     BucketOut,
     CategoryOut,

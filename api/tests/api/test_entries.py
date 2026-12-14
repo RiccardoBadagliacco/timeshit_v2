@@ -665,3 +665,74 @@ def test_days_exclude_deleted_entries(alice, clock):
     alice.delete(a)
     kpi = alice.get("/entries/days?month=3").json()["kpi"]
     assert kpi == {"total": 1, "active_days": 1, "max_in_day": 1}
+
+
+@pytest.mark.parametrize("text", ["a\x00b", "a\x07b", "two\nlines", "a​b", "a‮b", "﻿x", "a⁧b"])
+def test_note_with_control_or_invisible_characters_is_422(alice, db, text):
+    response = alice.post({**BODY, "note": text})
+    assert response.status_code == 422
+    assert response.json()["detail"][0]["loc"] == ["body", "note"]
+    assert live_entries(db, alice.user_id) == []
+    assert outbox(db) == []
+
+
+def test_tag_with_invisible_character_is_422(alice, db):
+    response = alice.post({**BODY, "tags": ["fre​tta"]})
+    assert response.status_code == 422
+    assert live_entries(db, alice.user_id) == []
+
+
+def _unlock_events(db: Session, user_id: int, code: str | None = None) -> list[Outbox]:
+    return [
+        o
+        for o in outbox(db, "achievement_unlocked")
+        if o.payload["user_id"] == user_id and (code is None or o.payload["code"] == code)
+    ]
+
+
+def test_delete_and_recreate_does_not_renotify_the_same_unlock(alice, db, clock):
+    created = alice.post().json()
+    assert "first" in {u["code"] for u in created["new_unlocks"]}
+    queued = [o.payload["code"] for o in _unlock_events(db, alice.user_id)]
+
+    clock.now += dt.timedelta(minutes=1)
+    assert alice.delete(created["entry"]["id"]).status_code == 204
+    assert "first" not in unlock_rows(db, alice.user_id)
+    clock.now += dt.timedelta(minutes=1)
+    again = alice.post().json()
+
+    assert "first" in {u["code"] for u in again["new_unlocks"]}
+    assert [o.payload["code"] for o in _unlock_events(db, alice.user_id)] == queued
+    assert len(_unlock_events(db, alice.user_id, "first")) == 1
+
+
+def test_unlock_dedup_is_per_user(alice, bob, db, clock):
+    alice.post()
+    clock.now += dt.timedelta(minutes=1)
+    bob.post()
+
+    assert len(_unlock_events(db, alice.user_id, "first")) == 1
+    assert len(_unlock_events(db, bob.user_id, "first")) == 1
+
+
+def test_unlock_dedup_is_per_season(alice, db, clock):
+    clock.now = dt.datetime(2026, 12, 14, 12, 0, tzinfo=UTC)
+    alice.post()
+    clock.now = dt.datetime(2027, 1, 10, 12, 0, tzinfo=UTC)
+    alice.post()
+
+    first = _unlock_events(db, alice.user_id, "first")
+    assert sorted(o.payload["season_year"] for o in first) == [2026, 2027]
+
+
+def test_dedup_looks_at_sent_events_too(alice, db, clock):
+    created = alice.post().json()
+    for event in _unlock_events(db, alice.user_id):
+        event.sent_at = clock.now
+    db.flush()
+    clock.now += dt.timedelta(minutes=1)
+    alice.delete(created["entry"]["id"])
+    clock.now += dt.timedelta(minutes=1)
+    alice.post()
+
+    assert len(_unlock_events(db, alice.user_id, "first")) == 1

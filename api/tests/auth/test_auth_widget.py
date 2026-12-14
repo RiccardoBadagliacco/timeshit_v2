@@ -1,11 +1,20 @@
 import time
 
 import pytest
+from fastapi.testclient import TestClient
 from sqlalchemy import func, select
 
 from app.auth.telegram import InitDataError, InitDataErrorReason, validate_widget_data
 from app.models import AppUser, WebSession
-from tests.auth.helpers import FAKE_TOKEN, ORIGIN, SESSION_COOKIE, make_widget_data
+from tests.auth.helpers import (
+    FAKE_TOKEN,
+    ORIGIN,
+    SESSION_COOKIE,
+    make_init_data,
+    make_settings,
+    make_widget_data,
+    tma,
+)
 
 DAY = 86400
 
@@ -148,3 +157,29 @@ def test_relogin_revokes_previous_browser_session(web, auth_session):
         select(func.count()).select_from(WebSession).where(WebSession.revoked_at.is_(None))
     )
     assert active == 1
+
+
+def test_widget_payload_older_than_widget_max_age_is_401(web, auth_session):
+    stale = make_widget_data(auth_date=int(time.time()) - 11 * 60)
+    response = _post(web, stale)
+    assert response.status_code == 401
+    assert "set-cookie" not in response.headers
+    assert auth_session.scalar(select(func.count()).select_from(AppUser)) == 0
+    assert _session_count(auth_session) == 0
+
+
+def test_widget_payload_within_widget_max_age_is_accepted(web):
+    fresh = make_widget_data(auth_date=int(time.time()) - 9 * 60)
+    assert _post(web, fresh).status_code == 200
+
+
+def test_widget_max_age_is_configurable(build_app):
+    app = build_app(make_settings(WIDGET_MAX_AGE_S=60))
+    strict = TestClient(app, base_url="https://testserver")
+    assert _post(strict, make_widget_data(auth_date=int(time.time()) - 120)).status_code == 401
+    assert _post(strict, make_widget_data(auth_date=int(time.time()) - 30)).status_code == 200
+
+
+def test_init_data_keeps_its_own_longer_max_age(client):
+    old = make_init_data(auth_date=int(time.time()) - 11 * 60)
+    assert client.get("/me/whoami", headers=tma(old)).status_code == 200
