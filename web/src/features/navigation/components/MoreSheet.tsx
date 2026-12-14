@@ -6,6 +6,7 @@ import { Skeleton } from "@/components/ui/Skeleton";
 import { SkeletonRegion } from "@/components/ui/SkeletonRegion";
 import { SheetRow } from "@/components/ui/SheetRow";
 import { LogoutRow } from "@/features/auth/components/LogoutRow";
+import { InstallRow } from "@/features/install/components/InstallRow";
 import { useMe } from "@/features/profile/hooks/useMe";
 import { withSeason } from "@/features/season/lib/seasonResolution";
 import { isRouteActive } from "../lib/isRouteActive";
@@ -45,6 +46,7 @@ export function MoreSheet({ open, onClose, pathname, season }: MoreSheetProps) {
           </li>
         ))}
       </ul>
+      <InstallRow onClose={onClose} />
       <LogoutRow />
     </Sheet>
   );

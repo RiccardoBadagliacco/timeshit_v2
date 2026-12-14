@@ -52,6 +52,7 @@ const common = [
   "default-src 'none'",
   "style-src 'self'",
   "font-src 'self'",
+  "manifest-src 'self'",
   "base-uri 'none'",
   "form-action 'none'",
   "object-src 'none'",

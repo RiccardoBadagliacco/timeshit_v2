@@ -6,6 +6,7 @@ export type ToastSpec =
   | { variant: "xp"; amount: number }
   | { variant: "achievement"; title: string; description?: string }
   | { variant: "levelup"; level: number }
+  | { variant: "success"; title: string; description?: string }
   | { variant: "error"; title: string; description?: string };
 
 export type ToastVariant = ToastSpec["variant"];

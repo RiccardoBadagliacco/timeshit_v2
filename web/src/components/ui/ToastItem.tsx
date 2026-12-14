@@ -5,6 +5,7 @@ import { cn } from "@/lib/cn";
 import { AchievementToast } from "./AchievementToast";
 import { ErrorToast } from "./ErrorToast";
 import { LevelUpToast } from "./LevelUpToast";
+import { SuccessToast } from "./SuccessToast";
 import { XpToast } from "./XpToast";
 import type { ToastSpec, ToastVariant } from "./toastContext";
 
@@ -12,6 +13,7 @@ const LIFETIME_MS: Record<ToastVariant, number> = {
   xp: 2400,
   achievement: 4800,
   levelup: 4800,
+  success: 4000,
   error: 5000,
 };
 
@@ -58,6 +60,7 @@ export function ToastItem({ id, spec, leaving, onDismiss, onRemove }: ToastItemP
       {spec.variant === "xp" && <XpToast amount={spec.amount} />}
       {spec.variant === "achievement" && <AchievementToast title={spec.title} description={spec.description} onClose={close} />}
       {spec.variant === "levelup" && <LevelUpToast level={spec.level} onClose={close} />}
+      {spec.variant === "success" && <SuccessToast title={spec.title} description={spec.description} onClose={close} />}
       {spec.variant === "error" && <ErrorToast title={spec.title} description={spec.description} onClose={close} />}
     </div>
   );

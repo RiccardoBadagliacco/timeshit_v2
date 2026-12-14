@@ -25,6 +25,10 @@ export const ICON_PATHS = {
   archive: "M3 5h18v4H3zM5 9v10h14V9M10 13h4",
   logout: "M10 4H5v16h5M14 8l4 4-4 4M18 12H9",
   alert: "M12 4l9 16H3zM12 10v4M12 17v.5",
+  install: "M7 3h10v18H7zM12 7v7M9 11l3 3 3-3M11 18h2",
+  share: "M8 10H5v11h14V10h-3M12 3v12M8 7l4-4 4 4",
+  "plus-square": "M4 4h16v16H4zM12 8v8M8 12h8",
+  "menu-dots": "M12 5.5v.01M12 12v.01M12 18.5v.01",
   hourglass: "M6 3h12M6 21h12M7 3c0 5 5 6 5 9s-5 4-5 9M17 3c0 5-5 6-5 9s5 4 5 9",
 } as const;
 

@@ -49,25 +49,38 @@ Tutto il movimento e' CSS-first (nessuna libreria) e usa solo `transform`/`opaci
     quando arrivano i dati): se cambi un layout reale, aggiorna la sua versione scheletro.
   - `Confetti` burst di 24 pezzi dal centro dell'antenato posizionato, si smonta da solo (`onDone`); montarlo = lanciarlo. Niente sotto reduced motion.
   - `ToastProvider` (gia' in `AppProviders`, regione fissa `role="status"` `aria-live="polite"`, max 3) e `useToast()`:
-    `show({ variant: "xp", amount })`, `{ variant: "achievement", title, description? }`, `{ variant: "levelup", level }`, `{ variant: "error", title, description? }`; ritorna un id per `dismiss(id)`. Oltre 3 toast esce il piu' vecchio non-xp: il toast XP non viene spinto fuori da sblocchi e livello.
+    `show({ variant: "xp", amount })`, `{ variant: "achievement", title, description? }`, `{ variant: "levelup", level }`, `{ variant: "success", title, description? }` (conferme neutre, 4s), `{ variant: "error", title, description? }`; ritorna un id per `dismiss(id)`. Oltre 3 toast esce il piu' vecchio non-xp: il toast XP non viene spinto fuori da sblocchi e livello.
     Chiamarlo dopo un salvataggio riuscito (xp, e achievement/levelup se la risposta li porta) o fallito (error). Sparisce da solo (2,4s xp, 4,8s achievement/levelup, 5s error).
   - Entrata di pagina: `features/shell/components/PageTransition` (nel layout `(app)`) rimonta solo il contenuto al cambio di pathname, mai shell e provider.
 - e2e: `playwright.config.ts` forza `reducedMotion: "reduce"` per avere sempre lo stato finale (le misure dei bounding box non vedono celle a meta' pop). Le specifiche sul movimento
   (`e2e/motion.spec.ts`) tornano a `no-preference` con `test.use`.
+
+## PWA / installazione
+Il sito e' installabile (nessun service worker: Chrome non lo richiede piu' per l'installazione, e l'app non lavora offline).
+- Manifest: `src/app/manifest.ts` (`force-static`, finisce in `out/manifest.webmanifest`; Next aggiunge da solo il `<link rel="manifest">`). `start_url` `/wc/`, `scope` `/`, `display` standalone;
+  `background_color`/`theme_color` = `--color-bg`. `<head>`: `metadata.icons`, `metadata.appleWebApp`, `viewport.themeColor` in `app/layout.tsx`
+  (`apple-mobile-web-app-capable` e' in `metadata.other`: Next 15 emette solo `mobile-web-app-capable`).
+- Icone in `public/icons` (192/512 `any`, 512 `maskable` con la cacca dentro la safe zone dell'80%, `apple-touch-icon` 180, `favicon-32`): sono generate, non disegnate a mano.
+  Sorgenti `assets/icon.svg` (tile arrotondata) e `assets/icon-maskable.svg` (a pieno campo); `scripts/gen-icons.sh` (solo macOS, usa `sips`, che mantiene l'alfa: `qlmanage` appiattirebbe gli angoli su bianco) le rigenera e stampa le misure.
+- `features/install`: `lib/installStore` ascolta `beforeinstallprompt` (preventDefault, evento tipato in `lib/beforeInstallPrompt`) e `appinstalled` fin dalla valutazione del modulo, perche' il browser spara l'evento una volta sola,
+  forse prima del mount dei componenti. `useInstallPrompt()` -> `{ platform, canPrompt, installed, prompt() }`; `installed` = `display-mode: standalone` o `navigator.standalone` (iOS).
+  `InstallRow` ("Installa app" in "Altro", fra le sezioni e "Esci") compare solo fuori da Telegram, se non gia' installata e se c'e' un prompt catturato oppure la piattaforma e' iOS/Android;
+  con il prompt lo chiama (esito `accepted`: chiude "Altro" e toast `success`), altrimenti apre `InstallInstructionsSheet` (passi Condividi, Aggiungi alla schermata Home, Aggiungi; su Android menu ⋮).
+  Il prompt catturato e' monouso: dopo un rifiuto su Android la riga mostra le istruzioni. `Sheet` ignora i `close` dei dialog figli (React li fa risalire).
 
 ## Comandi
 `npm run dev` (proxy `/api` verso 127.0.0.1:8000), `lint`, `typecheck`, `build` (export + `csp.generated.txt`), `e2e`.
 
 ## Test e2e
 `npm run build && npm run e2e` (una tantum `npx playwright install chromium`). `e2e/static-server.mjs` serve `out/` come Caddy (`try_files`) con le stesse CSP
-generate da `scripts/csp-hashes.mjs`; ogni test fallisce se il browser segnala una violazione CSP. Le chiamate `/api/**` sono intercettate con
+generate da `scripts/csp-hashes.mjs` (anche `.webmanifest` come `application/manifest+json`); ogni test fallisce se il browser segnala una violazione CSP. Le chiamate `/api/**` sono intercettate con
 `page.route` (`e2e/fixtures`: dati finti tipizzati sul contratto, orologio fissato al 2026-11-12 Europe/Rome), `telegram.org` e' stubbato: nessuna rete.
 I test del login con popup richiedono la build (e l'esecuzione) con `NEXT_PUBLIC_BOT_USERNAME` e `NEXT_PUBLIC_BOT_ID` impostati (la CI usa `pooplog_ci_bot` e `1`) e vengono saltati altrimenti;
 lo username deve avere 5-32 caratteri `[A-Za-z0-9_]`, l'id e' numerico.
 
 ## Deploy (Caddy)
 `npm run build` scrive `csp.generated.txt`: snippet con tre matcher e tre CSP da incollare nel sito che serve `out/` (script-src con gli hash
-degli script inline di Next, `style-src 'self'`, `connect-src 'self'` salvo `/login`):
+degli script inline di Next, `style-src 'self'`, `manifest-src 'self'`, `connect-src 'self'` salvo `/login`):
 - app (tutto tranne le due pagine sotto): `script-src` con `https://telegram.org`, `frame-ancestors` Telegram, `img-src` solo host delle foto profilo Telegram
   (lista unica in `src/lib/avatarHosts.json`, letta sia da `safeAvatarUrl` sia da `scripts/csp-hashes.mjs`);
 - `/login`: `script-src` con `https://telegram.org` (nessun `'unsafe-eval'`, nessun `frame-src`: il login e' un popup), `connect-src 'self' https://oauth.telegram.org`
@@ -77,3 +90,5 @@ degli script inline di Next, `style-src 'self'`, `connect-src 'self'` salvo `/lo
 Servire `out/` con `try_files {path} {path}/index.html`, `/api` verso l'API con `handle_path`. `NEXT_PUBLIC_BOT_USERNAME` e `NEXT_PUBLIC_BOT_ID` vanno impostati
 a build time (login da browser e link "Apri il bot"). `NEXT_PUBLIC_BOT_ID` e' la parte numerica del token del bot prima dei `:`, pubblica per natura (finisce nel bundle
 e nell'URL del popup): mai il token intero, nemmeno nei `.env`. In produzione il token CSRF si legge solo dal cookie `__Host-pl_csrf`; `pl_csrf` vale solo in sviluppo.
+`/manifest.webmanifest` e `/icons/*` sono file statici di `out/` come gli altri (stessa CSP dell'app: `manifest-src 'self'`, icone coperte da `img-src 'self'`). Se Caddy non conosce `.webmanifest`
+lo serve come `application/octet-stream`: Chrome lo legge lo stesso, ma volendo si aggiunge `@pl_manifest path /manifest.webmanifest` e `header @pl_manifest Content-Type application/manifest+json`.
