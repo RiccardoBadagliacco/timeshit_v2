@@ -1,7 +1,6 @@
 from __future__ import annotations
 
 import datetime as dt
-import json
 from collections import defaultdict
 from dataclasses import dataclass
 from typing import Any
@@ -13,24 +12,17 @@ from app.db_locks import lock_exclusive_for_porting
 from app.gamification import (
     EntryFact,
     SeasonConfig,
-    compute_stats,
-    evaluate_achievements,
     load_season_config,
     map_legacy_entry,
     sanitize_legacy_coords,
 )
-from app.gamification.config import SEASONS_DIR, SeasonConfigNotFound
+from app.gamification.config import SeasonConfigNotFound
 from app.gamification.engine import weight_of
-from app.models import (
-    AchievementDef,
-    AppUser,
-    PoopEntry,
-    Season,
-    UserAchievement,
-    UserSeasonStats,
-)
+from app.models import AppUser, PoopEntry, Season, UserAchievement, UserSeasonStats
 from app.models.entry import DELETED_BY_PORTING, DELETED_BY_USER
 from app.porting.report import PortReport
+from app.services.recompute import apply_recompute, entry_fact
+from app.services.season_catalog import sync_season_catalog
 
 Row = dict[str, Any]
 
@@ -227,32 +219,10 @@ def _port_season_configs(
         cfg = seasons.config(season)
         if cfg is None:
             continue
-        snapshot = json.loads((SEASONS_DIR / f"{season.year}.json").read_text(encoding="utf-8"))
-        if season.config != snapshot:
-            season.config = snapshot
-            report.tables["season"].updated += 1
-
-        raw = {a["code"]: a for a in snapshot["achievements"]}
-        existing = {
-            d.code: d
-            for d in session.scalars(select(AchievementDef).where(AchievementDef.season_id == sid))
-        }
-        changes = report.tables["achievement_def"]
-        for a in cfg.achievements:
-            values = {
-                "title": a.title,
-                "emoji": a.emoji,
-                "description": a.description,
-                "hidden": a.hidden,
-                "condition": raw[a.code]["condition"],
-                "sort": a.sort,
-            }
-            current = existing.get(a.code)
-            if current is None:
-                session.add(AchievementDef(season_id=sid, code=a.code, **values))
-                changes.inserted += 1
-            elif _assign(current, values):
-                changes.updated += 1
+        changes = sync_season_catalog(session, season, cfg, overwrite=True)
+        report.tables["season"].updated += changes.season_updated
+        report.tables["achievement_def"].inserted += changes.defs_inserted
+        report.tables["achievement_def"].updated += changes.defs_updated
     session.flush()
 
 
@@ -307,22 +277,6 @@ def _port_legacy_unlocks(
     session.flush()
 
 
-def _fact(e: PoopEntry) -> EntryFact:
-    return EntryFact(
-        occurred_at=e.occurred_at,
-        local_date=e.local_date,
-        consistency=e.consistency,
-        size=e.size,
-        shape=e.shape,
-        location=e.location,
-        lat=e.lat,
-        lng=e.lng,
-        xp_awarded=e.xp_awarded,
-        weight_g=e.weight_g,
-        id=e.id,
-    )
-
-
 def _recompute(
     session: Session,
     seasons: _Seasons,
@@ -334,7 +288,7 @@ def _recompute(
     for e in session.scalars(
         select(PoopEntry).where(PoopEntry.season_id.in_(season_ids), PoopEntry.deleted_at.is_(None))
     ):
-        facts[(e.user_id, e.season_id)].append(_fact(e))
+        facts[(e.user_id, e.season_id)].append(entry_fact(e))
     stats = {
         (s.user_id, s.season_id): s
         for s in session.scalars(
@@ -355,46 +309,20 @@ def _recompute(
         cfg = seasons.config(season)
         if cfg is None:
             continue
-        last_day = (season.ends_at - dt.timedelta(microseconds=1)).astimezone(cfg.tz).date()
-        today = min(now.astimezone(cfg.tz).date(), last_day)
-        entries = facts.get(key, [])
-        st = compute_stats(cfg, entries, today=today)
-        values = {
-            "total": st.total,
-            "xp": st.xp,
-            "weight_g": st.weight_g,
-            "streak_cur": st.streak_cur,
-            "streak_max": st.streak_max,
-            "counts": st.to_counts(),
-            "last_at": st.last_at,
-        }
-        row = stats.get(key)
-        if row is None:
-            if entries:
-                session.add(UserSeasonStats(user_id=user_id, season_id=season_id, **values))
-                stat_changes.inserted += 1
-        elif _assign(row, values):
-            stat_changes.updated += 1
-
-        legacy_codes = {ua.code for ua in unlocks.get(key, []) if ua.source == "legacy"}
-        engine_rows = {ua.code: ua for ua in unlocks.get(key, []) if ua.source == "engine"}
-        valid = {u.code: u for u in evaluate_achievements(cfg, entries, legacy_codes)}
-        for code, unlock in valid.items():
-            if code not in engine_rows:
-                session.add(
-                    UserAchievement(
-                        user_id=user_id,
-                        season_id=season_id,
-                        code=code,
-                        unlocked_at=unlock.unlocked_at,
-                        source="engine",
-                    )
-                )
-                ach_changes.inserted += 1
-        for code, ua in engine_rows.items():
-            if code not in valid:
-                session.delete(ua)
-                ach_changes.deleted += 1
+        result = apply_recompute(
+            session,
+            cfg,
+            season,
+            user_id,
+            facts.get(key, []),
+            stats.get(key),
+            unlocks.get(key, []),
+            now,
+        )
+        stat_changes.inserted += result.stats_inserted
+        stat_changes.updated += result.stats_updated
+        ach_changes.inserted += len(result.new_unlocks)
+        ach_changes.deleted += len(result.removed_unlocks)
     session.flush()
 
 
