@@ -32,7 +32,7 @@ Tutto il movimento e' CSS-first (nessuna libreria) e usa solo `transform`/`opaci
 - Token in `styles/globals.css`: durate `--duration-fast|base|slow` (120/220/400ms), easing `--ease-standard|emphasized|spring` (spring = overshoot), `--stagger-step` (30ms).
   Utility `duration-fast|base|slow` e `ease-standard|emphasized|spring`.
 - Keyframe come utility `animate-*`: `fade-in`, `slide-up`, `pop-in` (entrata), `pop`, `wiggle`, `shake` (errore), `bounce`, `float`, `glow`, `live` (idle, infinite),
-  `shine`, `bar-fill`, `confetti`, `popover-in`, `sheet-in`, `toast-in|out`, `xp-out`. Nuove animazioni: keyframe + `--animate-*` in `@theme inline`, mai in un componente.
+  `shine`, `bar-fill`, `confetti`, `shimmer`, `popover-in`, `sheet-in`, `toast-in|out`, `xp-out`. Nuove animazioni: keyframe + `--animate-*` in `@theme inline`, mai in un componente.
 - Ritardi a classi, non con `style`: `stagger-N` (N x 30ms) e `anim-delay-N` (N ms). Il CSP ha `style-src 'self'`, quindi niente `style={{ "--i": n }}` (l'HTML statico porterebbe un
   attributo `style` bloccato): le classi vanno scritte per intero nel sorgente, per questo `components/ui/stagger.ts` (`stagger(index)`, tetto a 11 = 330ms) elenca i nomi.
 - Press: `press` (scale 0.96 su `:active`, transizione 120ms; gia' su Button, ButtonLink, LinkCard, SheetRow, NavTab, DayCell) e `press-drop-N` per i controlli con ombra
@@ -42,10 +42,14 @@ Tutto il movimento e' CSS-first (nessuna libreria) e usa solo `transform`/`opaci
 - Componenti (`components/ui/`):
   - `AnimatedNumber` conteggio con requestAnimationFrame; ai lettori di schermo da' sempre il valore finale. Per numeri che cambiano dopo un salvataggio (XP, livello, KPI).
   - `ProgressBar` (`tone`, `size`; senza `label` e' decorativa): il riempimento entra da sinistra al mount e a ogni cambio di valore.
-  - `Loader` pallini rimbalzanti per attese senza forma (login, redirect); dove c'e' un layout da imitare resta `Skeleton`.
+  - `Loader` pallini rimbalzanti per attese senza forma (login, redirect); dove c'e' un layout da imitare si usa `Skeleton`, mai `Loader`.
+  - `Skeleton` (`shape` `line|block|circle`, `radius` per i blocchi, `tone` `surface|line`; misure solo con classi fisse, mai `style`) e `SkeletonRegion` (`role="status"` `aria-busy="true"`
+    con etichetta `sr-only` "Caricamento..."; le forme sono `aria-hidden`). Lo scorrimento e' un gradiente `animate-shimmer` (solo `transform`) su `::after` e c'e' solo sotto `motion-safe:`:
+    con `prefers-reduced-motion` le forme restano ferme. Gli scheletri stanno nella feature (`<X>Skeleton.tsx`), copiano altezze e griglia del contenuto vero (misurate, quindi niente salti
+    quando arrivano i dati): se cambi un layout reale, aggiorna la sua versione scheletro.
   - `Confetti` burst di 24 pezzi dal centro dell'antenato posizionato, si smonta da solo (`onDone`); montarlo = lanciarlo. Niente sotto reduced motion.
   - `ToastProvider` (gia' in `AppProviders`, regione fissa `role="status"` `aria-live="polite"`, max 3) e `useToast()`:
-    `show({ variant: "xp", amount })`, `{ variant: "achievement", title, description? }`, `{ variant: "levelup", level }`, `{ variant: "error", title, description? }`; ritorna un id per `dismiss(id)`.
+    `show({ variant: "xp", amount })`, `{ variant: "achievement", title, description? }`, `{ variant: "levelup", level }`, `{ variant: "error", title, description? }`; ritorna un id per `dismiss(id)`. Oltre 3 toast esce il piu' vecchio non-xp: il toast XP non viene spinto fuori da sblocchi e livello.
     Chiamarlo dopo un salvataggio riuscito (xp, e achievement/levelup se la risposta li porta) o fallito (error). Sparisce da solo (2,4s xp, 4,8s achievement/levelup, 5s error).
   - Entrata di pagina: `features/shell/components/PageTransition` (nel layout `(app)`) rimonta solo il contenuto al cambio di pathname, mai shell e provider.
 - e2e: `playwright.config.ts` forza `reducedMotion: "reduce"` per avere sempre lo stato finale (le misure dei bounding box non vedono celle a meta' pop). Le specifiche sul movimento

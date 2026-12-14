@@ -1,4 +1,5 @@
 import Link from "next/link";
+import type { ReactNode } from "react";
 import { cn } from "@/lib/cn";
 import { Icon } from "./Icon";
 import type { IconName } from "./iconPaths";
@@ -10,7 +11,7 @@ type SheetRowAction =
 type SheetRowProps = SheetRowAction & {
   icon: IconName;
   title: string;
-  description?: string;
+  description?: ReactNode;
   active?: boolean;
   trailing?: IconName | null;
 };

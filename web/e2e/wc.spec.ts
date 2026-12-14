@@ -70,6 +70,22 @@ test("logging a session sends the codes, shows the outcome and fires the XP toas
   expect(api.unhandled).toEqual([]);
 });
 
+test("arrow keys move through a step without leaving the radiogroup", async ({ page }) => {
+  await mockApi(page);
+  await mockWc(page);
+  await page.goto("/wc/?season=2026");
+
+  const group = step(page, "Consistenza");
+  await group.getByRole("radio", { name: "Dura" }).focus();
+  await page.keyboard.press("ArrowDown");
+  await page.keyboard.press("ArrowDown");
+
+  await expect(group.getByRole("radio", { name: "Morbida" })).toBeChecked();
+  await expect(group.getByRole("radio", { name: "Morbida" })).toBeFocused();
+  await expect(group.locator(":focus")).toHaveCount(1);
+  await expect(page.getByRole("heading", { name: "2 Quantità" })).not.toBeFocused();
+});
+
 test("a level up shows the new level, the level-up toast and the confetti container", async ({ page }) => {
   await mockApi(page);
   await mockWc(page, { levelUp: true });
@@ -224,6 +240,18 @@ test("a refused glass of water is rolled back", async ({ page }) => {
   await expect(water).toContainText("0,75 L");
   await water.click();
   await expect(toasts(page)).toContainText("Bicchiere non salvato");
+  await expect(water).toContainText("0,75 L");
+});
+
+test("a glass over the daily limit says so and is taken back", async ({ page }) => {
+  await mockApi(page);
+  await mockWc(page, { waterStatus: 422 });
+  await page.goto("/wc/?season=2026");
+
+  const water = page.getByRole("button", { name: /Aggiungi un bicchiere d'acqua/ });
+  await expect(water).toContainText("0,75 L");
+  await water.click();
+  await expect(toasts(page)).toContainText("Hai raggiunto il limite di acqua per oggi");
   await expect(water).toContainText("0,75 L");
 });
 

@@ -31,7 +31,7 @@ export function rarityText(percent: number | null): string | null {
   return `Sbloccato dal ${PERCENT.format(percent)}% dei giocatori`;
 }
 
-// The counter keeps growing after the unlock (267 logs for a 250 trophy): the display stops at the goal.
+// The API already clamps current to target; the min() keeps the display coherent should that ever change.
 export function counterText(counter: CounterOut): string {
   return `${Math.min(counter.current, counter.target)}/${counter.target}`;
 }

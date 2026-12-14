@@ -58,7 +58,7 @@ test.describe("motion on", () => {
     await page.getByRole("button", { name: "Mese precedente" }).click();
     await expect(page.getByRole("heading", { name: "Ottobre 2026" })).toBeVisible();
 
-    for (const name of await endlessAnimations(page)) expect(["live", "float", "glow", "bounce-y", "pulse"]).toContain(name);
+    for (const name of await endlessAnimations(page)) expect(["live", "float", "glow", "bounce-y", "shimmer"]).toContain(name);
   });
 });
 

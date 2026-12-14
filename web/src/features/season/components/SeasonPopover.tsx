@@ -16,6 +16,7 @@ interface SeasonPopoverProps {
 
 // Positioned against the HUD wrapper (see Hud): right under the card, as wide as the app column.
 export function SeasonPopover({ ref, seasons, selected, now, onSelect, onClose }: SeasonPopoverProps) {
+  const focusYear = seasons.some((candidate) => candidate.year === selected) ? selected : seasons[0]?.year;
   return (
     <div
       ref={ref}
@@ -38,7 +39,7 @@ export function SeasonPopover({ ref, seasons, selected, now, onSelect, onClose }
           selected={candidate.year === selected}
           now={now}
           index={index}
-          autoFocus={index === 0}
+          autoFocus={candidate.year === focusYear}
           onSelect={onSelect}
         />
       ))}

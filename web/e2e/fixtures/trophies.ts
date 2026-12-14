@@ -81,7 +81,7 @@ const PIPES = trophy("boss_3", {
   unlocked: true,
   unlocked_at: "2025-12-31T23:30:00Z",
   source: "legacy",
-  progress: { current: 4, target: 3, label: "Boss" },
+  progress: { current: 3, target: 3, label: "Boss" },
   unlocked_by_pct: 33.3,
 });
 

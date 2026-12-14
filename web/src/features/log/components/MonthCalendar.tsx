@@ -45,7 +45,7 @@ export function MonthCalendar({
       />
     );
   } else if (isPending) {
-    body = <CalendarSkeleton />;
+    body = <CalendarSkeleton year={season} month={month} />;
   } else if (isError) {
     body = <ErrorState compact title="Calendario non disponibile" onRetry={() => void refetch()} />;
   }

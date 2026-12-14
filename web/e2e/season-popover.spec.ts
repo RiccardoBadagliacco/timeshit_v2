@@ -17,7 +17,7 @@ test("the season switcher lives in the HUD and there is exactly one", async ({ p
   await expect(seasonPopover(page)).toHaveCount(0);
 });
 
-test("the popover lists every season with its status and elapsed time, and focus moves into it", async ({ page }) => {
+test("the popover lists every season with its status and elapsed time, and focus lands on the selected one", async ({ page }) => {
   await mockApi(page);
   await page.goto("/wc/?season=2026");
 
@@ -37,7 +37,7 @@ test("the popover lists every season with its status and elapsed time, and focus
   await expect(options.nth(1)).toHaveAttribute("aria-pressed", "true");
   await expect(options.nth(2)).toContainText("ARCHIVIATA");
   await expect(options.nth(2)).toContainText("Dal 1 gennaio al 31 dicembre 2025");
-  await expect(options.nth(0)).toBeFocused();
+  await expect(options.nth(1)).toBeFocused();
   for (const index of [0, 1, 2]) {
     const box = await options.nth(index).boundingBox();
     expect(box?.height).toBeGreaterThanOrEqual(64);

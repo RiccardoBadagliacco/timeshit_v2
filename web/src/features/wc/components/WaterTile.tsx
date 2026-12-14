@@ -2,11 +2,11 @@
 
 import { Button } from "@/components/ui/Button";
 import { ProgressBar } from "@/components/ui/ProgressBar";
-import { Skeleton } from "@/components/ui/Skeleton";
 import { GLASS_ML, useAddWater } from "../hooks/useAddWater";
 import { useWaterToday } from "../hooks/useWaterToday";
 import { formatLiters } from "../lib/format";
 import { StatTile } from "./StatTile";
+import { StatTileSkeleton } from "./StatTileSkeleton";
 
 interface WaterTileProps {
   season: number;
@@ -37,14 +37,7 @@ export function WaterTile({ season }: WaterTileProps) {
       </button>
     );
   }
-  if (isPending) {
-    return (
-      <div role="status" aria-busy="true">
-        <span className="sr-only">Caricamento acqua</span>
-        <Skeleton className="h-full min-h-[84px] rounded-tile" />
-      </div>
-    );
-  }
+  if (isPending) return <StatTileSkeleton label="Caricamento acqua" />;
   if (isError) {
     return (
       <StatTile

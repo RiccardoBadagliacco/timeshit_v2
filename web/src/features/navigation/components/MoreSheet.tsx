@@ -1,6 +1,9 @@
 "use client";
 
+import type { ReactNode } from "react";
 import { Sheet } from "@/components/ui/Sheet";
+import { Skeleton } from "@/components/ui/Skeleton";
+import { SkeletonRegion } from "@/components/ui/SkeletonRegion";
 import { SheetRow } from "@/components/ui/SheetRow";
 import { LogoutRow } from "@/features/auth/components/LogoutRow";
 import { useMe } from "@/features/profile/hooks/useMe";
@@ -16,8 +19,16 @@ interface MoreSheetProps {
 }
 
 export function MoreSheet({ open, onClose, pathname, season }: MoreSheetProps) {
-  const { data: me } = useMe(season);
-  const trophyCount = me ? `${me.achievements_unlocked} su ${me.achievements_total} sbloccati` : null;
+  const { data: me, isPending } = useMe(season);
+  let trophyCount: ReactNode = null;
+  if (me) trophyCount = `${me.achievements_unlocked} su ${me.achievements_total} sbloccati`;
+  else if (isPending) {
+    trophyCount = (
+      <SkeletonRegion as="span" label="Caricamento trofei" className="block">
+        <Skeleton shape="line" className="my-[2.5px] h-[11px] w-36" />
+      </SkeletonRegion>
+    );
+  }
   return (
     <Sheet open={open} onClose={onClose} title="Altro">
       <ul aria-label="Altre sezioni" className="m-0 flex list-none flex-col gap-2.5 p-0">

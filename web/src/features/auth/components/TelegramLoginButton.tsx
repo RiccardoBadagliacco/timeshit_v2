@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { Button } from "@/components/ui/Button";
 import { ErrorState } from "@/components/ui/ErrorState";
 import { Skeleton } from "@/components/ui/Skeleton";
+import { SkeletonRegion } from "@/components/ui/SkeletonRegion";
 import type { TelegramLoginApi, TelegramLoginResult } from "@/lib/telegram/types";
 import { loadTelegramLogin } from "../lib/loadTelegramLogin";
 
@@ -55,10 +56,9 @@ export function TelegramLoginButton({ botId, onAuth }: TelegramLoginButtonProps)
 
   if (status === "loading" || login === null) {
     return (
-      <div role="status" aria-busy="true" className="w-full">
-        <span className="sr-only">Caricamento accesso con Telegram</span>
+      <SkeletonRegion label="Caricamento accesso con Telegram" className="w-full">
         <Skeleton className="h-11 w-full" />
-      </div>
+      </SkeletonRegion>
     );
   }
 

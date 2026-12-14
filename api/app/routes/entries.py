@@ -1,6 +1,5 @@
 import datetime as dt
 import hashlib
-import threading
 import uuid
 from typing import Annotated
 
@@ -22,7 +21,7 @@ from app.clock import get_now
 from app.db import get_session
 from app.gamification import level_from_xp, load_season_config, rank_title
 from app.models import PoopEntry, Season
-from app.routes.achievements import target_out
+from app.routes.common import idempotency_store, target_out, write_busy
 from app.routes.params import SeasonParam
 from app.schemas.entries import (
     DayCount,
@@ -44,19 +43,6 @@ SessionDep = Annotated[Session, Depends(get_session)]
 NowDep = Annotated[dt.datetime, Depends(get_now)]
 EntryId = Annotated[int, Path(ge=1, le=2**63 - 1)]
 MonthQuery = Annotated[int | None, Query(ge=1, le=12)]
-
-_store_guard = threading.Lock()
-
-
-def idempotency_store(
-    request: Request, name: str = "entries_idempotency"
-) -> svc.IdempotencyStore:
-    state = request.app.state
-    with _store_guard:
-        if not hasattr(state, name):
-            setattr(state, name, svc.IdempotencyStore())
-        store: svc.IdempotencyStore = getattr(state, name)
-    return store
 
 
 def _entry_out(entry: PoopEntry, season_year: int) -> EntryOut:
@@ -104,14 +90,6 @@ def _created(result: svc.CreatedEntry) -> EntryCreated:
         previous_level=previous_level,
         rank_title=rank_title(stats.level, curve),
         targets=[target_out(t) for t in result.targets],
-    )
-
-
-def write_busy() -> HTTPException:
-    return HTTPException(
-        status.HTTP_503_SERVICE_UNAVAILABLE,
-        detail="write_busy",
-        headers={"Retry-After": str(svc.WRITE_RETRY_AFTER_S)},
     )
 
 

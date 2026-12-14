@@ -2,7 +2,6 @@
 
 import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
 import { ErrorState } from "@/components/ui/ErrorState";
-import { Skeleton } from "@/components/ui/Skeleton";
 import { useConfig } from "@/features/config/hooks/useConfig";
 import type { EntryCreate } from "@/lib/api/types";
 import { useDraft } from "../hooks/useDraft";
@@ -14,6 +13,7 @@ import { buildEntry, picksOf, stepsDone } from "../lib/draft";
 import type { SubmitErrorInfo } from "../lib/submitError";
 import { DetailsSection } from "./DetailsSection";
 import { LastSessionCard } from "./LastSessionCard";
+import { LastSessionSkeleton } from "./LastSessionSkeleton";
 import { StepGroup } from "./StepGroup";
 import { StepsSkeleton } from "./StepsSkeleton";
 import { SubmitBar } from "./SubmitBar";
@@ -38,6 +38,7 @@ export function WcLogForm({ season, writable, focusOnMount, pending, error, onSu
   const stopwatch = useStopwatch();
   const [now] = useState(() => Date.now());
   const headings = useRef<Partial<Record<HeadingKey, HTMLHeadingElement | null>>>({});
+  const viaPointer = useRef(false);
   const disabled = !writable || pending;
   const configLoaded = config.data !== undefined;
 
@@ -52,10 +53,11 @@ export function WcLogForm({ season, writable, focusOnMount, pending, error, onSu
     if (focusOnMount && configLoaded) headings.current.consistency?.focus();
   }, [focusOnMount, configLoaded]);
 
+  // Native radios fire onChange on arrow keys too: moving focus then would pull a keyboard user out of the group they are arrowing in.
   function handlePick(step: StepKey, code: string) {
     const firstAnswer = draft[step] === null;
     pick(step, code);
-    if (!firstAnswer) return;
+    if (!firstAnswer || !viaPointer.current) return;
     const next = STEP_ORDER[STEP_ORDER.indexOf(step) + 1] ?? "details";
     headings.current[next]?.focus();
   }
@@ -85,7 +87,7 @@ export function WcLogForm({ season, writable, focusOnMount, pending, error, onSu
       />
     );
   } else if (writable && last.isPending) {
-    lastCard = <Skeleton className="mt-2 h-[236px] rounded-hud" />;
+    lastCard = <LastSessionSkeleton />;
   } else if (writable && last.isError) {
     lastCard = <ErrorState compact title="Ultima seduta non disponibile" onRetry={() => void last.refetch()} />;
   }
@@ -116,6 +118,12 @@ export function WcLogForm({ season, writable, focusOnMount, pending, error, onSu
       aria-label="Registra una seduta"
       noValidate
       onSubmit={handleSubmit}
+      onPointerDown={() => {
+        viaPointer.current = true;
+      }}
+      onKeyDown={() => {
+        viaPointer.current = false;
+      }}
       className="flex flex-col gap-4"
     >
       {lastCard}

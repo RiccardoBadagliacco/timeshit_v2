@@ -9,12 +9,12 @@ export function ShellSkeleton() {
       header={
         <HudFrame>
           <HudSkeleton />
-          <Skeleton className="h-[54px] w-[88px] shrink-0 rounded-trigger" />
+          <Skeleton radius="trigger" tone="line" className="h-[54px] w-[99px] shrink-0" />
         </HudFrame>
       }
-      footer={<Skeleton className="h-[72px] w-full rounded-card" />}
+      footer={<Skeleton radius="card" className="h-[72px] w-full" />}
     >
-      <Skeleton className="h-40 w-full rounded-card" />
+      <Skeleton radius="card" className="h-40 w-full" />
     </ShellFrame>
   );
 }

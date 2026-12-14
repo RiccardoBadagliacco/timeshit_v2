@@ -12,6 +12,7 @@ from app.gamification.trophies import (
     category_of,
     trophy_progress,
 )
+from app.routes.common import counter_out, target_out
 from app.routes.deps_time import Now
 from app.routes.params import SeasonParam
 from app.routes.seasons import DbSession, load_config_or_404, resolve_season_or_404
@@ -19,27 +20,10 @@ from app.schemas.achievements import (
     AchievementOut,
     AchievementsOut,
     AchievementSummary,
-    CounterOut,
-    TargetOut,
 )
 from app.services import achievements as svc
 
 router = APIRouter(tags=["achievements"])
-
-
-def counter_out(p: Progress) -> CounterOut:
-    return CounterOut(current=p.current, target=p.target, label=p.label)
-
-
-def target_out(t: svc.TargetInfo) -> TargetOut:
-    return TargetOut(
-        code=t.code,
-        title=t.title,
-        emoji=t.emoji,
-        description=t.description,
-        category=t.category,
-        progress=counter_out(t.progress),
-    )
 
 
 def _secret_slots(cfg: SeasonConfig) -> dict[str, int]:
@@ -105,10 +89,12 @@ def get_achievements(
     rarity = svc.rarity_of(session, row.id)
     slots = _secret_slots(cfg)
 
-    items = [
-        _item(a, unlocks.get(a.code), prog, rarity, slots)
-        for a in sorted(cfg.achievements, key=lambda a: a.sort)
-    ]
+    # Masked trophies go last, in slot order: their real position would hint at what they are.
+    ordered = sorted(
+        cfg.achievements,
+        key=lambda a: (1, slots[a.code]) if a.hidden and a.code not in unlocks else (0, a.sort),
+    )
+    items = [_item(a, unlocks.get(a.code), prog, rarity, slots) for a in ordered]
     return AchievementsOut(
         season=row.year,
         summary=AchievementSummary(unlocked=len(unlocked), total=len(cfg.achievements)),

@@ -1,9 +1,9 @@
 "use client";
 
 import { ErrorState } from "@/components/ui/ErrorState";
-import { Skeleton } from "@/components/ui/Skeleton";
 import { useEntryDays } from "../hooks/useEntryDays";
 import { KpiTile } from "./KpiTile";
+import { MonthKpisSkeleton } from "./MonthKpisSkeleton";
 
 interface MonthKpisProps {
   season: number;
@@ -22,16 +22,7 @@ export function MonthKpis({ season, month }: MonthKpisProps) {
       </section>
     );
   }
-  if (isPending) {
-    return (
-      <div role="status" aria-busy="true" className="grid grid-cols-3 gap-2">
-        <span className="sr-only">Caricamento riepilogo</span>
-        <Skeleton className="h-[72px] rounded-tile" />
-        <Skeleton className="h-[72px] rounded-tile" />
-        <Skeleton className="h-[72px] rounded-tile" />
-      </div>
-    );
-  }
+  if (isPending) return <MonthKpisSkeleton />;
   if (isError) {
     return <ErrorState compact title="Riepilogo non disponibile" onRetry={() => void refetch()} />;
   }

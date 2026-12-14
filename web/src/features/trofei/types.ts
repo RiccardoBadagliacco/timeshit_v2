@@ -1,9 +1,4 @@
-import type { components } from "@contracts/schema";
+import type { AchievementOut, AchievementsOut, CounterOut, TargetOut } from "@/lib/api/types";
 
-type Schemas = components["schemas"];
-
-export type AchievementsOut = Schemas["AchievementsOut"];
-export type AchievementOut = Schemas["AchievementOut"];
-export type TargetOut = Schemas["TargetOut"];
-export type CounterOut = Schemas["CounterOut"];
+export type { AchievementOut, AchievementsOut, CounterOut, TargetOut };
 export type AchievementCategory = AchievementOut["category"];

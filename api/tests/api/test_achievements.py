@@ -196,18 +196,33 @@ def test_hidden_locked_achievements_leak_nothing(client, auth):
 
 
 def test_hidden_placeholders_keep_their_slot_when_a_neighbour_unlocks(client, auth, clock):
-    before = trophies(client, auth)["achievements"]
+    before = [a["code"] for a in trophies(client, auth)["achievements"] if a["hidden"]]
     clock.now = datetime(2026, 12, 25, 10, 0, tzinfo=UTC)
     log(client, auth)
     after = trophies(client, auth)["achievements"]
-    assert [a["hidden"] for a in before] == [a["hidden"] for a in after]
-    natale_at = next(i for i, a in enumerate(after) if a["code"] == "holiday_natale")
-    assert before[natale_at]["code"].startswith("secret_")
-    still_secret = [a for a in after if a["hidden"] and not a["unlocked"]]
+    natale_slot = sorted(HIDDEN, key=lambda a: a.sort).index(CFG.achievement("holiday_natale")) + 1
+    still_secret = [a["code"] for a in after if a["hidden"] and not a["unlocked"]]
     assert len(still_secret) == len(HIDDEN) - 1
-    assert [a["code"] for a in still_secret] == [
-        b["code"] for i, b in enumerate(before) if b["hidden"] and i != natale_at
+    assert still_secret == [code for code in before if code != f"secret_{natale_slot}"]
+
+
+def test_masked_trophies_come_last_in_slot_order(client, auth, clock):
+    clock.now = datetime(2026, 12, 25, 10, 0, tzinfo=UTC)
+    log(client, auth)
+    items = trophies(client, auth)["achievements"]
+    masked = [a["hidden"] and not a["unlocked"] for a in items]
+    first_masked = masked.index(True)
+    assert all(masked[first_masked:])
+    assert not any(masked[:first_masked])
+    slots = {a.code: n for n, a in enumerate(sorted(HIDDEN, key=lambda a: a.sort), 1)}
+    assert [a["code"] for a in items[first_masked:]] == [
+        f"secret_{n}" for code, n in slots.items() if code != "holiday_natale"
     ]
+    revealed = {a["code"] for a in items[:first_masked]}
+    assert [a["code"] for a in items[:first_masked]] == [
+        a.code for a in sorted(CFG.achievements, key=lambda a: a.sort) if a.code in revealed
+    ]
+    assert "holiday_natale" in revealed
 
 
 def test_hidden_unlocked_achievement_is_revealed_to_its_owner(client, auth, clock):

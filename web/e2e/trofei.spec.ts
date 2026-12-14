@@ -216,7 +216,12 @@ test("a season without trophies shows an empty state", async ({ page }) => {
   await expect(summary(page)).toHaveCount(0);
 });
 
-test("the loading state is announced and replaced by the trophies", async ({ page }) => {
+function loading(page: Page) {
+  return page.locator('[aria-busy="true"]').filter({ hasText: "Caricamento trofei" });
+}
+
+// Opens the screen with the trophies request held back, so the skeleton stays up until `release` is called.
+async function openHeld(page: Page) {
   await mockApi(page);
   let release: () => void = () => {};
   const hold = new Promise<void>((resolve) => {
@@ -224,11 +229,25 @@ test("the loading state is announced and replaced by the trophies", async ({ pag
   });
   await mockTrophies(page, { hold });
   await page.goto("/trofei/?season=2026");
+  return release;
+}
 
+function sweepAnimation(page: Page) {
+  return loading(page)
+    .locator('span[aria-hidden="true"]')
+    .first()
+    .evaluate((shape) => getComputedStyle(shape, "::after").animationName);
+}
+
+test("the loading state is announced and replaced by the trophies", async ({ page }) => {
+  const release = await openHeld(page);
+
+  await expect(loading(page)).toBeVisible();
+  await expect(loading(page).locator('span[aria-hidden="true"]').first()).toBeVisible();
   await expect(page.getByRole("status").filter({ hasText: "Caricamento trofei" })).toBeVisible();
   release();
   await expect(summary(page)).toContainText("4 su 10");
-  await expect(page.getByRole("status").filter({ hasText: "Caricamento trofei" })).toHaveCount(0);
+  await expect(loading(page)).toHaveCount(0);
 });
 
 test("a failing request shows an error and retry loads the trophies", async ({ page }) => {
@@ -260,7 +279,7 @@ test.describe("motion on", () => {
     );
     expect(names.some((animation) => animation.name === "slide-up")).toBe(true);
     expect(names.some((animation) => animation.name === "glow")).toBe(true);
-    for (const animation of names.filter((entry) => entry.endless)) expect(["live", "float", "glow", "bounce-y", "pulse"]).toContain(animation.name);
+    for (const animation of names.filter((entry) => entry.endless)) expect(["live", "float", "glow", "bounce-y", "shimmer"]).toContain(animation.name);
 
     const delays = await page
       .getByRole("region", { name: "Totali" })
@@ -270,6 +289,15 @@ test.describe("motion on", () => {
 
     await page.getByRole("region", { name: "Totali" }).getByRole("button", { name: /^Trofeo Maratoneta/ }).click();
     await expect(page.getByRole("dialog", { name: "Maratoneta dello Scarico" })).toBeVisible();
+  });
+
+  test("the skeleton shapes have a shimmer sweep while the data is on its way", async ({ page }) => {
+    const release = await openHeld(page);
+    await expect(loading(page)).toBeVisible();
+
+    expect(await sweepAnimation(page)).toBe("shimmer");
+    release();
+    await expect(summary(page)).toBeVisible();
   });
 });
 
@@ -287,5 +315,25 @@ test.describe("reduced motion", () => {
           .filter((animation) => animation.effect?.getComputedTiming().iterations === Infinity).length,
     );
     expect(endless).toBe(0);
+  });
+
+  test("the skeleton stays static: no shimmer sweep is applied or running", async ({ page }) => {
+    const release = await openHeld(page);
+    await expect(loading(page)).toBeVisible();
+
+    expect(await sweepAnimation(page)).toBe("none");
+    const sweeping = await page.evaluate(
+      () =>
+        document
+          .getAnimations()
+          .filter(
+            (animation) =>
+              (animation instanceof CSSAnimation && animation.animationName === "shimmer") ||
+              animation.effect?.getComputedTiming().iterations === Infinity,
+          ).length,
+    );
+    expect(sweeping).toBe(0);
+    release();
+    await expect(summary(page)).toBeVisible();
   });
 });

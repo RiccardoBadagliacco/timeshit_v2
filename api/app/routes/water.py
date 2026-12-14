@@ -5,8 +5,8 @@ from typing import Annotated
 from fastapi import APIRouter, Depends, Header, HTTPException, Request, status
 
 from app.auth.deps import CurrentUser, rate_limit_write
+from app.routes.common import idempotency_store, write_busy
 from app.routes.deps_time import Now
-from app.routes.entries import idempotency_store, write_busy
 from app.routes.seasons import DbSession, load_config_or_404, resolve_season_or_404
 from app.schemas.water import WaterAdd, WaterToday
 from app.services import entries as entries_svc

@@ -16,7 +16,7 @@ export interface WcMockOptions {
   /** Statuses answered by POST /entries in order; the last one repeats. 201 sends `created`. */
   entryStatuses?: number[];
   levelUp?: boolean;
-  /** Status of POST /water; 201 answers the new total. */
+  /** Status of POST /water; 201 answers the new total, the others the API's own `detail` (409 season_closed, 422 water_daily_limit, 503 write_busy). */
   waterStatus?: number;
   /** GET /entries/last: null answers 404 no_entries like the API. */
   lastEntry?: EntryOut | null;
@@ -104,6 +104,8 @@ export function createdFor(body: Record<string, unknown>, levelUp: boolean): Ent
   };
 }
 
+const WATER_ERRORS: Record<number, string> = { 409: "season_closed", 422: "water_daily_limit", 503: "write_busy" };
+
 function json(route: Route, status: number, body: unknown): Promise<void> {
   return route.fulfill({ status, contentType: "application/json", body: JSON.stringify(body) });
 }
@@ -132,7 +134,7 @@ export async function mockWc(page: Page, options: WcMockOptions = {}): Promise<W
     mock.posts.push({ path, headers: request.headers(), body });
     if (path === "/water") {
       const status = options.waterStatus ?? 201;
-      if (status !== 201) return json(route, status, { detail: "write_busy" });
+      if (status !== 201) return json(route, status, { detail: WATER_ERRORS[status] ?? "error" });
       water = { ...water, consumed_ml: water.consumed_ml + Number(body.amount_ml), glasses: water.glasses + 1 };
       return json(route, 201, water);
     }

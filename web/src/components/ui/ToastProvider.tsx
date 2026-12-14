@@ -6,6 +6,16 @@ import { ToastContext, type ToastApi, type ToastSpec } from "./toastContext";
 
 const MAX_VISIBLE = 3;
 
+// The XP toast is the one the user came for: unlocks and level-ups queued after it must not push it out.
+function capped(toasts: readonly ToastEntry[]): readonly ToastEntry[] {
+  const kept = [...toasts];
+  while (kept.length > MAX_VISIBLE) {
+    const evict = kept.findIndex((toast) => toast.spec.variant !== "xp");
+    kept.splice(evict === -1 ? 0 : evict, 1);
+  }
+  return kept;
+}
+
 interface ToastProviderProps {
   children: ReactNode;
 }
@@ -17,7 +27,7 @@ export function ToastProvider({ children }: ToastProviderProps) {
   const show = useCallback((spec: ToastSpec) => {
     lastId.current += 1;
     const id = lastId.current;
-    setToasts((current) => [...current, { id, spec, leaving: false }].slice(-MAX_VISIBLE));
+    setToasts((current) => capped([...current, { id, spec, leaving: false }]));
     return id;
   }, []);
 

@@ -14,3 +14,7 @@ export type SessionInfo = components["schemas"]["SessionInfo"];
 export type EntryCreate = components["schemas"]["EntryCreate"];
 export type EntryCreated = components["schemas"]["EntryCreated"];
 export type WaterToday = components["schemas"]["WaterToday"];
+export type AchievementsOut = components["schemas"]["AchievementsOut"];
+export type AchievementOut = components["schemas"]["AchievementOut"];
+export type TargetOut = components["schemas"]["TargetOut"];
+export type CounterOut = components["schemas"]["CounterOut"];
