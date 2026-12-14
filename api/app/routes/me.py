@@ -1,0 +1,81 @@
+from datetime import datetime, time, timedelta
+from zoneinfo import ZoneInfo
+
+from fastapi import APIRouter
+from sqlalchemy import func, select
+
+from app.auth.deps import CurrentUser
+from app.gamification import level_from_xp
+from app.models import PoopEntry, UserSeasonStats
+from app.routes.deps_time import Now
+from app.routes.params import SeasonParam
+from app.routes.seasons import DbSession, load_config_or_404, resolve_season_or_404
+from app.schemas.me import MeOut, ProfileOut
+from app.services.seasons import is_writable
+
+router = APIRouter(tags=["me"])
+
+# Same zone poop_entry.local_date is generated with; the day is matched as an occurred_at range
+# so the partial index (season_id, user_id, occurred_at) serves the count.
+ROME = ZoneInfo("Europe/Rome")
+
+
+def _rome_day_bounds(now: datetime) -> tuple[datetime, datetime]:
+    today = now.astimezone(ROME).date()
+    return (
+        datetime.combine(today, time.min, tzinfo=ROME),
+        datetime.combine(today + timedelta(days=1), time.min, tzinfo=ROME),
+    )
+
+
+@router.get("/me", response_model=MeOut)
+def get_me(user: CurrentUser, session: DbSession, now: Now, season: SeasonParam = None) -> MeOut:
+    row = resolve_season_or_404(session, season, now)
+    cfg = load_config_or_404(row.year)
+    writable = is_writable(row, now)
+
+    stats = session.execute(
+        select(
+            UserSeasonStats.xp,
+            UserSeasonStats.total,
+            UserSeasonStats.weight_g,
+            UserSeasonStats.streak_cur,
+            UserSeasonStats.streak_max,
+            UserSeasonStats.last_at,
+        ).where(UserSeasonStats.user_id == user.id, UserSeasonStats.season_id == row.id)
+    ).one_or_none()
+
+    today = 0
+    if writable:
+        day_start, day_end = _rome_day_bounds(now)
+        today = session.scalar(
+            select(func.count())
+            .select_from(PoopEntry)
+            .where(
+                PoopEntry.season_id == row.id,
+                PoopEntry.user_id == user.id,
+                PoopEntry.deleted_at.is_(None),
+                PoopEntry.occurred_at >= day_start,
+                PoopEntry.occurred_at < day_end,
+            )
+        )
+
+    xp = stats.xp if stats else 0
+    level, xp_in_level, xp_for_next = level_from_xp(xp, cfg.level_curve)
+    return MeOut(
+        user=ProfileOut(
+            username=user.username, first_name=user.first_name, photo_url=user.photo_url
+        ),
+        season=row.year,
+        level=level,
+        xp=xp,
+        xp_in_level=xp_in_level,
+        xp_for_next=xp_for_next,
+        total=stats.total if stats else 0,
+        today=today or 0,
+        weight_g=stats.weight_g if stats else 0,
+        streak_cur=stats.streak_cur if stats else 0,
+        streak_max=stats.streak_max if stats else 0,
+        last_at=stats.last_at if stats else None,
+        is_writable=writable,
+    )

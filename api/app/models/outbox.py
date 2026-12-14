@@ -10,7 +10,17 @@ from app.models.base import Base
 
 class Outbox(Base):
     __tablename__ = "outbox"
-    __table_args__ = (Index("ix_outbox_pending", "id", postgresql_where=text("sent_at IS NULL")),)
+    __table_args__ = (
+        Index("ix_outbox_pending", "id", postgresql_where=text("sent_at IS NULL")),
+        # Serves the "was this unlock already announced" probe (payload @> {user, season, code}).
+        Index(
+            "ix_outbox_unlock_dedup",
+            "payload",
+            postgresql_using="gin",
+            postgresql_ops={"payload": "jsonb_path_ops"},
+            postgresql_where=text("kind = 'achievement_unlocked'"),
+        ),
+    )
 
     id: Mapped[int] = mapped_column(BigInteger, Identity(), primary_key=True)
     kind: Mapped[str] = mapped_column(Text)
