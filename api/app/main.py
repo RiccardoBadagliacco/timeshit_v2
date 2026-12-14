@@ -13,6 +13,7 @@ from app.auth.routes import new_login_limiter
 from app.auth.routes import router as auth_router
 from app.auth.sessions import CSRF_HEADER
 from app.routes.config import router as config_router
+from app.routes.entries import router as entries_router
 from app.routes.me import router as me_router
 from app.routes.seasons import router as seasons_router
 from app.security.headers import SecurityHeadersMiddleware
@@ -103,7 +104,7 @@ def create_app(
         return JSONResponse({"detail": "Internal Server Error"}, status_code=500)
 
     origins = [o for o in (settings.WEBAPP_ORIGIN,) if o]
-    allow_headers = ["Authorization", "Content-Type", CSRF_HEADER]
+    allow_headers = ["Authorization", "Content-Type", "Idempotency-Key", CSRF_HEADER]
     if settings.is_dev:
         origins.append(DEV_FRONTEND_ORIGIN)
         allow_headers.append(DEV_AUTH_HEADER)
@@ -129,6 +130,7 @@ def create_app(
     app.include_router(seasons_router)
     app.include_router(me_router)
     app.include_router(config_router)
+    app.include_router(entries_router)
     return app
 
 
