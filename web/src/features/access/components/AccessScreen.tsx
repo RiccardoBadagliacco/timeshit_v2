@@ -18,7 +18,7 @@ export function AccessScreen({ issue }: AccessScreenProps) {
         <EmptyState
           icon="lock"
           title="Solo per membri del gruppo"
-          description="Questo account non fa parte del gruppo di PoopLog."
+          description="Questo account non fa parte del gruppo di Timeshit."
         />
       </Screen>
     );
@@ -28,7 +28,7 @@ export function AccessScreen({ issue }: AccessScreenProps) {
       <EmptyState
         icon="send"
         title="Apri da Telegram"
-        description="PoopLog si usa dentro Telegram: apri il bot e tocca il pulsante per entrare."
+        description="Timeshit si usa dentro Telegram: apri il bot e tocca il pulsante per entrare."
       >
         {BOT_URL ? (
           <ButtonLink href={BOT_URL} rel="noopener noreferrer">

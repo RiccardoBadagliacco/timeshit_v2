@@ -17,7 +17,6 @@ from sqlalchemy.orm import Session
 
 from app.db_locks import lock_shared_for_app_write
 from app.gamification import SeasonConfig, SeasonStats, compute_xp, load_season_config
-from app.gamification.config import HOME_LOCATION
 from app.gamification.engine import weight_of
 from app.gamification.trophies import trophy_progress
 from app.models import Outbox, PoopEntry, Season, UserAchievement
@@ -205,9 +204,7 @@ def create_entry(
     cfg = load_season_config(season.year)
     validate_codes(cfg, data)
 
-    at_home = data.location == HOME_LOCATION
-    # The home address must never reach the DB, whatever the client sent.
-    lat, lng, accuracy = (None, None, None) if at_home else (data.lat, data.lng, data.accuracy)
+    lat, lng, accuracy = data.lat, data.lng, data.accuracy
 
     ensure_season_catalog(session, season)
     xp = compute_xp(cfg, data.consistency, data.size, data.location, data.shape)

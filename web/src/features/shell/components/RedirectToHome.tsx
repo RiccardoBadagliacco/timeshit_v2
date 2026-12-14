@@ -16,9 +16,9 @@ export function RedirectToHome() {
 
   return (
     <Screen>
-      <Loader label="Apertura di PoopLog" />
+      <Loader label="Apertura di Timeshit" />
       <noscript>
-        <a href={HOME}>Apri PoopLog</a>
+        <a href={HOME}>Apri Timeshit</a>
       </noscript>
     </Screen>
   );
