@@ -104,6 +104,7 @@ def test_pellets_xp_differs_only_by_documented_delta(cfg26):
 def test_home_coords_never_imported():
     assert sanitize_legacy_coords("casa", 45.46, 9.19, 12) == (None, None, None)
     assert sanitize_legacy_coords("casa", None, None, None) == (None, None, None)
+    assert sanitize_legacy_coords("home", 45.46, 9.19, 12) == (None, None, None)
 
 
 @pytest.mark.parametrize("location", ["lavoro", "natura", "pubblico", "viaggio", "ospite", None])

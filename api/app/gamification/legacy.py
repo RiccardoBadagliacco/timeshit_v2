@@ -54,7 +54,7 @@ def map_legacy_entry(
 def sanitize_legacy_coords(
     location: str | None, lat: float | None, lng: float | None, accuracy: int | None
 ) -> tuple[float | None, float | None, int | None]:
-    """`location` is the already-mapped (new) code; home coordinates are never imported."""
-    if location == HOME_LOCATION:
+    """Home coordinates are never imported; legacy `home` is accepted too, as a privacy guard."""
+    if location in (HOME_LOCATION, "home"):
         return None, None, None
     return lat, lng, accuracy
