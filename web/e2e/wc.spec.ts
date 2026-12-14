@@ -113,7 +113,7 @@ test("repeat the last session copies its four answers", async ({ page }) => {
   expect(wc.postsTo("/entries")[0]?.body).toMatchObject({ consistency: "normale", size: "media", shape: "serpente", location: "casa" });
 });
 
-test("location is sent only after the user asks for it and never from home", async ({ page, context }) => {
+test("location is sent only after the user asks for it, home included", async ({ page, context }) => {
   await context.grantPermissions(["geolocation"]);
   await context.setGeolocation({ latitude: 45.4642, longitude: 9.19, accuracy: 20 });
   await mockApi(page);
@@ -121,21 +121,14 @@ test("location is sent only after the user asks for it and never from home", asy
   await page.goto("/wc/?season=2026");
 
   await fillSteps(page, "Casa");
-  await expect(page.getByText("A casa la posizione non si salva mai.")).toBeVisible();
-  await expect(page.getByRole("button", { name: "Aggiungi posizione" })).toHaveCount(0);
-
-  await step(page, "Location").getByRole("radio", { name: "In natura" }).check();
+  await expect(page.getByRole("button", { name: "Aggiungi posizione" })).toBeVisible();
   await page.getByRole("button", { name: "Aggiungi posizione" }).click();
   await expect(page.getByText("Posizione allegata (precisione 20 m).")).toBeVisible();
-  await step(page, "Location").getByRole("radio", { name: "Casa", exact: true }).check();
-  await expect(page.getByText("Sei a casa: la posizione allegata non verrà inviata.")).toBeVisible();
   await flush(page).click();
   await expect(page.getByRole("heading", { name: "Flushata epica!" })).toBeVisible();
 
   const [home] = wc.postsTo("/entries");
-  expect(home?.body).not.toHaveProperty("lat");
-  expect(home?.body).not.toHaveProperty("lng");
-  expect(home?.body).not.toHaveProperty("accuracy");
+  expect(home?.body).toMatchObject({ location: "casa", lat: 45.4642, lng: 9.19, accuracy: 20 });
 });
 
 test("a granted position is attached and can be removed before saving", async ({ page, context }) => {

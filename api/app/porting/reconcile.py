@@ -564,7 +564,8 @@ def _season_checks(
     leaked = v3_conn.execute(
         text(
             "SELECT count(*) FROM poop_entry WHERE season_id = :sid AND deleted_at IS NULL"
-            " AND location = 'casa' AND (lat IS NOT NULL OR lng IS NOT NULL)"
+            " AND legacy_id IS NOT NULL AND location = 'casa'"
+            " AND (lat IS NOT NULL OR lng IS NOT NULL)"
         ),
         p,
     ).scalar_one()

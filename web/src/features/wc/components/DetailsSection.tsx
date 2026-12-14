@@ -1,6 +1,5 @@
 import type { Ref } from "react";
 import { TAGS } from "../lib/tags";
-import { HOME_LOCATION } from "../lib/choices";
 import type { Draft, GeoFix } from "../lib/draft";
 import type { GeoStatus } from "../hooks/useGeolocation";
 import { GeoControl } from "./GeoControl";
@@ -52,7 +51,6 @@ export function DetailsSection({ draft, disabled, headingRef, stopwatch, geo, on
       <GeoControl
         status={geo.status}
         fix={geo.fix}
-        atHome={draft.location === HOME_LOCATION}
         disabled={disabled}
         onAsk={geo.ask}
         onClear={geo.clear}
