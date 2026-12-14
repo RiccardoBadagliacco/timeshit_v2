@@ -2,7 +2,7 @@ import json
 import time
 from urllib.parse import urlencode
 
-from app.auth.telegram import sign_data_check_string
+from app.auth.telegram import sign_data_check_string, sign_widget_data
 from app.settings import ApiSettings
 
 FAKE_TOKEN = "123456:TEST-fake-token_DO-NOT-USE-abcdefghijk"
@@ -54,3 +54,31 @@ def make_settings(**overrides: object) -> ApiSettings:
     }
     base.update(overrides)
     return ApiSettings(_env_file=None, **base)
+
+
+SESSION_COOKIE = "__Host-pl_session"
+CSRF_COOKIE = "__Host-pl_csrf"
+
+
+def make_widget_data(
+    *,
+    token: str = FAKE_TOKEN,
+    user: dict | None = None,
+    auth_date: int | None = None,
+    webapp_key: bool = False,
+) -> dict[str, object]:
+    fields: dict[str, object] = {
+        "id": 4242,
+        "first_name": "Mario",
+        "username": "mario",
+        "photo_url": "https://t.me/i/userpic/320/mario.jpg",
+        **(user or {}),
+        "auth_date": int(time.time()) if auth_date is None else auth_date,
+    }
+    fields = {k: v for k, v in fields.items() if v is not None}
+    pairs = {k: str(v) for k, v in fields.items()}
+    if webapp_key:
+        fields["hash"] = sign_data_check_string(pairs, token)
+    else:
+        fields["hash"] = sign_widget_data(pairs, token)
+    return fields

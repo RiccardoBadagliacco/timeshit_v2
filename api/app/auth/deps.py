@@ -1,6 +1,5 @@
 import logging
-from collections.abc import Callable, Sequence
-from dataclasses import dataclass
+from collections.abc import Sequence
 from typing import Annotated
 
 from fastapi import Depends, HTTPException, Request, status
@@ -8,8 +7,10 @@ from sqlalchemy import select
 from sqlalchemy.dialects.postgresql import insert as pg_insert
 from sqlalchemy.orm import Session
 
+from app.auth.identity import AuthResolver, Identity, forbidden, unauthorized
 from app.auth.membership import MembershipChecker
-from app.auth.telegram import InitDataError, TelegramUser, validate_init_data
+from app.auth.sessions import revoke_all_sessions, session_resolver
+from app.auth.telegram import InitDataError, validate_init_data
 from app.db import get_session
 from app.models import AppUser
 from app.security.rate_limit import TokenBucketLimiter, retry_after_header
@@ -20,29 +21,7 @@ logger = logging.getLogger(__name__)
 DEV_AUTH_HEADER = "X-Dev-Auth"
 
 
-@dataclass(frozen=True)
-class Identity:
-    telegram_id: int
-    profile: TelegramUser | None = None
-    trusted_member: bool = False
-
-
-AuthResolver = Callable[[Request, ApiSettings], Identity | None]
-
-
-def unauthorized() -> HTTPException:
-    return HTTPException(
-        status.HTTP_401_UNAUTHORIZED,
-        detail="Not authenticated",
-        headers={"WWW-Authenticate": "tma"},
-    )
-
-
-def forbidden() -> HTTPException:
-    return HTTPException(status.HTTP_403_FORBIDDEN, detail="Forbidden")
-
-
-def tma_resolver(request: Request, settings: ApiSettings) -> Identity | None:
+def tma_resolver(request: Request, settings: ApiSettings, db: Session) -> Identity | None:
     header = request.headers.get("authorization")
     if header is None:
         return None
@@ -63,7 +42,7 @@ def tma_resolver(request: Request, settings: ApiSettings) -> Identity | None:
     return Identity(telegram_id=data.user.id, profile=data.user)
 
 
-def dev_resolver(request: Request, settings: ApiSettings) -> Identity | None:
+def dev_resolver(request: Request, settings: ApiSettings, db: Session) -> Identity | None:
     if not settings.is_dev or settings.DEV_AUTH_TELEGRAM_ID is None:
         return None
     if request.headers.get(DEV_AUTH_HEADER) != "1":
@@ -72,17 +51,17 @@ def dev_resolver(request: Request, settings: ApiSettings) -> Identity | None:
 
 
 def build_resolvers(settings: ApiSettings) -> list[AuthResolver]:
-    # Order matters: explicit credentials first; 2.1b inserts the session-cookie resolver here.
-    resolvers: list[AuthResolver] = [tma_resolver]
+    # Order matters: an explicit tma header wins, so Mini App calls never touch cookies/CSRF.
+    resolvers: list[AuthResolver] = [tma_resolver, session_resolver]
     if settings.is_dev and settings.DEV_AUTH_TELEGRAM_ID is not None:
         resolvers.append(dev_resolver)
     return resolvers
 
 
-def _resolve(request: Request, settings: ApiSettings) -> Identity:
+def _resolve(request: Request, settings: ApiSettings, session: Session) -> Identity:
     resolvers: Sequence[AuthResolver] = request.app.state.auth_resolvers
     for resolver in resolvers:
-        identity = resolver(request, settings)
+        identity = resolver(request, settings, session)
         if identity is not None:
             return identity
     raise unauthorized()
@@ -108,10 +87,8 @@ def _upsert_user(session: Session, identity: Identity) -> AppUser:
     return user
 
 
-def current_user(request: Request, session: Annotated[Session, Depends(get_session)]) -> AppUser:
-    settings: ApiSettings = request.app.state.settings
-    identity = _resolve(request, settings)
-
+def authorize(request: Request, session: Session, identity: Identity) -> AppUser:
+    """Group-membership gate shared by every login path; commits before raising."""
     # Asked before touching the DB so a slow Telegram never holds row locks.
     if identity.trusted_member:
         member: bool | None = True
@@ -130,6 +107,8 @@ def current_user(request: Request, session: Annotated[Session, Depends(get_sessi
             raise forbidden()
     if member is not None:
         user.is_member = member
+    if member is False:
+        revoke_all_sessions(session, user.id)
     session.commit()
 
     if not user.is_member:
@@ -137,13 +116,27 @@ def current_user(request: Request, session: Annotated[Session, Depends(get_sessi
     return user
 
 
+def current_user(request: Request, session: Annotated[Session, Depends(get_session)]) -> AppUser:
+    settings: ApiSettings = request.app.state.settings
+    identity = _resolve(request, settings, session)
+    request.state.identity = identity
+    return authorize(request, session, identity)
+
+
 CurrentUser = Annotated[AppUser, Depends(current_user)]
+
+
+def current_identity(request: Request, _: CurrentUser) -> Identity:
+    return request.state.identity
+
+
+def client_ip(request: Request) -> str:
+    return request.client.host if request.client else "unknown"
 
 
 def rate_limit_write(request: Request, user: CurrentUser) -> None:
     limiter: TokenBucketLimiter = request.app.state.write_limiter
-    client_ip = request.client.host if request.client else "unknown"
-    wait_s = limiter.acquire((user.id, client_ip))
+    wait_s = limiter.acquire((user.id, client_ip(request)))
     if wait_s > 0:
         raise HTTPException(
             status.HTTP_429_TOO_MANY_REQUESTS,

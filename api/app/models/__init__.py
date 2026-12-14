@@ -1,4 +1,5 @@
 from app.models.achievement import AchievementDef, UserAchievement
+from app.models.auth import LoginToken, WebSession
 from app.models.base import NAMING_CONVENTION, Base
 from app.models.entry import PoopEntry
 from app.models.outbox import Outbox
@@ -11,9 +12,11 @@ __all__ = [
     "AchievementDef",
     "AppUser",
     "Base",
+    "LoginToken",
     "Outbox",
     "PoopEntry",
     "Season",
     "UserAchievement",
     "UserSeasonStats",
+    "WebSession",
 ]

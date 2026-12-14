@@ -62,3 +62,8 @@ def build_app(auth_session: Session, checker: FakeChecker) -> Callable[..., Fast
 @pytest.fixture
 def client(build_app: Callable[..., FastAPI]) -> TestClient:
     return TestClient(build_app())
+
+
+@pytest.fixture
+def web(build_app: Callable[..., FastAPI]) -> TestClient:
+    return TestClient(build_app(), base_url="https://testserver")
