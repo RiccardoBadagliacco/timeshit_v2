@@ -165,6 +165,259 @@
         "title": "AchievementsOut",
         "type": "object"
       },
+      "ArenaBucketOut": {
+        "description": "The shared bucket: the kg of every active player of the season, summed.",
+        "properties": {
+          "entries": {
+            "title": "Entries",
+            "type": "integer"
+          },
+          "last_milestone": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ArenaMilestoneOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "milestones": {
+            "items": {
+              "$ref": "#/components/schemas/ArenaMilestoneOut"
+            },
+            "title": "Milestones",
+            "type": "array"
+          },
+          "milestones_reached": {
+            "title": "Milestones Reached",
+            "type": "integer"
+          },
+          "milestones_total": {
+            "title": "Milestones Total",
+            "type": "integer"
+          },
+          "next_milestone": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ArenaMilestoneOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "players": {
+            "title": "Players",
+            "type": "integer"
+          },
+          "progress": {
+            "title": "Progress",
+            "type": "number"
+          },
+          "target_kg": {
+            "title": "Target Kg",
+            "type": "number"
+          },
+          "total_kg": {
+            "title": "Total Kg",
+            "type": "number"
+          }
+        },
+        "required": [
+          "total_kg",
+          "target_kg",
+          "progress",
+          "entries",
+          "players",
+          "milestones",
+          "milestones_reached",
+          "milestones_total",
+          "last_milestone",
+          "next_milestone"
+        ],
+        "title": "ArenaBucketOut",
+        "type": "object"
+      },
+      "ArenaMilestoneOut": {
+        "properties": {
+          "emoji": {
+            "title": "Emoji",
+            "type": "string"
+          },
+          "kg": {
+            "title": "Kg",
+            "type": "number"
+          },
+          "label": {
+            "title": "Label",
+            "type": "string"
+          },
+          "reached": {
+            "title": "Reached",
+            "type": "boolean"
+          },
+          "remaining_kg": {
+            "title": "Remaining Kg",
+            "type": "number"
+          }
+        },
+        "required": [
+          "kg",
+          "label",
+          "emoji",
+          "reached",
+          "remaining_kg"
+        ],
+        "title": "ArenaMilestoneOut",
+        "type": "object"
+      },
+      "ArenaOut": {
+        "properties": {
+          "bucket": {
+            "$ref": "#/components/schemas/ArenaBucketOut"
+          },
+          "chaser": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/RivalOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "leaderboard": {
+            "items": {
+              "$ref": "#/components/schemas/LeaderboardRowOut"
+            },
+            "title": "Leaderboard",
+            "type": "array"
+          },
+          "players": {
+            "title": "Players",
+            "type": "integer"
+          },
+          "podium_gap_kg": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Podium Gap Kg"
+          },
+          "rank": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Rank"
+          },
+          "rival": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/RivalOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "season": {
+            "title": "Season",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "season",
+          "bucket",
+          "leaderboard",
+          "rank",
+          "players",
+          "podium_gap_kg",
+          "rival",
+          "chaser"
+        ],
+        "title": "ArenaOut",
+        "type": "object"
+      },
+      "BeatsOut": {
+        "description": "Percent of the other players the caller is strictly ahead of.",
+        "properties": {
+          "entries": {
+            "title": "Entries",
+            "type": "number"
+          },
+          "kg": {
+            "title": "Kg",
+            "type": "number"
+          },
+          "streak_max": {
+            "title": "Streak Max",
+            "type": "number"
+          },
+          "xp": {
+            "title": "Xp",
+            "type": "number"
+          }
+        },
+        "required": [
+          "kg",
+          "entries",
+          "xp",
+          "streak_max"
+        ],
+        "title": "BeatsOut",
+        "type": "object"
+      },
+      "BreakdownOut": {
+        "description": "Entries per category code, most used first.",
+        "properties": {
+          "consistency": {
+            "items": {
+              "$ref": "#/components/schemas/CountOut"
+            },
+            "title": "Consistency",
+            "type": "array"
+          },
+          "location": {
+            "items": {
+              "$ref": "#/components/schemas/CountOut"
+            },
+            "title": "Location",
+            "type": "array"
+          },
+          "shape": {
+            "items": {
+              "$ref": "#/components/schemas/CountOut"
+            },
+            "title": "Shape",
+            "type": "array"
+          },
+          "size": {
+            "items": {
+              "$ref": "#/components/schemas/CountOut"
+            },
+            "title": "Size",
+            "type": "array"
+          }
+        },
+        "required": [
+          "consistency",
+          "size",
+          "shape",
+          "location"
+        ],
+        "title": "BreakdownOut",
+        "type": "object"
+      },
       "BucketOut": {
         "properties": {
           "milestones": {
@@ -184,6 +437,61 @@
           "milestones"
         ],
         "title": "BucketOut",
+        "type": "object"
+      },
+      "BusiestDayOut": {
+        "properties": {
+          "count": {
+            "title": "Count",
+            "type": "integer"
+          },
+          "date": {
+            "format": "date",
+            "title": "Date",
+            "type": "string"
+          }
+        },
+        "required": [
+          "date",
+          "count"
+        ],
+        "title": "BusiestDayOut",
+        "type": "object"
+      },
+      "BusiestHourOut": {
+        "properties": {
+          "count": {
+            "title": "Count",
+            "type": "integer"
+          },
+          "hour": {
+            "title": "Hour",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "hour",
+          "count"
+        ],
+        "title": "BusiestHourOut",
+        "type": "object"
+      },
+      "BusiestMonthOut": {
+        "properties": {
+          "count": {
+            "title": "Count",
+            "type": "integer"
+          },
+          "month": {
+            "title": "Month",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "month",
+          "count"
+        ],
+        "title": "BusiestMonthOut",
         "type": "object"
       },
       "CategoryOut": {
@@ -287,6 +595,41 @@
         "title": "ConfigOut",
         "type": "object"
       },
+      "CountOut": {
+        "properties": {
+          "code": {
+            "title": "Code",
+            "type": "string"
+          },
+          "count": {
+            "title": "Count",
+            "type": "integer"
+          },
+          "emoji": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Emoji"
+          },
+          "label": {
+            "title": "Label",
+            "type": "string"
+          }
+        },
+        "required": [
+          "code",
+          "label",
+          "emoji",
+          "count"
+        ],
+        "title": "CountOut",
+        "type": "object"
+      },
       "CounterOut": {
         "properties": {
           "current": {
@@ -327,6 +670,160 @@
           "count"
         ],
         "title": "DayCount",
+        "type": "object"
+      },
+      "DuelOut": {
+        "properties": {
+          "gap_kg": {
+            "title": "Gap Kg",
+            "type": "number"
+          },
+          "me": {
+            "$ref": "#/components/schemas/DuelSideOut"
+          },
+          "opponent": {
+            "$ref": "#/components/schemas/DuelSideOut"
+          },
+          "progress": {
+            "title": "Progress",
+            "type": "number"
+          },
+          "score": {
+            "$ref": "#/components/schemas/DuelScoreOut"
+          },
+          "season": {
+            "title": "Season",
+            "type": "integer"
+          },
+          "wins": {
+            "$ref": "#/components/schemas/DuelWinsOut"
+          }
+        },
+        "required": [
+          "season",
+          "me",
+          "opponent",
+          "wins",
+          "score",
+          "gap_kg",
+          "progress"
+        ],
+        "title": "DuelOut",
+        "type": "object"
+      },
+      "DuelScoreOut": {
+        "properties": {
+          "me": {
+            "title": "Me",
+            "type": "integer"
+          },
+          "opponent": {
+            "title": "Opponent",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "me",
+          "opponent"
+        ],
+        "title": "DuelScoreOut",
+        "type": "object"
+      },
+      "DuelSideOut": {
+        "properties": {
+          "entries": {
+            "title": "Entries",
+            "type": "integer"
+          },
+          "kg": {
+            "title": "Kg",
+            "type": "number"
+          },
+          "level": {
+            "title": "Level",
+            "type": "integer"
+          },
+          "rank": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Rank"
+          },
+          "streak_max": {
+            "title": "Streak Max",
+            "type": "integer"
+          },
+          "user": {
+            "$ref": "#/components/schemas/PlayerOut"
+          },
+          "xp": {
+            "title": "Xp",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "user",
+          "rank",
+          "kg",
+          "entries",
+          "xp",
+          "level",
+          "streak_max"
+        ],
+        "title": "DuelSideOut",
+        "type": "object"
+      },
+      "DuelWinsOut": {
+        "properties": {
+          "entries": {
+            "enum": [
+              "me",
+              "opponent",
+              "tie"
+            ],
+            "title": "Entries",
+            "type": "string"
+          },
+          "kg": {
+            "enum": [
+              "me",
+              "opponent",
+              "tie"
+            ],
+            "title": "Kg",
+            "type": "string"
+          },
+          "streak_max": {
+            "enum": [
+              "me",
+              "opponent",
+              "tie"
+            ],
+            "title": "Streak Max",
+            "type": "string"
+          },
+          "xp": {
+            "enum": [
+              "me",
+              "opponent",
+              "tie"
+            ],
+            "title": "Xp",
+            "type": "string"
+          }
+        },
+        "required": [
+          "kg",
+          "entries",
+          "xp",
+          "streak_max"
+        ],
+        "title": "DuelWinsOut",
         "type": "object"
       },
       "EntryCreate": {
@@ -701,6 +1198,92 @@
         "title": "EntryOut",
         "type": "object"
       },
+      "FavouritesOut": {
+        "properties": {
+          "consistency": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/CountOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "location": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/CountOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "shape": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/CountOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "size": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/CountOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "consistency",
+          "size",
+          "shape",
+          "location"
+        ],
+        "title": "FavouritesOut",
+        "type": "object"
+      },
+      "GroupOut": {
+        "description": "Aggregates over the season's active players: no individual data.",
+        "properties": {
+          "avg_entries": {
+            "title": "Avg Entries",
+            "type": "number"
+          },
+          "avg_kg": {
+            "title": "Avg Kg",
+            "type": "number"
+          },
+          "players": {
+            "title": "Players",
+            "type": "integer"
+          },
+          "total_entries": {
+            "title": "Total Entries",
+            "type": "integer"
+          },
+          "total_kg": {
+            "title": "Total Kg",
+            "type": "number"
+          }
+        },
+        "required": [
+          "players",
+          "total_kg",
+          "total_entries",
+          "avg_kg",
+          "avg_entries"
+        ],
+        "title": "GroupOut",
+        "type": "object"
+      },
       "HTTPValidationError": {
         "properties": {
           "detail": {
@@ -712,6 +1295,60 @@
           }
         },
         "title": "HTTPValidationError",
+        "type": "object"
+      },
+      "LeaderboardRowOut": {
+        "properties": {
+          "entries": {
+            "title": "Entries",
+            "type": "integer"
+          },
+          "is_me": {
+            "title": "Is Me",
+            "type": "boolean"
+          },
+          "kg": {
+            "title": "Kg",
+            "type": "number"
+          },
+          "level": {
+            "title": "Level",
+            "type": "integer"
+          },
+          "rank": {
+            "title": "Rank",
+            "type": "integer"
+          },
+          "share_pct": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Share Pct"
+          },
+          "user": {
+            "$ref": "#/components/schemas/PlayerOut"
+          },
+          "xp": {
+            "title": "Xp",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "rank",
+          "user",
+          "kg",
+          "entries",
+          "xp",
+          "level",
+          "share_pct",
+          "is_me"
+        ],
+        "title": "LeaderboardRowOut",
         "type": "object"
       },
       "LevelCurveOut": {
@@ -927,6 +1564,57 @@
         "title": "MonthKpi",
         "type": "object"
       },
+      "PlayerOut": {
+        "description": "What other players may see of a player. `handle` is opaque and is what /arena/duel takes.",
+        "properties": {
+          "first_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "First Name"
+          },
+          "handle": {
+            "format": "uuid",
+            "title": "Handle",
+            "type": "string"
+          },
+          "photo_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Photo Url"
+          },
+          "username": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Username"
+          }
+        },
+        "required": [
+          "username",
+          "first_name",
+          "photo_url",
+          "handle"
+        ],
+        "title": "PlayerOut",
+        "type": "object"
+      },
       "ProfileOut": {
         "properties": {
           "first_name": {
@@ -1007,6 +1695,59 @@
           "streak_cur"
         ],
         "title": "ProgressOut",
+        "type": "object"
+      },
+      "RivalOut": {
+        "description": "The player next to the caller in the ranking, and the kg between them.\n\n`above` is the one to overtake, `below` the one chasing. `goal` is the copy hint: \"podium\"\nwhen overtaking puts the caller on the podium, \"first_place\" when it takes the lead,\n\"defend\" when the caller is ahead.",
+        "properties": {
+          "direction": {
+            "enum": [
+              "above",
+              "below"
+            ],
+            "title": "Direction",
+            "type": "string"
+          },
+          "gap_kg": {
+            "title": "Gap Kg",
+            "type": "number"
+          },
+          "goal": {
+            "enum": [
+              "podium",
+              "first_place",
+              "overtake",
+              "defend"
+            ],
+            "title": "Goal",
+            "type": "string"
+          },
+          "kg": {
+            "title": "Kg",
+            "type": "number"
+          },
+          "progress": {
+            "title": "Progress",
+            "type": "number"
+          },
+          "rank": {
+            "title": "Rank",
+            "type": "integer"
+          },
+          "user": {
+            "$ref": "#/components/schemas/PlayerOut"
+          }
+        },
+        "required": [
+          "user",
+          "rank",
+          "kg",
+          "gap_kg",
+          "direction",
+          "goal",
+          "progress"
+        ],
+        "title": "RivalOut",
         "type": "object"
       },
       "SeasonOut": {
@@ -1169,6 +1910,53 @@
         "title": "TargetOut",
         "type": "object"
       },
+      "TopTrophyOut": {
+        "description": "The caller's rarest unlock of the season.",
+        "properties": {
+          "code": {
+            "title": "Code",
+            "type": "string"
+          },
+          "description": {
+            "title": "Description",
+            "type": "string"
+          },
+          "emoji": {
+            "title": "Emoji",
+            "type": "string"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          },
+          "unlocked_at": {
+            "format": "date-time",
+            "title": "Unlocked At",
+            "type": "string"
+          },
+          "unlocked_by_pct": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Unlocked By Pct"
+          }
+        },
+        "required": [
+          "code",
+          "title",
+          "emoji",
+          "description",
+          "unlocked_at",
+          "unlocked_by_pct"
+        ],
+        "title": "TopTrophyOut",
+        "type": "object"
+      },
       "UnlockOut": {
         "properties": {
           "code": {
@@ -1268,6 +2056,182 @@
         ],
         "title": "WaterToday",
         "type": "object"
+      },
+      "WrappedOut": {
+        "description": "Yearly recap of the caller. Day, month and hour are Europe/Rome local time.",
+        "properties": {
+          "active_days": {
+            "title": "Active Days",
+            "type": "integer"
+          },
+          "beats_pct": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/BeatsOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "breakdown": {
+            "$ref": "#/components/schemas/BreakdownOut"
+          },
+          "bucket_share_pct": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Bucket Share Pct"
+          },
+          "busiest_day": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/BusiestDayOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "busiest_hour": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/BusiestHourOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "busiest_month": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/BusiestMonthOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "favourites": {
+            "$ref": "#/components/schemas/FavouritesOut"
+          },
+          "group": {
+            "$ref": "#/components/schemas/GroupOut"
+          },
+          "kg": {
+            "title": "Kg",
+            "type": "number"
+          },
+          "level": {
+            "title": "Level",
+            "type": "integer"
+          },
+          "partial": {
+            "title": "Partial",
+            "type": "boolean"
+          },
+          "players": {
+            "title": "Players",
+            "type": "integer"
+          },
+          "podium_gap_kg": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Podium Gap Kg"
+          },
+          "rank": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Rank"
+          },
+          "rank_title": {
+            "title": "Rank Title",
+            "type": "string"
+          },
+          "season": {
+            "title": "Season",
+            "type": "integer"
+          },
+          "streak_max": {
+            "title": "Streak Max",
+            "type": "integer"
+          },
+          "top_trophy": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/TopTrophyOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "total": {
+            "title": "Total",
+            "type": "integer"
+          },
+          "trophies_total": {
+            "title": "Trophies Total",
+            "type": "integer"
+          },
+          "trophies_unlocked": {
+            "title": "Trophies Unlocked",
+            "type": "integer"
+          },
+          "user": {
+            "$ref": "#/components/schemas/ProfileOut"
+          },
+          "xp": {
+            "title": "Xp",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "season",
+          "partial",
+          "user",
+          "total",
+          "kg",
+          "bucket_share_pct",
+          "xp",
+          "level",
+          "rank_title",
+          "trophies_unlocked",
+          "trophies_total",
+          "top_trophy",
+          "streak_max",
+          "active_days",
+          "busiest_day",
+          "busiest_month",
+          "busiest_hour",
+          "favourites",
+          "breakdown",
+          "rank",
+          "players",
+          "podium_gap_kg",
+          "beats_pct",
+          "group"
+        ],
+        "title": "WrappedOut",
+        "type": "object"
       }
     }
   },
@@ -1325,6 +2289,119 @@
         "summary": "Get Achievements",
         "tags": [
           "achievements"
+        ]
+      }
+    },
+    "/arena": {
+      "get": {
+        "operationId": "get_arena_arena_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "season",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maximum": 2100,
+                  "minimum": 2000,
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Season"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ArenaOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Get Arena",
+        "tags": [
+          "arena"
+        ]
+      }
+    },
+    "/arena/duel": {
+      "get": {
+        "operationId": "get_duel_arena_duel_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "opponent",
+            "required": true,
+            "schema": {
+              "maxLength": 64,
+              "minLength": 1,
+              "title": "Opponent",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "season",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maximum": 2100,
+                  "minimum": 2000,
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Season"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DuelOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Get Duel",
+        "tags": [
+          "arena"
         ]
       }
     },
@@ -1992,6 +3069,57 @@
         "summary": "Water Today",
         "tags": [
           "water"
+        ]
+      }
+    },
+    "/wrapped": {
+      "get": {
+        "operationId": "get_wrapped_wrapped_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "season",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maximum": 2100,
+                  "minimum": 2000,
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Season"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WrappedOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Get Wrapped",
+        "tags": [
+          "wrapped"
         ]
       }
     }
