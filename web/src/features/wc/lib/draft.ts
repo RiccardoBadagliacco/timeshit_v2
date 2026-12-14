@@ -1,5 +1,5 @@
 import type { EntryCreate, EntryOut } from "@/lib/api/types";
-import { HOME_LOCATION, STEP_ORDER, type StepKey } from "./choices";
+import { STEP_ORDER, type StepKey } from "./choices";
 
 export const NOTE_MAX = 280;
 export const DURATION_MAX_S = 3600;
@@ -46,11 +46,6 @@ export function sameAsEntry(draft: Picks, entry: EntryOut): boolean {
   return STEP_ORDER.every((step) => draft[step] === last[step]);
 }
 
-/** A position goes out only if the user attached one and is not at home. */
-export function canAttachGeo(location: string | null): boolean {
-  return location !== HOME_LOCATION;
-}
-
 export function buildEntry(draft: Draft, geo: GeoFix | null, durationS: number | null): EntryCreate | null {
   const { consistency, size, shape, location } = draft;
   if (consistency === null || size === null || location === null) return null;
@@ -65,7 +60,7 @@ export function buildEntry(draft: Draft, geo: GeoFix | null, durationS: number |
     tags: [...draft.tags],
   };
   if (durationS !== null && durationS > 0) body.duration_s = Math.min(Math.round(durationS), DURATION_MAX_S);
-  if (geo && canAttachGeo(location)) {
+  if (geo) {
     body.lat = geo.lat;
     body.lng = geo.lng;
     body.accuracy = Math.min(Math.max(Math.round(geo.accuracy), 0), ACCURACY_MAX_M);

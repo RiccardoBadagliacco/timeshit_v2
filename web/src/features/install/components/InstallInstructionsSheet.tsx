@@ -14,7 +14,7 @@ interface InstallInstructionsSheetProps {
 export function InstallInstructionsSheet({ open, onClose, platform }: InstallInstructionsSheetProps) {
   const ios = platform === "ios";
   return (
-    <Sheet open={open} onClose={onClose} title="Installa PoopLog">
+    <Sheet open={open} onClose={onClose} title="Installa Timeshit">
       <ol aria-label="Come installare" className="m-0 flex list-none flex-col gap-2.5 p-0">
         {ios ? (
           <>

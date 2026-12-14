@@ -287,13 +287,13 @@ def test_every_invalid_field_is_reported(alice):
     assert fields == {"consistency", "size", "location"}
 
 
-def test_home_coordinates_are_always_discarded(alice, db):
+def test_home_coordinates_are_stored_when_the_user_attaches_them(alice, db):
     response = alice.post({**BODY, "location": "casa", "lat": 45.4642, "lng": 9.19, "accuracy": 12})
     assert response.status_code == 201
     entry = response.json()["entry"]
-    assert (entry["lat"], entry["lng"], entry["accuracy"]) == (None, None, None)
+    assert (entry["lat"], entry["lng"], entry["accuracy"]) == (45.4642, 9.19, 12)
     (row,) = live_entries(db, alice.user_id)
-    assert (row.lat, row.lng, row.accuracy) == (None, None, None)
+    assert (row.lat, row.lng, row.accuracy) == (45.4642, 9.19, 12)
 
 
 def test_non_home_coordinates_are_stored_and_returned_to_owner(alice, db):

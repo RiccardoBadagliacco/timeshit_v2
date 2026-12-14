@@ -165,7 +165,7 @@ test.describe("iOS", () => {
     const row = more.getByRole("button", { name: /Installa app/ });
     await row.click();
 
-    const steps = page.getByRole("dialog", { name: "Installa PoopLog" });
+    const steps = page.getByRole("dialog", { name: "Installa Timeshit" });
     await expect(steps).toBeVisible();
     const list = steps.getByRole("list", { name: "Come installare" });
     await expect(list.getByRole("listitem")).toHaveCount(3);
@@ -184,7 +184,7 @@ test.describe("iOS", () => {
     const more = await openMore(page);
     const row = more.getByRole("button", { name: /Installa app/ });
     await row.click();
-    const steps = page.getByRole("dialog", { name: "Installa PoopLog" });
+    const steps = page.getByRole("dialog", { name: "Installa Timeshit" });
     await expect(steps).toBeVisible();
 
     await page.keyboard.press("Escape");
@@ -221,7 +221,7 @@ test.describe("iPadOS asking for the desktop site", () => {
     await openHome(page);
     const more = await openMore(page);
     await more.getByRole("button", { name: /Installa app/ }).click();
-    await expect(page.getByRole("dialog", { name: "Installa PoopLog" })).toContainText("Tocca Condividi");
+    await expect(page.getByRole("dialog", { name: "Installa Timeshit" })).toContainText("Tocca Condividi");
   });
 });
 
@@ -233,7 +233,7 @@ test.describe("Android", () => {
     const more = await openMore(page);
     await more.getByRole("button", { name: /Installa app/ }).click();
 
-    const steps = page.getByRole("dialog", { name: "Installa PoopLog" });
+    const steps = page.getByRole("dialog", { name: "Installa Timeshit" });
     await expect(steps).toBeVisible();
     await expect(steps).toContainText("Apri il menu ⋮");
     await expect(steps).toContainText("Installa app");
@@ -249,7 +249,7 @@ test.describe("Android", () => {
     await more.getByRole("button", { name: /Installa app/ }).click();
 
     await expect.poll(() => prompts(page)).toBe(1);
-    await expect(page.getByRole("dialog", { name: "Installa PoopLog" })).toHaveCount(0);
+    await expect(page.getByRole("dialog", { name: "Installa Timeshit" })).toHaveCount(0);
   });
 });
 
@@ -271,8 +271,8 @@ test.describe("manifest and head", () => {
       icons: { src: string; sizes: string; type: string; purpose?: string }[];
     };
     expect(manifest).toMatchObject({
-      name: "PoopLog",
-      short_name: "PoopLog",
+      name: "Timeshit",
+      short_name: "Timeshit",
       lang: "it",
       start_url: "/wc/",
       scope: "/",
@@ -308,7 +308,7 @@ test.describe("manifest and head", () => {
     await expect(page.locator('link[rel="apple-touch-icon"]')).toHaveAttribute("href", "/icons/apple-touch-icon.png");
     await expect(page.locator('link[rel="icon"]').first()).toHaveAttribute("href", /\/icons\/favicon-32\.png/);
     await expect(page.locator('meta[name="apple-mobile-web-app-capable"]')).toHaveAttribute("content", "yes");
-    await expect(page.locator('meta[name="apple-mobile-web-app-title"]')).toHaveAttribute("content", "PoopLog");
+    await expect(page.locator('meta[name="apple-mobile-web-app-title"]')).toHaveAttribute("content", "Timeshit");
     await expect(page.locator('meta[name="apple-mobile-web-app-status-bar-style"]')).toHaveAttribute("content", "black-translucent");
   });
 });

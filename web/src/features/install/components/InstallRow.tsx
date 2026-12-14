@@ -30,7 +30,7 @@ export function InstallRow({ onClose }: InstallRowProps) {
     const outcome = await prompt();
     if (outcome === "accepted") {
       onClose();
-      toast.show({ variant: "success", title: "App installata", description: "Trovi PoopLog nella schermata Home" });
+      toast.show({ variant: "success", title: "App installata", description: "Trovi Timeshit nella schermata Home" });
     } else if (outcome === "unavailable") {
       setInstructionsOpen(true);
     }
