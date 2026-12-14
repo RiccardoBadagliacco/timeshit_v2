@@ -9,7 +9,6 @@ CONTROL = ["a\x00b", "a\x01b", "a\x07b", "line1\nline2", "tab\there", "a\rb", "a
 INVISIBLE = [
     "a​b",
     "a‌b",
-    "a‍b",
     "a‎b",
     "a‏b",
     "a‪b",

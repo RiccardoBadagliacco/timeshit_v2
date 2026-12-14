@@ -14,9 +14,13 @@ from pydantic import (
 )
 
 # Bidi controls and zero-width characters: invisible, yet they reorder or hide text in other
-# users' clients and in the bot messages the note ends up in.
+# users' clients and in the bot messages the note ends up in. U+200D (ZWJ) stays allowed because
+# composed emoji need it and it cannot reorder text.
 _INVISIBLE = frozenset(
-    chr(c) for c in (*range(0x200B, 0x2010), *range(0x202A, 0x202F), *range(0x2066, 0x206A), 0xFEFF)
+    chr(c)
+    for c in (
+        0x200B, 0x200C, 0x200E, 0x200F, *range(0x202A, 0x202F), *range(0x2066, 0x206A), 0xFEFF
+    )
 )
 
 

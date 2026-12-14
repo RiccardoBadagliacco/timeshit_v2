@@ -736,3 +736,19 @@ def test_dedup_looks_at_sent_events_too(alice, db, clock):
     alice.post()
 
     assert len(_unlock_events(db, alice.user_id, "first")) == 1
+
+
+def test_note_accepts_composed_emoji_but_rejects_bidi():
+    from pydantic import ValidationError
+
+    from app.schemas.entries import EntryCreate
+
+    base = {"consistency": "normale", "size": "media", "location": "casa"}
+    family = "\U0001F468‍\U0001F469‍\U0001F467"
+    assert EntryCreate(**base, note=f"famiglia {family}").note.endswith(family)
+    for bad in ("‮", "​", "⁦"):
+        try:
+            EntryCreate(**base, note=f"x{bad}y")
+        except ValidationError:
+            continue
+        raise AssertionError(f"accepted {bad!r}")
