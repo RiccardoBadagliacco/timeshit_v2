@@ -103,7 +103,8 @@ test("the trophy filter lives in the URL and a link to one trophy opens its shee
   await mockApi(page);
   await mockTrophies(page);
   await page.goto("/trofei/?season=2026");
-  await page.getByRole("radio", { name: /Da fare/ }).click({ force: true });
+  // The native radio is visually hidden inside its label: the label is what a finger taps.
+  await page.getByRole("radio", { name: /Da fare/ }).locator("..").click();
   await expect(page).toHaveURL(/filtro=da-fare/);
   await page.reload();
   await expect(page.getByRole("radio", { name: /Da fare/ })).toBeChecked();
