@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useId, useRef, type MouseEvent, type ReactNode, type SyntheticEvent } from "react";
+import { useOverlayHistory } from "@/lib/navigation/overlayHistory";
 import { Button } from "./Button";
 import { Icon } from "./Icon";
 
@@ -15,6 +16,7 @@ interface SheetProps {
 export function Sheet({ open, onClose, title, children }: SheetProps) {
   const dialogRef = useRef<HTMLDialogElement>(null);
   const titleId = useId();
+  useOverlayHistory(open, onClose);
 
   useEffect(() => {
     const dialog = dialogRef.current;

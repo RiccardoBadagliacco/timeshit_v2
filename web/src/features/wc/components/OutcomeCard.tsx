@@ -8,6 +8,7 @@ import { ProgressBar } from "@/components/ui/ProgressBar";
 import { stagger } from "@/components/ui/stagger";
 import { useArena } from "@/features/arena/hooks/useArena";
 import { withSeason } from "@/features/season/lib/seasonResolution";
+import { trophyHref } from "@/features/trofei/lib/links";
 import type { EntryCreated } from "@/lib/api/types";
 import { cn } from "@/lib/cn";
 import { RivalBox } from "./RivalBox";
@@ -72,7 +73,9 @@ export function OutcomeCard({ created, season, onAgain }: OutcomeCardProps) {
           <ul className="m-0 flex list-none flex-col gap-1 p-0">
             {created.new_unlocks.map((unlock, index) => (
               <li key={unlock.code} className={cn("animate-pop-in text-body font-black", stagger(index + 3))}>
-                <span aria-hidden="true">{unlock.emoji}</span> {unlock.title}
+                <Link href={trophyHref(unlock.code, season)} className="text-ink underline decoration-2 underline-offset-2">
+                  <span aria-hidden="true">{unlock.emoji}</span> {unlock.title}
+                </Link>
               </li>
             ))}
           </ul>

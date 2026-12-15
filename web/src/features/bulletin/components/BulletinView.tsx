@@ -2,6 +2,7 @@
 
 import { ErrorState } from "@/components/ui/ErrorState";
 import { useConfig } from "@/features/config/hooks/useConfig";
+import { PageHeader } from "@/features/navigation/components/PageHeader";
 import { useSeason } from "@/features/season/hooks/useSeason";
 import { useBulletin } from "../hooks/useBulletin";
 import { daysText, periodText } from "../lib/format";
@@ -34,15 +35,18 @@ export function BulletinView() {
 
   return (
     <div className="flex flex-col gap-3.5">
-      <header className="flex flex-col gap-0.5">
-        <h1 className="m-0 font-display text-stat leading-none">
-          Bollettino <span className="text-sun">intestinale</span>
-        </h1>
+      <PageHeader
+        subtitle={
+          <>
+            Bollettino <span className="text-sun">intestinale</span>
+          </>
+        }
+      >
         <p className="m-0 text-small font-black text-mute">
           Stagione {season}
           {filled && ` · ${periodText(data.period_from, data.period_to)} · ${daysText(data.days_in_period)}`}
         </p>
-      </header>
+      </PageHeader>
       {body}
     </div>
   );

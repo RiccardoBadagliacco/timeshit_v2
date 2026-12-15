@@ -7,13 +7,8 @@ import { useTelegram } from "@/lib/telegram";
 import { useInstallPrompt } from "../hooks/useInstallPrompt";
 import { InstallInstructionsSheet } from "./InstallInstructionsSheet";
 
-interface InstallRowProps {
-  /** Closes the "Altro" sheet this row lives in. */
-  onClose: () => void;
-}
-
 // Inside Telegram the Mini App is already an app, and an installed PWA has nothing left to install.
-export function InstallRow({ onClose }: InstallRowProps) {
+export function InstallRow() {
   const telegram = useTelegram();
   const { platform, canPrompt, installed, prompt } = useInstallPrompt();
   const toast = useToast();
@@ -29,7 +24,6 @@ export function InstallRow({ onClose }: InstallRowProps) {
     }
     const outcome = await prompt();
     if (outcome === "accepted") {
-      onClose();
       toast.show({ variant: "success", title: "App installata", description: "Trovi Timeshit nella schermata Home" });
     } else if (outcome === "unavailable") {
       setInstructionsOpen(true);

@@ -5,6 +5,7 @@ import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useSeason } from "@/features/season/hooks/useSeason";
 import { SEASON_PARAM } from "@/features/season/lib/seasonResolution";
 import { romeToday } from "@/lib/romeTime";
+import { DAY_PARAM } from "./useSelectedDay";
 import { MONTH_PARAM, monthRange, resolveMonth, type MonthRange } from "../lib/monthRange";
 
 export interface LogMonth {
@@ -29,6 +30,7 @@ export function useLogMonth(): LogMonth {
     (next: number) => {
       const params = new URLSearchParams(searchParams.toString());
       params.set(SEASON_PARAM, String(season));
+      if (!params.get(DAY_PARAM)?.startsWith(`${season}-${String(next).padStart(2, "0")}-`)) params.delete(DAY_PARAM);
       params.set(MONTH_PARAM, String(next));
       router.replace(`${pathname}?${params.toString()}`, { scroll: false });
     },

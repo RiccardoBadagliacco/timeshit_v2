@@ -1,10 +1,10 @@
 import Link from "next/link";
 import { Icon } from "@/components/ui/Icon";
 import { cn } from "@/lib/cn";
-import type { NavTabItem } from "../navItems";
+import type { NavSection } from "../navItems";
 
 interface NavTabProps {
-  item: NavTabItem;
+  item: NavSection;
   href: string;
   active: boolean;
 }
