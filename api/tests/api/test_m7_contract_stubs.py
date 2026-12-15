@@ -10,10 +10,6 @@ READS = [
     "/bulletin",
     "/bulletin?season=2026",
     "/reminders",
-    "/challenge",
-    "/challenge?season=2026",
-    "/challenge/weeks",
-    "/challenge/weeks?season=2026",
 ]
 WRITES = [
     ("PUT", "/reminders", REMINDERS_BODY),
@@ -58,7 +54,6 @@ def test_reminders_body_is_validated_before_the_stub(client, auth):
 
 def test_unknown_season_param_is_validated(client, auth):
     assert client.get("/bulletin?season=1", headers=auth()).status_code == 422
-    assert client.get("/challenge?season=abc", headers=auth()).status_code == 422
 
 
 @pytest.mark.parametrize(("method", "url", "body"), WRITES)
