@@ -30,6 +30,9 @@ export const ICON_PATHS = {
   share: "M8 10H5v11h14V10h-3M12 3v12M8 7l4-4 4 4",
   "plus-square": "M4 4h16v16H4zM12 8v8M8 12h8",
   "menu-dots": "M12 5.5v.01M12 12v.01M12 18.5v.01",
+  flush: "M7 4h6v6H7zM5 10h14c0 4-3 7-7 7s-7-3-7-7zM9 17l-1 4h8l-1-4",
+  rispetto: "M8 4h8v5a4 4 0 0 1-8 0zM12 13v4M8 20h8",
+  naso: "M9 4v9a3 3 0 1 0 6 0V4M6 20l3-4M18 20l-3-4",
   hourglass: "M6 3h12M6 21h12M7 3c0 5 5 6 5 9s-5 4-5 9M17 3c0 5-5 6-5 9s5 4 5 9",
 } as const;
 

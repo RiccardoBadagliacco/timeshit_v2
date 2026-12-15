@@ -25,6 +25,10 @@
   --color-idle: #d9d5f5;
   --color-dim: #8f8ab8;
   --color-scrim: #0b0a18b3;
+  --color-map-bg: #1c1a3d;
+  --color-map-water: #23407a;
+  --color-map-road: #34316e;
+  --color-map-park: #24503f;
   --color-live: #e5382b;
   --color-danger: #ff5d6c;
   --color-danger-edge: #a82c3d;

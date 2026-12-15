@@ -45,6 +45,8 @@ export function useCreateEntry() {
         queryKeys.allEntries(year),
         queryKeys.achievements(year),
         queryKeys.arena(year),
+        queryKeys.allGeo(year),
+        queryKeys.feed(year),
       ]) {
         void queryClient.invalidateQueries({ queryKey });
       }

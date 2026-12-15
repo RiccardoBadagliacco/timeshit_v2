@@ -1,8 +1,8 @@
 import type { Metadata } from "next";
-import { ComingSoonPage } from "@/features/placeholder/components/ComingSoonPage";
+import { BachecaView } from "@/features/bacheca/components/BachecaView";
 
 export const metadata: Metadata = { title: "Bacheca" };
 
 export default function BachecaPage() {
-  return <ComingSoonPage title="Bacheca" icon="bacheca" />;
+  return <BachecaView />;
 }
