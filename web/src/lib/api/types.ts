@@ -18,3 +18,5 @@ export type AchievementsOut = components["schemas"]["AchievementsOut"];
 export type AchievementOut = components["schemas"]["AchievementOut"];
 export type TargetOut = components["schemas"]["TargetOut"];
 export type CounterOut = components["schemas"]["CounterOut"];
+export type WrappedOut = components["schemas"]["WrappedOut"];
+export type CountOut = components["schemas"]["CountOut"];
