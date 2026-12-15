@@ -84,8 +84,10 @@ con nessun altro host e nessuno vede quali zone guardiamo. `src/features/geo/lib
 (cookie in browser, `Authorization: tma ...` dentro Telegram). MapLibre e' caricato con `next/dynamic` (chunk a parte, nessun peso sulle altre pagine); il suo worker e' il file same-origin
 `/maplibre-gl-worker.js` (`setWorkerUrl`), per questo la CSP dell'app ha `worker-src 'self'` e nessun `blob:`. Non si usano i controlli di MapLibre (icone in `data:` URI vietate da `img-src`):
 attribuzione e tasto "ricentra" sono React.
-I segnaposto sono elementi DOM agganciati alla mappa (`Marker` + portali React, a nome accessibile): i log propri sono pin esatti, uniti se a meno di ~26 px; gli altri sono solo bolle sulle
-celle da ~500 m dell'API (`lib/markers.ts`), mai pin. L'inquadratura segue stagione e scelta IO/TUTTI (`fitBounds`, senza animazione con `prefers-reduced-motion`). La scheda occupa l'altezza della
+I segnaposto sono elementi DOM agganciati alla mappa (`Marker` + portali React): bottoni con nome accessibile ("Seduta di @x, 12 dic"). Ogni seduta e' un punto esatto (`lib/markers.ts`): le proprie sono
+pin col glifo sul sole, quelle degli altri un tondo con avatar o iniziale (le case altrui e le note private non arrivano nemmeno dall'API). Se a meno di ~30 px si fondono in una bolla col conteggio: un tap la apre
+con `fitBounds` sui suoi membri, e se nessuno zoom li separerebbe (stesse coordinate, o gia' al massimo) mostra una lista. Il tap su un punto apre un `Popup` MapLibre il cui contenuto e' React (`setDOMContent` +
+portale, `MapPopup.tsx`): focus dentro la scheda all'apertura, Esc / tap sulla mappa / bottone "Chiudi" la chiudono e il focus torna al segnaposto. L'inquadratura segue stagione e scelta IO/TUTTI (`fitBounds`, senza animazione con `prefers-reduced-motion`). La scheda occupa l'altezza della
 pagina (niente `cooperativeGestures`: un dito muove la mappa) e dentro Telegram si chiama `disableVerticalSwipes()` finche' la mappa e' montata, altrimenti trascinare verso il basso minimizza l'app.
 Nei test e2e `e2e/fixtures/maps.ts` risponde a `/api/maps/*` con uno stile minimo e tile vuoti; il progetto Playwright concede il WebGL software a Chromium (`--enable-unsafe-swiftshader`).
 

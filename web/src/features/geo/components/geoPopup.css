@@ -1,0 +1,19 @@
+/*
+ * maplibre-gl.css is unlayered, so it beats the layered utilities: the popup frame is stripped here and the card inside
+ * it (SessionPopup) is styled with the design tokens like every other surface.
+ */
+.geo-popup .maplibregl-popup-content {
+  padding: 0;
+  background: transparent;
+  border-radius: 0;
+  box-shadow: none;
+}
+
+.geo-popup .maplibregl-popup-tip {
+  display: none;
+}
+
+/* Above the markers, which are stacked by kind. */
+.geo-popup {
+  z-index: 30;
+}

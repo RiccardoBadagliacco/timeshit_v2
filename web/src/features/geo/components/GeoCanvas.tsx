@@ -2,16 +2,20 @@
 
 import "maplibre-gl/dist/maplibre-gl.css";
 import { LngLatBounds, Map as MapLibreMap, Marker, getVersion, setWorkerUrl } from "maplibre-gl";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { ErrorState } from "@/components/ui/ErrorState";
 import { Icon } from "@/components/ui/Icon";
+import type { ConfigOut } from "@/lib/api/types";
 import { getWebApp } from "@/lib/telegram/webapp";
 import { useReducedMotion } from "@/lib/useReducedMotion";
 import { fetchMapStyle, transformMapRequest } from "../lib/mapStyle";
-import { buildMarkers, type BubbleMarker, type PinMarker, type Places } from "../lib/markers";
-import { GroupBubble } from "./GroupBubble";
+import { buildMarkers, sameSpot, type ClusterMarker, type Marker as MarkerSpec, type PointMarker, type Session } from "../lib/markers";
+import { AuthorPin } from "./AuthorPin";
+import { ClusterBubble } from "./ClusterBubble";
+import { MapPopup } from "./MapPopup";
 import { OwnPin } from "./OwnPin";
+import { SessionListPopup, SessionPopup } from "./SessionPopup";
 
 // The worker is a same-origin file (copied to public/ at build time): no blob: source in the CSP.
 setWorkerUrl(`/maplibre-gl-worker.js?v=${getVersion()}`);
@@ -22,6 +26,8 @@ const DEFAULT_ZOOM = 4.4;
 const FIT_MAX_ZOOM = 15;
 const MAX_ZOOM = 18;
 const FIT_MS = 600;
+// Opening a cluster must at least gain this much zoom, or the sessions are listed instead of going nowhere.
+const MIN_ZOOM_GAIN = 0.5;
 
 // The canvas itself is focusable: say how to move it without a pointer.
 const LOCALE = { "Map.Title": "Area della mappa: frecce per spostarsi, più e meno per lo zoom" };
@@ -31,36 +37,57 @@ type Status = "loading" | "ready" | "error";
 interface Placed {
   key: string;
   element: HTMLElement;
+  marker: MarkerSpec;
 }
 
-interface PlacedPin extends Placed {
-  marker: PinMarker;
+interface Selection {
+  ids: string[];
+  /** The camera framing it was opened under: a popup never outlives its season or scope. */
+  fitKey: string | null;
+  /** A fresh popup every time, even for the very session that is already open. */
+  nonce: number;
 }
 
-interface PlacedBubble extends Placed {
-  marker: BubbleMarker;
+function layerOf(marker: MarkerSpec): string {
+  if (marker.kind === "cluster") return "z-10";
+  return marker.session.author.is_me ? "z-20" : "z-0";
+}
+
+function fitPadding(width: number, height: number) {
+  // Clear of the chips at the top and of the scope toggle and attribution at the bottom, without ever outgrowing a small frame.
+  return {
+    top: Math.min(72, height * 0.2),
+    bottom: Math.min(120, height * 0.28),
+    left: Math.min(56, width * 0.15),
+    right: Math.min(56, width * 0.15),
+  };
 }
 
 interface GeoCanvasProps {
-  places: Places;
+  sessions: readonly Session[];
+  /** Season config for the popups' emoji and labels; the popups fall back to the bare codes while it is not in. */
+  config: ConfigOut | undefined;
   /** Changes when the camera should frame the data again (season or scope); null while that data is not in yet. */
   fitKey: string | null;
   /** Whether there is anything to recentre on. */
   canRecenter: boolean;
 }
 
-export default function GeoCanvas({ places, fitKey, canRecenter }: GeoCanvasProps) {
+export default function GeoCanvas({ sessions, config, fitKey, canRecenter }: GeoCanvasProps) {
   const reduced = useReducedMotion();
   const containerRef = useRef<HTMLDivElement>(null);
   const mapRef = useRef<MapLibreMap | null>(null);
-  const placesRef = useRef(places);
+  const sessionsRef = useRef(sessions);
   const reducedRef = useRef(reduced);
   const elements = useRef(new Map<string, { marker: Marker; element: HTMLElement }>());
+  const markerOf = useRef(new Map<string, string>());
   const lastFit = useRef<string | null>(null);
+  const opened = useRef(0);
   const [status, setStatus] = useState<Status>("loading");
   const [attempt, setAttempt] = useState(0);
-  const [pins, setPins] = useState<PlacedPin[]>([]);
-  const [bubbles, setBubbles] = useState<PlacedBubble[]>([]);
+  const [map, setMap] = useState<MapLibreMap | null>(null);
+  const [placed, setPlaced] = useState<Placed[]>([]);
+  const [selection, setSelection] = useState<Selection | null>(null);
 
   useEffect(() => {
     reducedRef.current = reduced;
@@ -74,50 +101,52 @@ export default function GeoCanvas({ places, fitKey, canRecenter }: GeoCanvasProp
   }, []);
 
   const syncMarkers = useCallback(() => {
-    const map = mapRef.current;
-    if (!map) return;
-    const next = buildMarkers(placesRef.current, ({ lng, lat }) => map.project([lng, lat]));
-    const wanted = new Map<string, { lng: number; lat: number; layer: string }>();
-    for (const pin of next.pins) wanted.set(pin.key, { lng: pin.lng, lat: pin.lat, layer: "z-10" });
-    for (const bubble of next.bubbles) wanted.set(bubble.key, { lng: bubble.lng, lat: bubble.lat, layer: "z-0" });
+    const current = mapRef.current;
+    if (!current) return;
+    const next = buildMarkers(sessionsRef.current, ({ lng, lat }) => current.project([lng, lat]));
+    const wanted = new Map(next.map((marker) => [marker.key, marker]));
 
     for (const [key, entry] of elements.current) {
       if (wanted.has(key)) continue;
       entry.marker.remove();
       elements.current.delete(key);
     }
-    for (const [key, { lng, lat, layer }] of wanted) {
-      const known = elements.current.get(key);
+    markerOf.current.clear();
+    for (const marker of next) {
+      for (const session of marker.kind === "cluster" ? marker.sessions : [marker.session]) markerOf.current.set(session.id, marker.key);
+      const known = elements.current.get(marker.key);
       if (known) {
-        known.marker.setLngLat([lng, lat]);
+        known.marker.setLngLat([marker.lng, marker.lat]);
         continue;
       }
       const element = document.createElement("div");
-      element.className = layer;
-      elements.current.set(key, { marker: new Marker({ element, anchor: "center" }).setLngLat([lng, lat]).addTo(map), element });
+      element.className = layerOf(marker);
+      elements.current.set(marker.key, {
+        marker: new Marker({ element, anchor: "center" }).setLngLat([marker.lng, marker.lat]).addTo(current),
+        element,
+      });
     }
 
-    const placed = <T extends { key: string }>(markers: T[]) =>
-      markers.flatMap((marker) => {
+    setPlaced(
+      next.flatMap((marker) => {
         const element = elements.current.get(marker.key)?.element;
         return element ? [{ key: marker.key, element, marker }] : [];
-      });
-    setPins(placed(next.pins));
-    setBubbles(placed(next.bubbles));
+      }),
+    );
   }, []);
 
   useEffect(() => {
     const container = containerRef.current;
     if (!container) return;
     let disposed = false;
-    let map: MapLibreMap | null = null;
+    let created: MapLibreMap | null = null;
     const registry = elements.current;
     lastFit.current = null;
 
     fetchMapStyle()
       .then((style) => {
         if (disposed) return;
-        map = new MapLibreMap({
+        created = new MapLibreMap({
           container,
           style,
           center: DEFAULT_CENTER,
@@ -133,10 +162,11 @@ export default function GeoCanvas({ places, fitKey, canRecenter }: GeoCanvasProp
           transformRequest: transformMapRequest,
           locale: LOCALE,
         });
-        map.touchZoomRotate.disableRotation();
-        map.on("moveend", syncMarkers);
-        map.on("resize", syncMarkers);
-        mapRef.current = map;
+        created.touchZoomRotate.disableRotation();
+        created.on("moveend", syncMarkers);
+        created.on("resize", syncMarkers);
+        mapRef.current = created;
+        setMap(created);
         setStatus("ready");
       })
       .catch(() => {
@@ -147,36 +177,30 @@ export default function GeoCanvas({ places, fitKey, canRecenter }: GeoCanvasProp
       disposed = true;
       mapRef.current = null;
       registry.clear();
-      map?.remove();
-      setPins([]);
-      setBubbles([]);
+      created?.remove();
+      setMap(null);
+      setPlaced([]);
+      setSelection(null);
     };
   }, [attempt, syncMarkers]);
 
   const fit = useCallback((animate: boolean) => {
-    const map = mapRef.current;
-    const { own, cells } = placesRef.current;
-    if (!map || own.length + cells.length === 0) return;
+    const current = mapRef.current;
+    const all = sessionsRef.current;
+    if (!current || all.length === 0) return;
     const bounds = new LngLatBounds();
-    for (const point of own) bounds.extend([point.lng, point.lat]);
-    for (const cell of cells) bounds.extend([cell.lng, cell.lat]);
-    const { clientWidth: width, clientHeight: height } = map.getCanvas();
-    // Clear of the chips at the top and of the scope toggle and attribution at the bottom, without ever outgrowing a small frame.
-    map.fitBounds(bounds, {
-      padding: {
-        top: Math.min(72, height * 0.2),
-        bottom: Math.min(120, height * 0.28),
-        left: Math.min(56, width * 0.15),
-        right: Math.min(56, width * 0.15),
-      },
+    for (const session of all) bounds.extend([session.lng, session.lat]);
+    const { clientWidth: width, clientHeight: height } = current.getCanvas();
+    current.fitBounds(bounds, {
+      padding: fitPadding(width, height),
       maxZoom: FIT_MAX_ZOOM,
       duration: animate && !reducedRef.current ? FIT_MS : 0,
     });
   }, []);
 
   useEffect(() => {
-    placesRef.current = places;
-  }, [places]);
+    sessionsRef.current = sessions;
+  }, [sessions]);
 
   // Frame first, then place the markers: they are merged by their distance on screen, so they need the final camera.
   useEffect(() => {
@@ -187,7 +211,49 @@ export default function GeoCanvas({ places, fitKey, canRecenter }: GeoCanvasProp
 
   useEffect(() => {
     if (status === "ready") syncMarkers();
-  }, [places, status, syncMarkers]);
+  }, [sessions, status, syncMarkers]);
+
+  const open = useCallback(
+    (ids: string[]) => {
+      opened.current += 1;
+      setSelection({ ids, fitKey, nonce: opened.current });
+    },
+    [fitKey],
+  );
+
+  const openPoint = useCallback((marker: PointMarker) => open([marker.session.id]), [open]);
+
+  // Tapping a cluster pulls its sessions apart by zooming onto them; when no zoom could (one spot, or already as close as the map goes) they are listed.
+  const openCluster = useCallback(
+    (marker: ClusterMarker) => {
+      const current = mapRef.current;
+      const ids = marker.sessions.map((session) => session.id);
+      if (!current || sameSpot(marker.sessions)) return open(ids);
+      const bounds = new LngLatBounds();
+      for (const session of marker.sessions) bounds.extend([session.lng, session.lat]);
+      const { clientWidth: width, clientHeight: height } = current.getCanvas();
+      const padding = fitPadding(width, height);
+      const target = current.cameraForBounds(bounds, { padding, maxZoom: MAX_ZOOM });
+      if (!target?.zoom || target.zoom < current.getZoom() + MIN_ZOOM_GAIN) return open(ids);
+      setSelection(null);
+      current.fitBounds(bounds, { padding, maxZoom: MAX_ZOOM, duration: reducedRef.current ? 0 : FIT_MS });
+    },
+    [open],
+  );
+
+  const chosen = useMemo(() => {
+    if (!selection || selection.fitKey !== fitKey) return [];
+    const byId = new Map(sessions.map((session) => [session.id, session]));
+    return selection.ids.flatMap((id) => byId.get(id) ?? []);
+  }, [selection, fitKey, sessions]);
+
+  // Back to the marker the popup came from, or to the bubble that swallowed it since.
+  const closePopup = () => {
+    const [first] = chosen;
+    setSelection(null);
+    const key = first && markerOf.current.get(first.id);
+    elements.current.get(key ?? "")?.element.querySelector("button")?.focus({ preventScroll: true });
+  };
 
   if (status === "error") {
     return (
@@ -204,14 +270,35 @@ export default function GeoCanvas({ places, fitKey, canRecenter }: GeoCanvasProp
     );
   }
 
+  const [anchor] = chosen;
   return (
     <>
       {/* maplibre-gl.css is unlayered and sets position: relative on its container, which would beat the layered utilities here. */}
       <div className="absolute inset-0">
         <div ref={containerRef} role="group" aria-label="Mappa interattiva" className="size-full" />
       </div>
-      {pins.map(({ key, element, marker }, index) => createPortal(<OwnPin marker={marker} index={index} />, element, key))}
-      {bubbles.map(({ key, element, marker }, index) => createPortal(<GroupBubble marker={marker} index={index} />, element, key))}
+      {placed.map(({ key, element, marker }, index) =>
+        createPortal(
+          marker.kind === "cluster" ? (
+            <ClusterBubble marker={marker} index={index} onOpen={openCluster} />
+          ) : marker.session.author.is_me ? (
+            <OwnPin marker={marker} index={index} onOpen={openPoint} />
+          ) : (
+            <AuthorPin marker={marker} index={index} onOpen={openPoint} />
+          ),
+          element,
+          key,
+        ),
+      )}
+      {map && anchor && selection && (
+        <MapPopup key={selection.nonce} map={map} lng={anchor.lng} lat={anchor.lat} onClose={closePopup}>
+          {chosen.length === 1 ? (
+            <SessionPopup session={anchor} config={config} onClose={closePopup} />
+          ) : (
+            <SessionListPopup sessions={chosen} config={config} onClose={closePopup} />
+          )}
+        </MapPopup>
+      )}
       {status === "ready" && canRecenter && (
         <button
           type="button"

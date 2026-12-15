@@ -2,9 +2,10 @@
 
 import { useMemo, useState } from "react";
 import { ErrorState } from "@/components/ui/ErrorState";
+import { useConfig } from "@/features/config/hooks/useConfig";
 import { useSeason } from "@/features/season/hooks/useSeason";
 import { useGeo } from "../hooks/useGeo";
-import { isEmpty, placesOf } from "../lib/markers";
+import { sessionsOf } from "../lib/markers";
 import type { GeoScope } from "../types";
 import { GeoEmpty } from "./GeoEmpty";
 import { GeoMap } from "./GeoMap";
@@ -14,8 +15,9 @@ export function GeoView() {
   const { season, kind, isArchive } = useSeason();
   const [scope, setScope] = useState<GeoScope>("all");
   const { data, isPending, isError, isPlaceholderData, refetch } = useGeo(season, scope);
-  const places = useMemo(() => placesOf(data, scope), [data, scope]);
-  const empty = isEmpty(places);
+  const config = useConfig(season);
+  const sessions = useMemo(() => sessionsOf(data, scope), [data, scope]);
+  const empty = sessions.length === 0;
   // The camera frames the data once per season and scope, when that very data is in: not on every refetch, not on a placeholder.
   const fitKey = data && !isPlaceholderData && data.season === season && data.scope === scope ? `${season}:${scope}` : null;
 
@@ -44,9 +46,9 @@ export function GeoView() {
       <GeoMap
         scope={scope}
         onScope={setScope}
-        places={places}
+        sessions={sessions}
+        config={config.data}
         fitKey={fitKey}
-        cellSizeM={data?.cell_size_m ?? null}
         archiveYear={isArchive ? season : null}
         overlay={overlay}
       />
