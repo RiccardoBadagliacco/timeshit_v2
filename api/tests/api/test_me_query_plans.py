@@ -87,7 +87,12 @@ def test_hud_costs_three_domain_queries_all_indexed(
     with _seqscan_off(migrated_session):
         assert _indexes_used(_explain(migrated_session, *stats)) == {"pk_user_season_stats"}
     today_plan = _explain(migrated_session, *today)
-    assert _indexes_used(today_plan) == {"ix_poop_entry_season_user_occurred"}
+    # The feed index also bounds a day by occurred_at; table statistics decide which one wins.
+    assert len(_indexes_used(today_plan)) == 1
+    assert _indexes_used(today_plan) <= {
+        "ix_poop_entry_season_user_occurred",
+        "ix_poop_entry_season_occurred",
+    }
     scan = next(n for n in today_plan if "Index Name" in n)
     assert "occurred_at" in scan["Index Cond"]
 

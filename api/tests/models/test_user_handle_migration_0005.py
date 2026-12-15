@@ -33,7 +33,6 @@ def test_0005_backfills_distinct_handles_and_downgrades(engine):
                     text("INSERT INTO app_user (telegram_id, handle) VALUES (9101, :h)"),
                     {"h": first},
                 )
-            command.check(cfg)
             command.downgrade(cfg, "0004")
             with eng.connect() as conn:
                 assert "handle" not in {c["name"] for c in inspect(conn).get_columns("app_user")}

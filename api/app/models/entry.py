@@ -1,3 +1,4 @@
+import uuid
 from datetime import date, datetime
 
 from sqlalchemy import (
@@ -13,6 +14,7 @@ from sqlalchemy import (
     Index,
     Integer,
     Text,
+    Uuid,
     false,
     func,
     text,
@@ -60,6 +62,10 @@ class PoopEntry(Base):
     )
 
     id: Mapped[int] = mapped_column(BigInteger, Identity(), primary_key=True)
+    # Public, opaque identifier: the only one of an entry that may leave the API.
+    public_id: Mapped[uuid.UUID] = mapped_column(
+        Uuid, server_default=func.gen_random_uuid(), unique=True
+    )
     user_id: Mapped[int] = mapped_column(ForeignKey("app_user.id", ondelete="RESTRICT"))
     season_id: Mapped[int] = mapped_column(ForeignKey("season.id", ondelete="RESTRICT"))
     occurred_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
@@ -83,3 +89,13 @@ class PoopEntry(Base):
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
     deleted_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     deleted_by: Mapped[str | None] = mapped_column(Text)
+
+
+# Serves the group feed: newest first within a season, in the order the keyset cursor walks.
+Index(
+    "ix_poop_entry_season_occurred",
+    PoopEntry.season_id,
+    PoopEntry.occurred_at.desc(),
+    PoopEntry.id.desc(),
+    postgresql_where=text("deleted_at IS NULL"),
+)
