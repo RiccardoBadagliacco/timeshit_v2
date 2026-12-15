@@ -149,6 +149,8 @@ class UniqueConsistencyInDayCond(_Strict):
 
 
 class CountriesCond(_Strict):
+    """Distinct `country_code` among the user's season entries (resolved offline from GeoNames)."""
+
     type: Literal["countries"]
     count: int = Field(gt=0)
 
@@ -178,7 +180,11 @@ Condition = Annotated[
     Field(discriminator="type"),
 ]
 
-UNSUPPORTED_CONDITION_TYPES: frozenset[str] = frozenset({"countries", "distance_from_home_km"})
+# Never evaluated, in any season.
+UNSUPPORTED_CONDITION_TYPES: frozenset[str] = frozenset({"distance_from_home_km"})
+# Evaluated only in the seasons whose JSON declares `"supported": true` for them. 2026 is frozen and
+# keeps them false: its places were resolved after the fact and its trophies are never recomputed.
+SEASON_GATED_CONDITION_TYPES: frozenset[str] = frozenset({"countries"})
 
 
 class AchievementDef(_Strict):
@@ -193,11 +199,14 @@ class AchievementDef(_Strict):
 
     @model_validator(mode="after")
     def _supported_matches_condition(self) -> AchievementDef:
-        expected = self.condition.type not in UNSUPPORTED_CONDITION_TYPES
+        kind = self.condition.type
+        if kind in SEASON_GATED_CONDITION_TYPES:
+            if "supported" not in self.model_fields_set:
+                raise ValueError(f"{self.code}: supported must be set for condition {kind}")
+            return self
+        expected = kind not in UNSUPPORTED_CONDITION_TYPES
         if self.supported != expected:
-            raise ValueError(
-                f"{self.code}: supported must be {expected} for condition {self.condition.type}"
-            )
+            raise ValueError(f"{self.code}: supported must be {expected} for condition {kind}")
         return self
 
 

@@ -100,6 +100,11 @@ def standings(session: Session, season_id: int, *, members_only: bool = True) ->
     ]
 
 
+def rank_key(weight_g: int, entries: int, xp: int, user_id: int) -> tuple[int, int, int, int]:
+    """Sorts like the ORDER BY of `standings`: best first. For what-if tables built in memory."""
+    return -weight_g, -entries, -xp, user_id
+
+
 def standing_of(table: Sequence[Standing], user_id: int) -> Standing | None:
     return next((s for s in table if s.user_id == user_id), None)
 

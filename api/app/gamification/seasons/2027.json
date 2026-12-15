@@ -680,7 +680,7 @@
         "type": "countries",
         "count": 3
       },
-      "supported": false
+      "supported": true
     },
     {
       "code": "geo_world_8",
@@ -693,7 +693,7 @@
         "type": "countries",
         "count": 8
       },
-      "supported": false
+      "supported": true
     },
     {
       "code": "night_owl",

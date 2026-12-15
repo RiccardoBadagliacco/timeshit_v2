@@ -62,6 +62,7 @@ class Settings(ApiSettings):
     BOT_OUTBOX_MAX_ATTEMPTS: int = Field(default=8, ge=1, le=100)
     BOT_OUTBOX_BATCH_SIZE: int = Field(default=10, ge=1, le=50)
     BOT_OUTBOX_POLL_INTERVAL_S: float = Field(default=2.0, gt=0, le=60)
+    SCHEDULER_ENABLED: bool = True
 
 
 @lru_cache

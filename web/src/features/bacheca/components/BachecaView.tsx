@@ -2,6 +2,7 @@
 
 import { useMemo } from "react";
 import { ErrorState } from "@/components/ui/ErrorState";
+import { ChallengeSection } from "@/features/challenge/components/ChallengeSection";
 import { useConfig } from "@/features/config/hooks/useConfig";
 import { useSeason } from "@/features/season/hooks/useSeason";
 import { useNow } from "@/features/wc/hooks/useNow";
@@ -74,6 +75,7 @@ export function BachecaView() {
           </p>
         )}
       </div>
+      <ChallengeSection season={season} kind={kind} now={now} />
       {body}
     </div>
   );

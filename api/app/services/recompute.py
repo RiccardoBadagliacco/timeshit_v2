@@ -54,6 +54,7 @@ def entry_fact(e: PoopEntry) -> EntryFact:
         xp_awarded=e.xp_awarded,
         weight_g=e.weight_g,
         id=e.id,
+        country_code=e.country_code,
     )
 
 

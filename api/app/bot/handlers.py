@@ -9,11 +9,13 @@ from aiogram import Dispatcher, Router
 from aiogram.enums import ChatType
 from aiogram.filters import Command, CommandStart
 from aiogram.types import Message, User
+from sqlalchemy import select, update
 from sqlalchemy.orm import Session
 
 from app.auth.membership import MembershipChecker
 from app.bot import texts
 from app.bot.service import LoginIssued, LoginThrottled, issue_login_link
+from app.models import AppUser, ReminderPref
 
 logger = logging.getLogger(__name__)
 
@@ -34,6 +36,24 @@ class BotContext:
 
     async def issue_login(self, user: User) -> LoginIssued | LoginThrottled:
         return await asyncio.to_thread(self._issue_login, user)
+
+    async def clear_dm_block(self, telegram_id: int) -> None:
+        await asyncio.to_thread(self._clear_dm_block, telegram_id)
+
+    def _clear_dm_block(self, telegram_id: int) -> None:
+        with self.sessions() as session:
+            session.execute(
+                update(ReminderPref)
+                .where(
+                    ReminderPref.user_id
+                    == select(AppUser.id)
+                    .where(AppUser.telegram_id == telegram_id)
+                    .scalar_subquery(),
+                    ReminderPref.dm_blocked_at.is_not(None),
+                )
+                .values(dm_blocked_at=None)
+            )
+            session.commit()
 
     def _issue_login(self, user: User) -> LoginIssued | LoginThrottled:
         with self.sessions() as session:
@@ -63,16 +83,23 @@ async def _require_member(message: Message, ctx: BotContext) -> User | None:
     return None
 
 
-async def _open_app(message: Message, ctx: BotContext) -> None:
+async def _open_app(message: Message, ctx: BotContext, *, reopens_dms: bool = False) -> None:
     user = await _require_member(message, ctx)
-    if user is not None:
-        await message.answer(
-            texts.welcome(user.first_name), reply_markup=texts.app_keyboard(ctx.origin)
-        )
+    if user is None:
+        return
+    if reopens_dms:
+        # A refused DM stays refused until the user starts the bot again: this is that moment.
+        try:
+            await ctx.clear_dm_block(user.id)
+        except Exception as exc:
+            logger.error("clearing the dm block failed: %s", type(exc).__name__)
+    await message.answer(
+        texts.welcome(user.first_name), reply_markup=texts.app_keyboard(ctx.origin)
+    )
 
 
 async def _start(message: Message, ctx: BotContext) -> None:
-    await _open_app(message, ctx)
+    await _open_app(message, ctx, reopens_dms=True)
 
 
 async def _app(message: Message, ctx: BotContext) -> None:

@@ -66,6 +66,7 @@ _FIXED_LABELS = {
     "total_poops": "Log totali",
     "daily_streak": "Streak di giorni",
     "unique_locations": "Luoghi diversi",
+    "countries": "Paesi diversi",
     "poops_in_one_day": "Log in un giorno",
     "weekend_poops": "Log nel weekend",
     "days_without_poop": "Giorni di stop",
@@ -92,7 +93,11 @@ def category_of(ach: AchievementDef) -> AchievementCategory:
 
 def is_measurable(ach: AchievementDef) -> bool:
     kind = ach.condition.type
-    return kind not in BINARY_CONDITION_TYPES and kind not in UNSUPPORTED_CONDITION_TYPES
+    return (
+        ach.supported
+        and kind not in BINARY_CONDITION_TYPES
+        and kind not in UNSUPPORTED_CONDITION_TYPES
+    )
 
 
 def progress_label(cfg: SeasonConfig, ach: AchievementDef) -> str:

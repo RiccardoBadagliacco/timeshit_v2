@@ -16,6 +16,11 @@ EXPECTED_TABLES = {
     "user_season_stats",
     "outbox",
     "water_log",
+    "geo_city",
+    "reminder_pref",
+    "reminder_log",
+    "challenge_week",
+    "challenge_member",
 }
 
 

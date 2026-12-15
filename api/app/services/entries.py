@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import calendar
 import datetime as dt
+import logging
 import re
 import threading
 import time
@@ -9,13 +10,12 @@ from collections.abc import Callable, Iterator
 from contextlib import contextmanager
 from dataclasses import dataclass, field
 from typing import Any, TypeVar
-from zoneinfo import ZoneInfo
 
 from sqlalchemy import exists, func, literal, select, text
 from sqlalchemy.exc import OperationalError
 from sqlalchemy.orm import Session
 
-from app.db_locks import lock_shared_for_app_write
+from app.db_locks import is_lock_timeout, lock_shared_for_app_write
 from app.gamification import SeasonConfig, SeasonStats, compute_xp, load_season_config
 from app.gamification.engine import weight_of
 from app.gamification.trophies import trophy_progress
@@ -23,16 +23,19 @@ from app.models import Outbox, PoopEntry, Season, UserAchievement
 from app.models.entry import DELETED_BY_USER
 from app.schemas.entries import EntryCreate
 from app.services.achievements import TargetInfo, build_targets
+from app.services.places import resolve_place
 from app.services.recompute import (
     RecomputeResult,
     lock_user_for_write,
     recompute_user_season,
 )
+from app.services.reminder_rules import ROME
+from app.services.reminders import enqueue_overtakes
 from app.services.season_catalog import ensure_season_catalog
 from app.services.seasons import SeasonNotFound, current_season, is_writable
 
-# Matches the timezone baked into the generated poop_entry.local_date column.
-LOCAL_TZ = ZoneInfo("Europe/Rome")
+logger = logging.getLogger(__name__)
+
 TAG_SLUG = re.compile(r"[a-z0-9_-]+")
 UNLOCK_EVENT = "achievement_unlocked"
 
@@ -40,7 +43,6 @@ UNLOCK_EVENT = "achievement_unlocked"
 # before the request is answered with 503 instead of tying up a worker and a DB connection.
 WRITE_LOCK_TIMEOUT = "5s"
 WRITE_RETRY_AFTER_S = 5
-LOCK_NOT_AVAILABLE_SQLSTATE = "55P03"
 
 T = TypeVar("T")
 
@@ -101,18 +103,12 @@ def write_transaction(session: Session) -> Iterator[None]:
         session.commit()
     except OperationalError as exc:
         session.rollback()
-        if _is_lock_timeout(exc):
+        if is_lock_timeout(exc):
             raise WriteBusy from None
         raise
     except BaseException:
         session.rollback()
         raise
-
-
-def _is_lock_timeout(exc: OperationalError) -> bool:
-    orig = exc.orig
-    sqlstate = getattr(orig, "sqlstate", None) or getattr(orig, "pgcode", None)
-    return sqlstate == LOCK_NOT_AVAILABLE_SQLSTATE
 
 
 def begin_write(session: Session, user_id: int) -> None:
@@ -192,6 +188,15 @@ def _enqueue_unlocks(
         )
 
 
+def _queue_overtakes(session: Session, entry: PoopEntry, now: dt.datetime) -> None:
+    """The alerts are a courtesy: whatever goes wrong in them must not cost the user the entry."""
+    try:
+        with session.begin_nested():
+            enqueue_overtakes(session, entry, now)
+    except Exception as exc:
+        logger.error("overtake alerts failed for entry %s: %s", entry.id, type(exc).__name__)
+
+
 def create_entry(
     session: Session, user_id: int, data: EntryCreate, now: dt.datetime
 ) -> CreatedEntry:
@@ -226,10 +231,12 @@ def create_entry(
         xp_awarded=xp,
         weight_g=weight_of(cfg, data.size),
     )
+    resolve_place(session, entry)
     session.add(entry)
     session.flush()
 
     result = recompute_user_season(session, user_id, season, now)
+    _queue_overtakes(session, entry, now)
     infos = _unlock_infos(cfg, result.new_unlocks)
 
     payload: dict[str, Any] = {
@@ -308,7 +315,7 @@ def month_bounds(year: int, month: int) -> tuple[dt.date, dt.date]:
 
 
 def default_month(now: dt.datetime) -> int:
-    return now.astimezone(LOCAL_TZ).month
+    return now.astimezone(ROME).month
 
 
 def _month_filter(user_id: int, season: Season, month: int) -> list[Any]:

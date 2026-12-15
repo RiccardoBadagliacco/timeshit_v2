@@ -79,3 +79,26 @@ def add_water(
         raise HTTPException(
             status.HTTP_422_UNPROCESSABLE_CONTENT, detail="idempotency_key_reused"
         ) from None
+
+
+@router.delete(
+    "/last",
+    response_model=WaterToday,
+    dependencies=[Depends(rate_limit_write)],
+    responses={
+        404: {"description": "nothing_to_undo: no drink logged today"},
+        409: {"description": "season_closed: no season is running"},
+        503: {"description": "write_busy: retry after Retry-After"},
+    },
+)
+def undo_water(user: CurrentUser, session: DbSession, now: Now) -> WaterToday:
+    user_id = user.id
+    try:
+        with entries_svc.write_transaction(session):
+            return _today(svc.undo_last(session, user_id, now))
+    except entries_svc.SeasonClosed:
+        raise HTTPException(status.HTTP_409_CONFLICT, detail="season_closed") from None
+    except svc.NothingToUndo:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, detail=svc.NothingToUndo.code) from None
+    except entries_svc.WriteBusy:
+        raise write_busy() from None
