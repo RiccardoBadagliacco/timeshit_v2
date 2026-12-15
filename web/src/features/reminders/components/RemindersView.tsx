@@ -2,22 +2,18 @@
 
 import { Skeleton } from "@/components/ui/Skeleton";
 import { PageHeader } from "@/features/navigation/components/PageHeader";
-import { useSeason } from "@/features/season/hooks/useSeason";
 import { useReminders } from "../hooks/useReminders";
 import { useSetReminder } from "../hooks/useSetReminder";
 import { subtitleText } from "../lib/subtitle";
 import { BotBlockedNotice } from "./BotBlockedNotice";
 import { PausedNotice } from "./PausedNotice";
 import { SwitchesCard } from "./SwitchesCard";
-import { WaterCard } from "./WaterCard";
 
 export function RemindersView() {
-  const { season, seasons } = useSeason();
   const reminders = useReminders();
   const setReminder = useSetReminder();
   const { data } = reminders;
   const paused = data?.active_season_live === false;
-  const waterSeason = seasons.find((item) => item.is_current)?.year ?? season;
 
   return (
     <div className="flex flex-col gap-4">
@@ -38,7 +34,6 @@ export function RemindersView() {
       </PageHeader>
       {data?.dm_status === "blocked" && <BotBlockedNotice />}
       {paused && <PausedNotice />}
-      <WaterCard season={waterSeason} paused={paused} />
       <SwitchesCard
         reminders={data}
         failed={reminders.isError}

@@ -5,7 +5,7 @@ interface StatTileSkeletonProps {
   label: string;
 }
 
-// Same box as StatTile and WaterTile (they share a grid row): label, big number, bar, caption.
+// Same box as StatTile plus a bar line: label, big number, bar, caption.
 export function StatTileSkeleton({ label }: StatTileSkeletonProps) {
   return (
     <SkeletonRegion label={label} className="flex h-full min-h-[94.5px] min-w-0 flex-col gap-[7px] rounded-tile border-2 border-line bg-surface px-2.5 pt-2.5 pb-2">

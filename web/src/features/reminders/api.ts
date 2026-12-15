@@ -9,7 +9,3 @@ export function fetchReminders() {
 export function putReminders(body: RemindersIn) {
   return unwrap(api.PUT("/reminders", { body }));
 }
-
-export function undoWater() {
-  return unwrap(api.DELETE("/water/last"));
-}

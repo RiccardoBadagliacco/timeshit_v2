@@ -11,7 +11,6 @@ import { OutcomeCard } from "./OutcomeCard";
 import { ReadOnlyNotice } from "./ReadOnlyNotice";
 import { StatTileSkeleton } from "./StatTileSkeleton";
 import { StreakTile } from "./StreakTile";
-import { WaterTile } from "./WaterTile";
 import { WcHeader } from "./WcHeader";
 import { WcHeaderSkeleton } from "./WcHeaderSkeleton";
 import { WcLogForm } from "./WcLogForm";
@@ -49,10 +48,7 @@ export function WcView() {
     <div className="flex flex-col gap-4">
       {pageHeader}
       {header}
-      <div className="grid grid-cols-2 gap-2">
-        {me.data ? <StreakTile me={me.data} /> : <StatTileSkeleton label="Caricamento serie" />}
-        {writable && <WaterTile season={season} />}
-      </div>
+      {me.data ? <StreakTile me={me.data} /> : <StatTileSkeleton label="Caricamento serie" />}
       {!writable && <ReadOnlyNotice season={season} currentSeason={currentSeason} onGoCurrent={setSeason} />}
       {create.created ? (
         <OutcomeCard

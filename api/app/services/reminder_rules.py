@@ -14,7 +14,7 @@ from sqlalchemy import Select, delete, false, func, select, true
 from sqlalchemy.dialects.postgresql import insert as pg_insert
 from sqlalchemy.orm import Session
 
-from app.models import AppUser, ReminderLog, ReminderPref, WaterLog
+from app.models import AppUser, ReminderLog, ReminderPref
 from app.models.reminder import (
     GOLDEN_HOUR,
     OVERTAKE,
@@ -45,9 +45,6 @@ _DEFAULT = {
 GOLDEN_HOUR_AT = 10
 WATER_HOURS = (9, 11, 13, 15, 17, 19, 21)
 SUNDAY_BULLETIN_AT = 21
-# The day's pace is linear from 08:00 to 21:00.
-WATER_PACE_FROM = 8
-WATER_PACE_SPAN = 13
 
 QUIET_FROM = 22
 QUIET_UNTIL = 8
@@ -70,23 +67,6 @@ def reachable_members(kind: str) -> Select[tuple[int]]:
 
 def may_receive(session: Session, user_id: int, kind: str) -> bool:
     return session.scalar(reachable_members(kind).where(AppUser.id == user_id)) is not None
-
-
-def is_behind(drunk_ml: int, goal_ml: int, hour: int) -> bool:
-    """True when `drunk_ml` is under the pace at `hour`: goal x clamp((hour - 8) / 13, 0, 1)."""
-    elapsed = min(max(hour - WATER_PACE_FROM, 0), WATER_PACE_SPAN)
-    return drunk_ml * WATER_PACE_SPAN < goal_ml * elapsed
-
-
-def drunk_on(session: Session, user_ids: Sequence[int], day: dt.date) -> dict[int, int]:
-    if not user_ids:
-        return {}
-    rows = session.execute(
-        select(WaterLog.user_id, func.sum(WaterLog.amount_ml))
-        .where(WaterLog.user_id.in_(user_ids), WaterLog.local_date == day)
-        .group_by(WaterLog.user_id)
-    )
-    return {user_id: int(total) for user_id, total in rows}
 
 
 def claim(session: Session, kind: str, slot: str, user_ids: Sequence[int]) -> list[int]:

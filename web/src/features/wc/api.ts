@@ -16,13 +16,3 @@ export function createEntry(body: EntryCreate, idempotencyKey: string) {
   return unwrap(api.POST("/entries", { body, params: { header: { "Idempotency-Key": idempotencyKey } } }));
 }
 
-export function fetchWaterToday() {
-  return unwrap(api.GET("/water/today"));
-}
-
-export function addWater(amountMl: number, idempotencyKey: string) {
-  return unwrap(
-    api.POST("/water", { body: { amount_ml: amountMl }, params: { header: { "Idempotency-Key": idempotencyKey } } }),
-  );
-}
-

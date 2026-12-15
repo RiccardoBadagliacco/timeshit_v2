@@ -57,7 +57,6 @@ export const CONFIG: ConfigOut = {
   timezone: "Europe/Rome",
   base_xp: 50,
   default_weight_g: 150,
-  water_goal_ml: 2000,
   consistency: [
     { code: "normal", label: "Normale", emoji: "x", xp: 5 },
     { code: "hard", label: "Dura", emoji: "x", xp: 10 },

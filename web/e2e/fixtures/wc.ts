@@ -4,7 +4,6 @@ import { CONFIG, type ConfigOut, type EntryOut } from "./data";
 
 type Schemas = components["schemas"];
 export type EntryCreated = Schemas["EntryCreated"];
-export type WaterToday = Schemas["WaterToday"];
 
 export interface WcRequest {
   path: string;
@@ -16,8 +15,6 @@ export interface WcMockOptions {
   /** Statuses answered by POST /entries in order; the last one repeats. 201 sends `created`. */
   entryStatuses?: number[];
   levelUp?: boolean;
-  /** Status of POST /water; 201 answers the new total, the others the API's own `detail` (409 season_closed, 422 water_daily_limit, 503 write_busy). */
-  waterStatus?: number;
   /** GET /entries/last: null answers 404 no_entries like the API. */
   lastEntry?: EntryOut | null;
 }
@@ -104,8 +101,6 @@ export function createdFor(body: Record<string, unknown>, levelUp: boolean): Ent
   };
 }
 
-const WATER_ERRORS: Record<number, string> = { 409: "season_closed", 422: "water_daily_limit", 503: "write_busy" };
-
 function json(route: Route, status: number, body: unknown): Promise<void> {
   return route.fulfill({ status, contentType: "application/json", body: JSON.stringify(body) });
 }
@@ -115,7 +110,6 @@ export async function mockWc(page: Page, options: WcMockOptions = {}): Promise<W
   await page.context().addCookies([{ name: "__Host-pl_csrf", value: CSRF, domain: "127.0.0.1", path: "/", secure: true }]);
   const mock: WcMock = { posts: [], postsTo: (path) => mock.posts.filter((post) => post.path === path) };
   const statuses = options.entryStatuses ?? [201];
-  let water: WaterToday = { consumed_ml: 750, goal_ml: 2000, glasses: 3 };
   const lastEntry = options.lastEntry === undefined ? LAST_ENTRY : options.lastEntry;
 
   await page.route("**/api/**", async (route) => {
@@ -127,17 +121,10 @@ export async function mockWc(page: Page, options: WcMockOptions = {}): Promise<W
     if (method === "GET" && path === "/entries/last") {
       return lastEntry ? json(route, 200, lastEntry) : json(route, 404, { detail: "no_entries" });
     }
-    if (method === "GET" && path === "/water/today") return json(route, 200, water);
-    if (method !== "POST" || (path !== "/entries" && path !== "/water")) return route.fallback();
+    if (method !== "POST" || path !== "/entries") return route.fallback();
 
     const body = request.postDataJSON() as Record<string, unknown>;
     mock.posts.push({ path, headers: request.headers(), body });
-    if (path === "/water") {
-      const status = options.waterStatus ?? 201;
-      if (status !== 201) return json(route, status, { detail: WATER_ERRORS[status] ?? "error" });
-      water = { ...water, consumed_ml: water.consumed_ml + Number(body.amount_ml), glasses: water.glasses + 1 };
-      return json(route, 201, water);
-    }
     const attempt = mock.postsTo("/entries").length - 1;
     const status = statuses[Math.min(attempt, statuses.length - 1)] ?? 201;
     if (status === 201) return json(route, 201, createdFor(body, options.levelUp ?? false));
