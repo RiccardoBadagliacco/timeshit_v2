@@ -166,7 +166,7 @@ def _window(
     entries = sum(per_day.values())
     active_days = len(per_day)
     coverage = active_days / days_counted if days_counted else 0.0
-    timing = circular_timing(list(first_minute.values()))
+    timing = circular_timing(list(first_minute.values())) if first_minute else 0.0
     share_normal = normal / known if known else None
     score = (
         _half_up(

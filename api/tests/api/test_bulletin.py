@@ -101,7 +101,7 @@ def test_a_monday_with_no_logs_has_no_score_yet(migrated_session, me, bulletin):
         "active_days": 0,
         "days_counted": 0,
         "coverage": 0.0,
-        "timing": 1.0,
+        "timing": 0.0,
         "normal": None,
     }
     assert body["streak"]["last_gap"] is None
@@ -573,3 +573,14 @@ def test_the_archived_worst_case_stays_within_the_budget(
     assert len(sql_log) <= 8
     assert out.places.next_trophy is not None
     assert out.days_in_period < 365
+
+
+def test_a_week_without_any_log_scores_zero_not_the_timing_bonus(
+    migrated_session, me, clock, bulletin
+):
+    clock.now = THURSDAY
+    log(migrated_session, me, at(2026, 12, 3, 8, 0))
+    regularity = bulletin()["regularity"]
+    assert (regularity["entries"], regularity["days_counted"]) == (0, 3)
+    assert regularity["timing"] == 0
+    assert regularity["score"] == 0
