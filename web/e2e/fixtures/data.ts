@@ -47,6 +47,7 @@ export function meFor(year: number): MeOut {
     rank_title: "Novizio del WC",
     achievements_unlocked: 22,
     achievements_total: 68,
+    is_admin: false,
     ...base,
   };
 }
