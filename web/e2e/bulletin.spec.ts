@@ -298,9 +298,9 @@ test("Dove shows the three busiest countries with flag and Italian name", async 
   const tiles = where.getByRole("list", { name: /stati/i }).getByRole("listitem");
   await expect(tiles).toHaveCount(3);
   await expect(tiles).toHaveText([/Germania\s*5\s*sedute/, /Regno Unito\s*4\s*sedute/, /Francia\s*2\s*sedute/]);
-  await expect(tiles.nth(0)).toContainText("🇩🇪");
-  await expect(tiles.nth(1)).toContainText("🇬🇧");
-  await expect(tiles.nth(2)).toContainText("🇫🇷");
+  await expect(tiles.nth(0).locator('svg[data-flag="DE"]')).toBeVisible();
+  await expect(tiles.nth(1).locator('svg[data-flag="GB"]')).toBeVisible();
+  await expect(tiles.nth(2).locator('svg[data-flag="FR"]')).toBeVisible();
   await expect(tiles.filter({ hasText: "Italia" })).toHaveCount(0);
 });
 
