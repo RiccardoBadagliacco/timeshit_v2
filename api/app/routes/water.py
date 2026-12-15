@@ -79,3 +79,17 @@ def add_water(
         raise HTTPException(
             status.HTTP_422_UNPROCESSABLE_CONTENT, detail="idempotency_key_reused"
         ) from None
+
+
+@router.delete(
+    "/last",
+    response_model=WaterToday,
+    dependencies=[Depends(rate_limit_write)],
+    responses={
+        404: {"description": "nothing_to_undo: no drink logged today"},
+        409: {"description": "season_closed: no season is running"},
+        503: {"description": "write_busy: retry after Retry-After"},
+    },
+)
+def undo_water(user: CurrentUser, session: DbSession, now: Now) -> WaterToday:
+    raise HTTPException(status.HTTP_501_NOT_IMPLEMENTED, detail="not_implemented")

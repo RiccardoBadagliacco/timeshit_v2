@@ -2,6 +2,7 @@ import uuid
 from datetime import date, datetime
 
 from sqlalchemy import (
+    CHAR,
     BigInteger,
     Boolean,
     CheckConstraint,
@@ -83,6 +84,11 @@ class PoopEntry(Base):
     lat: Mapped[float | None] = mapped_column(Double)
     lng: Mapped[float | None] = mapped_column(Double)
     accuracy: Mapped[int | None] = mapped_column(Integer)
+    city_id: Mapped[int | None] = mapped_column(
+        ForeignKey("geo_city.geoname_id", ondelete="SET NULL")
+    )
+    country_code: Mapped[str | None] = mapped_column(CHAR(2))
+    geo_resolved_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     xp_awarded: Mapped[int] = mapped_column(Integer)
     weight_g: Mapped[int] = mapped_column(Integer)
     legacy_id: Mapped[int | None] = mapped_column(Integer, unique=True)
