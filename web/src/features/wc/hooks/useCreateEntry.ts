@@ -40,7 +40,12 @@ export function useCreateEntry() {
       }
       if (created.level_up) toast.show({ variant: "levelup", level: created.progress.level });
       const year = created.entry.season;
-      for (const queryKey of [queryKeys.me(year), queryKeys.allEntries(year), queryKeys.achievements(year)]) {
+      for (const queryKey of [
+        queryKeys.me(year),
+        queryKeys.allEntries(year),
+        queryKeys.achievements(year),
+        queryKeys.arena(year),
+      ]) {
         void queryClient.invalidateQueries({ queryKey });
       }
     },
