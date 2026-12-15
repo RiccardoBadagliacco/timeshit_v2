@@ -23,7 +23,7 @@ function visibleRows(isAdmin: boolean): readonly NavChild[] {
 export function TuView() {
   const { season } = useSeason();
   const me = useMe(season);
-  const isAdmin = false;
+  const isAdmin = me.data?.is_admin === true;
 
   let summary: ReactNode = (
     <SkeletonRegion label="Caricamento profilo">

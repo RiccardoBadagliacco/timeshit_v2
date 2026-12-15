@@ -434,6 +434,15 @@ test("the skeletons hold the place of the subtitle, the water card and the switc
   await expect(page.getByRole("switch")).toHaveCount(0);
   await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
   await expect(page.getByRole("heading", { name: "Quando ti scrive il bot" })).toBeVisible();
+  // The page slides in on navigation: measure the placeholders once it has settled, not mid-transition.
+  await page.evaluate(() =>
+    Promise.all(
+      document
+        .getAnimations()
+        .filter((animation) => animation.effect?.getTiming().iterations !== Infinity)
+        .map((animation) => animation.finished),
+    ),
+  );
   const water = (await loadingWater.boundingBox())!;
   const switches = (await page.getByRole("heading", { name: "Quando ti scrive il bot" }).boundingBox())!;
   const section = (await loadingSwitches.boundingBox())!;

@@ -241,6 +241,15 @@ test("the skeleton holds the card's place: nothing jumps when the week arrives",
   await expect(loading).toBeVisible();
   await expect(loading).toHaveAttribute("aria-busy", "true");
   await expect(card(page)).toHaveCount(0);
+  // The page slides in on navigation: measure the placeholder once it has settled, not mid-transition.
+  await page.evaluate(() =>
+    Promise.all(
+      document
+        .getAnimations()
+        .filter((animation) => animation.effect?.getTiming().iterations !== Infinity)
+        .map((animation) => animation.finished),
+    ),
+  );
   const placeholder = (await loading.boundingBox())!;
 
   release();
@@ -259,6 +268,15 @@ test("the skeleton of an uneven week keeps the jump under one note line", async 
 
   const loading = page.getByRole("status").filter({ hasText: "Caricamento sfida" });
   await expect(loading).toBeVisible();
+  // The page slides in on navigation: measure the placeholder once it has settled, not mid-transition.
+  await page.evaluate(() =>
+    Promise.all(
+      document
+        .getAnimations()
+        .filter((animation) => animation.effect?.getTiming().iterations !== Infinity)
+        .map((animation) => animation.finished),
+    ),
+  );
   const placeholder = (await loading.boundingBox())!;
 
   release();

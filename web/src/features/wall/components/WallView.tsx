@@ -2,6 +2,7 @@
 
 import { notFound } from "next/navigation";
 import { EmptyState } from "@/components/ui/EmptyState";
+import { PageHeader } from "@/features/navigation/components/PageHeader";
 import { ErrorState } from "@/components/ui/ErrorState";
 import { useSeason } from "@/features/season/hooks/useSeason";
 import { isApiError } from "@/lib/api/errors";
@@ -41,12 +42,14 @@ export function WallView() {
 
   return (
     <div className="flex flex-col gap-3.5">
-      <header className="flex items-center justify-between gap-3">
-        <h1 className="m-0 font-display text-stat leading-none">
-          Wall of <span className="text-sun">WC</span>
-        </h1>
-        <SeasonNav season={season} years={data?.seasons ?? []} onSelect={setSeason} />
-      </header>
+      <PageHeader
+        subtitle={
+          <>
+            I premi <span className="text-sun">della stagione</span>
+          </>
+        }
+        trailing={<SeasonNav season={season} years={data?.seasons ?? []} onSelect={setSeason} />}
+      />
       {body}
     </div>
   );

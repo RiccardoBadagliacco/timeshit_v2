@@ -1,5 +1,6 @@
 import type { Page } from "@playwright/test";
 import { expect, test } from "./fixtures/test";
+import { meFor } from "./fixtures/data";
 import { mockWallApi, type WallMockOptions } from "./fixtures/wall";
 
 async function openWall(page: Page, season = 2026, options: WallMockOptions = {}) {
@@ -66,4 +67,29 @@ test("a 404 shows the not-found screen and nothing about the wall", async ({ pag
   await expect(page.getByRole("heading", { name: "Wall of WC" })).toHaveCount(0);
   await expect(page.getByText(/admin/i)).toHaveCount(0);
   expect(wall.seasons).toEqual(["2026"]);
+});
+
+async function meAs(page: Page, isAdmin: boolean) {
+  await page.route("**/api/me**", async (route) => {
+    const season = Number(new URL(route.request().url()).searchParams.get("season") ?? 2026);
+    return route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ ...meFor(season), is_admin: isAdmin }) });
+  });
+}
+
+test("only the admin finds the Wall of WC row in Tu, and the wall leads back to Tu", async ({ page }) => {
+  await mockWallApi(page);
+  await meAs(page, false);
+  await page.goto("/tu/?season=2026");
+  await expect(page.getByRole("heading", { level: 1, name: "Tu" })).toBeVisible();
+  await expect(page.getByRole("link", { name: /Trofei/ })).toBeVisible();
+  await expect(page.getByRole("link", { name: /Wall of WC/ })).toHaveCount(0);
+
+  await page.unroute("**/api/me**");
+  await meAs(page, true);
+  await page.reload();
+  await page.getByRole("link", { name: /Wall of WC/ }).click();
+  await expect(page).toHaveURL(/\/wall\/\?season=2026/);
+  await expect(page.getByRole("heading", { level: 1, name: "Wall of WC" })).toBeVisible();
+  await page.getByRole("link", { name: "Torna a Tu" }).click();
+  await expect(page).toHaveURL(/\/tu\/\?season=2026/);
 });
