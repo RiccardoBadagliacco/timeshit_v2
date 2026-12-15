@@ -283,7 +283,7 @@ def test_renaming_an_award_for_one_season_leaves_the_others(
     renamed = award_seasons.SeasonAwards(
         categories=(
             award_seasons.CategoryDef(
-                "volume", "Volume", "📦", (variant("trono_oro", title="Re dei Log"),)
+                "volume", "Volume", "volume", (variant("trono_oro", title="Re dei Log"),)
             ),
         ),
         min_logs_rates=1,

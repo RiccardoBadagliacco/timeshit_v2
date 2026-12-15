@@ -1,7 +1,7 @@
 import type { Page } from "@playwright/test";
 import { expect, test } from "./fixtures/test";
 import { meFor } from "./fixtures/data";
-import { mockWallApi, type WallMockOptions } from "./fixtures/wall";
+import { mockWallApi, WALL_2025, type WallMockOptions } from "./fixtures/wall";
 
 async function openWall(page: Page, season = 2026, options: WallMockOptions = {}) {
   const mocks = await mockWallApi(page, options);
@@ -19,23 +19,73 @@ test("the wall shows the totals, the MVP, a tie and the flags of the passport", 
   const mvp = page.getByRole("region", { name: "MVP della stagione" });
   await expect(mvp).toContainText("Riccardo");
   await expect(mvp).toContainText("4 ori · 9 podi");
+  await expect(mvp.locator("svg[data-icon='crown']")).toBeVisible();
 
-  await expect(page.getByRole("region", { name: "VOLUME" })).toBeVisible();
+  const volume = page.getByRole("region", { name: "VOLUME" });
+  await expect(volume).toBeVisible();
+  await expect(volume.locator("h2 svg[data-icon='volume']")).toBeVisible();
+  await expect(volume.getByRole("article", { name: "Trono d'Oro", exact: true }).locator("svg[data-icon='crown']")).toBeVisible();
+  await expect(page.getByRole("article", { name: "Streak", exact: true }).locator("svg[data-icon='flame']")).toBeVisible();
   const streak = page.getByRole("list", { name: "Podio: Streak" }).getByRole("listitem");
   await expect(streak).toHaveCount(2);
-  await expect(streak.first()).toContainText("🥇");
+  await expect(streak.first().getByRole("img", { name: "1° posto" })).toBeVisible();
   await expect(streak.first()).toContainText("Riccardo / Martina");
   await expect(streak.first()).toContainText("16");
-  await expect(streak.last()).toContainText("🥈");
+  await expect(streak.last().getByRole("img", { name: "2° posto" })).toBeVisible();
   await expect(streak.last()).toContainText("Luca");
 
   const passport = page.getByRole("article", { name: "Passaporto d'Oro", exact: true });
   await expect(passport.locator("svg[data-flag='IT']")).toHaveCount(2);
   for (const code of ["IT", "DE", "GB"]) await expect(passport.locator(`svg[data-flag="${code}"]`).first()).toBeVisible();
-  await expect(passport.locator("[data-flag='emoji']")).toHaveCount(1);
+  await expect(passport.locator("svg[data-icon='passport']")).toBeVisible();
+  // A country without a drawn flag shows its code, never the flag emoji.
+  await expect(passport.locator("[data-flag='emoji']")).toBeHidden();
+  await expect(passport.getByText("ZZ", { exact: true })).toBeVisible();
 
   const cities = page.getByRole("list", { name: "Globetrotter", exact: true }).first();
   await expect(cities.getByRole("listitem")).toHaveText(["Torino", "Berlino", "Londra"]);
+});
+
+test("every podium rank has its drawn medal", async ({ page }) => {
+  await openWall(page);
+
+  const trono = page.getByRole("list", { name: "Podio: Trono d'Oro" }).getByRole("listitem");
+  await expect(trono).toHaveCount(3);
+  for (const [at, rank] of [[0, 1], [1, 2], [2, 3]] as const) {
+    const medal = trono.nth(at).getByRole("img", { name: `${rank}° posto` });
+    await expect(medal).toHaveAttribute("data-medal", String(rank));
+    await expect(medal).toContainText(String(rank));
+  }
+});
+
+test("the wall page has no emoji anywhere, not even a flag", async ({ page }) => {
+  await openWall(page);
+  await expect(page.getByRole("article", { name: "Globetrotter", exact: true })).toBeVisible();
+
+  const text = await page.evaluate(() => document.body.innerText);
+  expect(text).toContain("Passaporto d'Oro");
+  expect(text).not.toMatch(/\p{Extended_Pictographic}|\p{Regional_Indicator}/u);
+});
+
+test("an icon key the client has not drawn yet falls back on the trophy", async ({ page }) => {
+  await mockWallApi(page);
+  const unknown = {
+    ...WALL_2025,
+    categories: [
+      {
+        code: "novita",
+        title: "NOVITA",
+        icon: "not-drawn-yet",
+        awards: [{ code: "nuovo", title: "Premio Nuovo", icon: "also-not-drawn", subtitle: "boh", podium: [] }],
+      },
+    ],
+  };
+  await page.route("**/api/wall**", (route) => route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify(unknown) }));
+  await page.goto("/wall/?season=2025");
+
+  const section = page.getByRole("region", { name: "NOVITA" });
+  await expect(section.locator("svg[data-icon='trophy']")).toHaveCount(2);
+  await expect(section.getByRole("article", { name: "Premio Nuovo" })).toBeVisible();
 });
 
 test("the season arrows move ?season= and ask for the wall of that season", async ({ page }) => {

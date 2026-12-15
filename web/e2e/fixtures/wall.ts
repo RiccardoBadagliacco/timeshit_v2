@@ -25,8 +25,8 @@ function place(rank: WallPlaceOut["rank"], ...entries: WallEntryOut[]): WallPlac
   return { rank, entries };
 }
 
-function award(code: string, emoji: string, title: string, subtitle: string, ...podium: WallPlaceOut[]): WallAwardOut {
-  return { code, emoji, title, subtitle, podium };
+function award(code: string, icon: string, title: string, subtitle: string, ...podium: WallPlaceOut[]): WallAwardOut {
+  return { code, icon, title, subtitle, podium };
 }
 
 export const WALL_2026: WallOut = {
@@ -39,11 +39,11 @@ export const WALL_2026: WallOut = {
     {
       code: "volume",
       title: "VOLUME",
-      emoji: "📦",
+      icon: "volume",
       awards: [
         award(
           "trono_oro",
-          "👑",
+          "crown",
           "Trono d'Oro",
           "log totali",
           place(1, entry(RICCARDO, 504, "504")),
@@ -55,11 +55,11 @@ export const WALL_2026: WallOut = {
     {
       code: "costanza",
       title: "COSTANZA",
-      emoji: "⏱️",
+      icon: "costanza",
       awards: [
         award(
           "streak",
-          "🔥",
+          "flame",
           "Streak",
           "giorni consecutivi",
           place(1, entry(RICCARDO, 16, "16"), entry(MARTINA, 16, "16")),
@@ -70,11 +70,11 @@ export const WALL_2026: WallOut = {
     {
       code: "viaggi",
       title: "VIAGGI",
-      emoji: "✈️",
+      icon: "viaggi",
       awards: [
         award(
           "passaporto",
-          "🛂",
+          "passport",
           "Passaporto d'Oro",
           "stati",
           place(1, entry(RICCARDO, 3, "3", ["IT", "DE", "GB"])),
@@ -82,7 +82,7 @@ export const WALL_2026: WallOut = {
         ),
         award(
           "globetrotter",
-          "🌍",
+          "globe",
           "Globetrotter",
           "città",
           place(1, entry(RICCARDO, 3, "3", ["Torino", "Berlino", "Londra"])),
@@ -103,8 +103,8 @@ export const WALL_2025: WallOut = {
     {
       code: "volume",
       title: "VOLUME",
-      emoji: "📦",
-      awards: [award("trono_oro", "👑", "Trono d'Oro", "log totali", place(1, entry(LUCA, 80, "80")))],
+      icon: "volume",
+      awards: [award("trono_oro", "crown", "Trono d'Oro", "log totali", place(1, entry(LUCA, 80, "80")))],
     },
   ],
 };

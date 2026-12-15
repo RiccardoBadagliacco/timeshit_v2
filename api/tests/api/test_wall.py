@@ -8,7 +8,7 @@ from tests.api.conftest import JAN_2_2027
 from tests.api.wall_support import ADMIN_TG, at, build_client, log
 
 TOP_KEYS = {"season", "seasons", "as_of", "totals", "categories", "mvp"}
-AWARD_KEYS = {"code", "title", "emoji", "subtitle", "podium"}
+AWARD_KEYS = {"code", "title", "icon", "subtitle", "podium"}
 ENTRY_KEYS = {"user", "value", "display", "detail"}
 PLAYER_KEYS = {"handle", "username", "first_name", "photo_url"}
 PUBLISHED_2026 = {
@@ -17,6 +17,23 @@ PUBLISHED_2026 = {
     "consistenza": ["standard_oro", "re_palline", "roccia_pura", "idraulico"],
     "taglia": ["peso_massimo", "boss_xl", "minimalista"],
     "viaggi": ["passaporto", "globetrotter"],
+}
+PUBLISHED_ICONS = {
+    "trono_oro": "crown",
+    "kg_totali": "scale",
+    "trono_tappo": "cork",
+    "streak": "flame",
+    "orologio_svizzero": "watch",
+    "collezionista": "collection",
+    "standard_oro": "sparkle",
+    "re_palline": "pellets",
+    "roccia_pura": "rock",
+    "idraulico": "plunger",
+    "peso_massimo": "heavy",
+    "boss_xl": "bomb",
+    "minimalista": "pinch",
+    "passaporto": "passport",
+    "globetrotter": "globe",
 }
 
 
@@ -98,11 +115,21 @@ def test_exact_shape_and_published_categories(wall, migrated_session, make_user,
         "TAGLIA",
         "VIAGGI",
     ]
+    assert [c["icon"] for c in response["categories"]] == [
+        "volume",
+        "costanza",
+        "consistenza",
+        "taglia",
+        "viaggi",
+    ]
+    assert {a["code"]: a["icon"] for c in response["categories"] for a in c["awards"]} == (
+        PUBLISHED_ICONS
+    )
     award = response["categories"][0]["awards"][0]
     assert set(award) == AWARD_KEYS
-    assert (award["title"], award["emoji"], award["subtitle"]) == (
+    assert (award["title"], award["icon"], award["subtitle"]) == (
         "Trono d'Oro",
-        "👑",
+        "crown",
         "log totali",
     )
     (place,) = award["podium"]

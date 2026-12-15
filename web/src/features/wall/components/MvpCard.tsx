@@ -4,6 +4,7 @@ import { cn } from "@/lib/cn";
 import { playerName } from "@/lib/format";
 import { mvpText } from "../lib/format";
 import type { WallMvpOut } from "../types";
+import { WallIcon } from "./WallIcon";
 
 interface MvpCardProps {
   mvp: WallMvpOut;
@@ -25,9 +26,7 @@ export function MvpCard({ mvp, index }: MvpCardProps) {
         <p className="m-0 font-display text-stat leading-none break-words">{playerName(mvp.user)}</p>
         <p className="m-0 text-small font-black">{mvpText(mvp)}</p>
       </div>
-      <span aria-hidden="true" className="flex-none -rotate-6 text-hero leading-none">
-        👑
-      </span>
+      <WallIcon icon="crown" size={34} className="-rotate-6" />
     </section>
   );
 }

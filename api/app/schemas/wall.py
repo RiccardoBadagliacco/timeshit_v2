@@ -29,7 +29,7 @@ class WallPlaceOut(BaseModel):
 class WallAwardOut(BaseModel):
     code: str
     title: str
-    emoji: str
+    icon: str = Field(description="Stable kebab-case icon key, drawn by the client.")
     subtitle: str
     podium: list[WallPlaceOut] = Field(
         description="Up to three rank groups; empty if nobody qualifies."
@@ -39,7 +39,7 @@ class WallAwardOut(BaseModel):
 class WallCategoryOut(BaseModel):
     code: str
     title: str
-    emoji: str
+    icon: str = Field(description="Stable kebab-case icon key, drawn by the client.")
     awards: list[WallAwardOut]
 
 

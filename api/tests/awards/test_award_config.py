@@ -1,3 +1,5 @@
+import re
+
 import pytest
 
 from app.awards.registry import AWARDS
@@ -11,6 +13,13 @@ def every_set():
 def test_registry_is_keyed_by_the_award_code():
     assert all(code == award.code for code, award in AWARDS.items())
     assert all(a.direction in ("desc", "asc") for a in AWARDS.values())
+
+
+def test_every_award_and_category_carries_a_kebab_case_icon_key():
+    key = re.compile(r"[a-z]+(-[a-z]+)*")
+    categories = [c for season_set in every_set() for c in season_set.categories]
+    icons = [a.icon for a in AWARDS.values()] + [c.icon for c in categories]
+    assert all(key.fullmatch(icon) for icon in icons)
 
 
 @pytest.mark.parametrize("season_set", every_set())
