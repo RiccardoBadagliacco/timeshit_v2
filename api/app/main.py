@@ -23,6 +23,7 @@ from app.routes.me import router as me_router
 from app.routes.seasons import router as seasons_router
 from app.routes.water import router as water_router
 from app.routes.wrapped import router as wrapped_router
+from app.security import access_log
 from app.security.headers import SecurityHeadersMiddleware
 from app.security.rate_limit import TokenBucketLimiter
 from app.services.map_proxy import MapProxy
@@ -89,6 +90,7 @@ def create_app(
 ) -> FastAPI:
     settings = settings or get_api_settings()
     validate_config(settings)
+    access_log.install()
     checker = membership_checker or _default_membership_checker(settings)
 
     @asynccontextmanager

@@ -2,6 +2,7 @@
 
 import datetime as dt
 import json
+import re
 
 from sqlalchemy.orm import Session
 
@@ -109,6 +110,14 @@ def set_member(db: Session, user_id: int, is_member: bool) -> None:
 
 def raw(body: object) -> str:
     return json.dumps(body, ensure_ascii=False)
+
+
+_UUID = re.compile(r"[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}")
+
+
+def raw_without_uuids(body: object) -> str:
+    # Random uuid hex can hold any digit run: numeric needles are checked with ids blanked.
+    return _UUID.sub("<uuid>", raw(body))
 
 
 def keys_of(value: object) -> set[str]:

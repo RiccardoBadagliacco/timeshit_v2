@@ -21,7 +21,7 @@ from tests.api.social.support import (
     feed,
     integers_outside,
     keys_of,
-    raw,
+    raw_without_uuids,
     react,
     seed,
     set_member,
@@ -144,7 +144,7 @@ def test_the_feed_never_carries_coordinates_private_notes_or_internal_ids(alice,
         ),
     ]
     body = feed(alice)
-    serialized = raw(body)
+    serialized = raw_without_uuids(body)
     assert len(body["items"]) == 3
     for needle in ("segreto-di-bob-xyz", "segreto-di-alice-xyz", "4217", "4218", "4219"):
         assert needle not in serialized

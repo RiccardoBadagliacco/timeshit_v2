@@ -16,7 +16,7 @@ from tests.api.social.support import (
     OLD,
     feed,
     keys_of,
-    raw,
+    raw_without_uuids,
     react,
     seed,
     set_member,
@@ -196,7 +196,7 @@ def test_the_response_never_carries_internal_identifiers_or_private_data(alice, 
     entry = seed(db, bob, point=(45.46427, 9.18951), accuracy=4217, note="priv", note_private=True)
     response = react(alice, entry.public_id, "flush")
     body = response.json()
-    serialized = raw(body)
+    serialized = raw_without_uuids(body)
     assert keys_of(body) == {"id", "reactions", "emoji", "count", "mine"}
     for needle in ("45.464", "9.189", "4217", "priv", str(ALICE_TG)):
         assert needle not in serialized
