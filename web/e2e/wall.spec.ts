@@ -26,11 +26,15 @@ test("the wall shows the totals, the MVP, a tie and the flags of the passport", 
   await expect(volume.locator("h2 svg[data-icon='volume']")).toBeVisible();
   await expect(volume.getByRole("article", { name: "Trono d'Oro", exact: true }).locator("svg[data-icon='crown']")).toBeVisible();
   await expect(page.getByRole("article", { name: "Streak", exact: true }).locator("svg[data-icon='flame']")).toBeVisible();
-  const streak = page.getByRole("list", { name: "Podio: Streak" }).getByRole("listitem");
+  const streak = page.getByRole("list", { name: "Podio: Streak" }).locator(":scope > li");
   await expect(streak).toHaveCount(2);
   await expect(streak.first().getByRole("img", { name: "1° posto" })).toBeVisible();
-  await expect(streak.first()).toContainText("Riccardo / Martina");
+  await expect(streak.first()).toContainText("PARI MERITO · 2");
   await expect(streak.first()).toContainText("16");
+  const tied = streak.first().getByRole("list", { name: "Pari merito: Riccardo, Martina" }).getByRole("listitem");
+  await expect(tied).toHaveCount(2);
+  await expect(tied.first()).toContainText("Riccardo");
+  await expect(tied.last()).toContainText("Martina");
   await expect(streak.last().getByRole("img", { name: "2° posto" })).toBeVisible();
   await expect(streak.last()).toContainText("Luca");
 
