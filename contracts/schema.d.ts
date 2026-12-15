@@ -437,6 +437,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/stats": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Stats */
+        get: operations["get_stats_stats_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/wall": {
         parameters: {
             query?: never;
@@ -861,6 +878,18 @@ export interface components {
              * Format: date
              */
             date: string;
+        };
+        /** DistributionOut */
+        DistributionOut: {
+            /** Code */
+            code: string;
+            /** Count */
+            count: number;
+            /**
+             * Pct
+             * @description Share of the logs that carry this kind of code, in percent.
+             */
+            pct: number;
         };
         /** DuelOut */
         DuelOut: {
@@ -1543,6 +1572,160 @@ export interface components {
             weight_g: number;
             /** Xp */
             xp: number;
+        };
+        /** StatsCityOut */
+        StatsCityOut: {
+            /** Count */
+            count: number;
+            /** Country Code */
+            country_code: string;
+            /** Name */
+            name: string;
+        };
+        /** StatsCountryOut */
+        StatsCountryOut: {
+            /** Code */
+            code: string;
+            /** Count */
+            count: number;
+        };
+        /** StatsMonthOut */
+        StatsMonthOut: {
+            /** Kg */
+            kg: number;
+            /** Logs */
+            logs: number;
+            /**
+             * Month
+             * @description YYYY-MM, local time.
+             */
+            month: string;
+        };
+        /** StatsOut */
+        StatsOut: {
+            /**
+             * As Of
+             * @description Last local day with a log in the season.
+             */
+            as_of: string | null;
+            /**
+             * By Hour
+             * @description Logs per local hour of day, 24 values.
+             */
+            by_hour: number[];
+            /**
+             * By Month
+             * @description Every month from the first to the last with a log, ascending.
+             */
+            by_month: components["schemas"]["StatsMonthOut"][];
+            /**
+             * By Weekday
+             * @description Logs per local weekday, Monday first, 7 values.
+             */
+            by_weekday: number[];
+            /**
+             * Cities
+             * @description Top 10, suburbs folded into their metro.
+             */
+            cities: components["schemas"]["StatsCityOut"][];
+            /** Consistency */
+            consistency: components["schemas"]["DistributionOut"][];
+            /**
+             * Countries
+             * @description Most logs first.
+             */
+            countries: components["schemas"]["StatsCountryOut"][];
+            /** Location */
+            location: components["schemas"]["DistributionOut"][];
+            /**
+             * Players
+             * @description Most logs first.
+             */
+            players: components["schemas"]["StatsPlayerOut"][];
+            /**
+             * Records
+             * @description Empty when nobody has logged.
+             */
+            records: components["schemas"]["StatsRecordOut"][];
+            /** Season */
+            season: number;
+            /**
+             * Shape
+             * @description Only logs that carry a shape.
+             */
+            shape: components["schemas"]["DistributionOut"][];
+            /** Size */
+            size: components["schemas"]["DistributionOut"][];
+            totals: components["schemas"]["StatsTotalsOut"];
+        };
+        /** StatsPlayerOut */
+        StatsPlayerOut: {
+            /** Kg */
+            kg: number;
+            /**
+             * Last Log
+             * @description Local day of the player's latest log.
+             */
+            last_log: string | null;
+            /** Logs */
+            logs: number;
+            /** Logs Per Day */
+            logs_per_day: number;
+            /**
+             * Normal Pct
+             * @description Share of the player's logs with a normal consistency.
+             */
+            normal_pct: number;
+            /**
+             * Share Pct
+             * @description Share of the group's logs, in percent.
+             */
+            share_pct: number;
+            /** Streak Max */
+            streak_max: number;
+            user: components["schemas"]["PlayerOut"];
+        };
+        /** StatsRecordOut */
+        StatsRecordOut: {
+            /** Code */
+            code: string;
+            /** Date */
+            date: string | null;
+            /**
+             * Display
+             * @description The value as shown: "7", "05:12".
+             */
+            display: string;
+            /** Title */
+            title: string;
+            /** @description Null for records of the whole group. */
+            user: components["schemas"]["PlayerOut"] | null;
+            /** Value */
+            value: number;
+        };
+        /** StatsTotalsOut */
+        StatsTotalsOut: {
+            /**
+             * Active Days
+             * @description Local days with at least one log.
+             */
+            active_days: number;
+            /**
+             * Avg Weight G
+             * @description Mean weight of one log, in grams.
+             */
+            avg_weight_g: number;
+            /** Kg */
+            kg: number;
+            /** Logs */
+            logs: number;
+            /**
+             * Logs Per Day
+             * @description Logs over the days of the season so far.
+             */
+            logs_per_day: number;
+            /** Players */
+            players: number;
         };
         /**
          * TargetOut
@@ -2578,6 +2761,44 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["SeasonOut"];
+                };
+            };
+        };
+    };
+    get_stats_stats_get: {
+        parameters: {
+            query?: {
+                season?: number | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StatsOut"];
+                };
+            };
+            /** @description season_not_found: unknown season */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };

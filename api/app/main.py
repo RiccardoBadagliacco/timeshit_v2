@@ -24,6 +24,7 @@ from app.routes.maps import router as maps_router
 from app.routes.me import router as me_router
 from app.routes.reminders import router as reminders_router
 from app.routes.seasons import router as seasons_router
+from app.routes.stats import router as stats_router
 from app.routes.wall import router as wall_router
 from app.routes.wrapped import router as wrapped_router
 from app.security import access_log
@@ -165,6 +166,7 @@ def create_app(
     app.include_router(reminders_router)
     app.include_router(challenge_router)
     app.include_router(wall_router)
+    app.include_router(stats_router)
     if settings.TELEGRAM_WEBHOOK_SECRET is not None:
         from app.bot.webhook import router as telegram_webhook_router
 
