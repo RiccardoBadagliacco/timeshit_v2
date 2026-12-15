@@ -188,6 +188,41 @@ def test_home_coordinates_dropped(legacy, legacy_engine, target):
     assert report.home_coords_dropped == 1
 
 
+def test_resolved_place_survives_a_delta_and_resets_when_the_position_moves(
+    legacy, legacy_engine, target
+):
+    uid = legacy.user(1001)
+    kept = legacy.entry(uid, naive(2026, 2, 1), location="work", lat=45.2, lng=9.2)
+    moved = legacy.entry(uid, naive(2026, 2, 2), location="work", lat=45.3, lng=9.3)
+    run(legacy_engine, target)
+    target.execute(
+        text(
+            "INSERT INTO geo_city (geoname_id, name, country_code, lat, lng, population) "
+            "VALUES (1, 'Somewhere', 'IT', 45.2, 9.2, 1000)"
+        )
+    )
+    target.execute(
+        text(
+            "UPDATE poop_entry SET city_id = 1, country_code = 'IT', geo_resolved_at = :t"
+        ),
+        {"t": NOW},
+    )
+    target.expire_all()
+    legacy.execute("UPDATE poopentry SET lat = 46.0, lng = 10.0 WHERE id = :id", id=moved)
+
+    report = run(legacy_engine, target)
+
+    by_legacy = {e.legacy_id: e for e in entries(target)}
+    assert by_legacy[kept].city_id == 1 and by_legacy[kept].geo_resolved_at == NOW
+    assert (by_legacy[moved].lat, by_legacy[moved].lng) == (46.0, 10.0)
+    assert (
+        by_legacy[moved].city_id,
+        by_legacy[moved].country_code,
+        by_legacy[moved].geo_resolved_at,
+    ) == (None, None, None)
+    assert report.tables["poop_entry"].updated == 1
+
+
 def test_legacy_achievement_copied_engine_not_duplicated(legacy, legacy_engine, target):
     uid = legacy.user(1001)
     for i in range(5):

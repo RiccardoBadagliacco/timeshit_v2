@@ -243,7 +243,10 @@ def _port_entries(
         if entry.deleted_by == DELETED_BY_USER:
             report.skipped["entry_deleted_by_user"] += 1
             continue
+        moved = (entry.lat, entry.lng) != (values["lat"], values["lng"])
         changed = _assign(entry, values)
+        if moved:
+            entry.city_id = entry.country_code = entry.geo_resolved_at = None
         if entry.deleted_at is not None:
             entry.deleted_at = None
             entry.deleted_by = None
