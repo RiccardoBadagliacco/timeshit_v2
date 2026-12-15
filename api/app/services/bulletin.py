@@ -75,7 +75,7 @@ def local_hour():
     return cast(func.extract("hour", _local_time()), Integer)
 
 
-def _minute_of_day():
+def minute_of_day():
     return local_hour() * 60 + cast(func.extract("minute", _local_time()), Integer)
 
 
@@ -107,22 +107,26 @@ def _period(session: Session, season: Season, now: dt.datetime) -> Period:
     return Period(first, max(first, last))
 
 
-def circular_timing(minutes: Sequence[int]) -> float:
-    """1 minus the circular standard deviation of clock times over 180 min, floored at 0.
+def circular_spread_min(minutes: Sequence[int]) -> float:
+    """Circular standard deviation of clock times, in minutes; infinite when they cancel out.
 
     Minutes are mapped to angles so 23:50 and 00:10 are 20 minutes apart, not 23 hours.
     """
-    if len(minutes) < 2:
-        return 1.0
     angles = [math.tau * m / MINUTES_IN_DAY for m in minutes]
     resultant = math.hypot(
         sum(math.cos(a) for a in angles) / len(angles),
         sum(math.sin(a) for a in angles) / len(angles),
     )
     if resultant <= 0:
-        return 0.0
-    spread_min = math.sqrt(-2 * math.log(min(1.0, resultant))) * MINUTES_IN_DAY / math.tau
-    return max(0.0, 1 - spread_min / TIMING_SPREAD_MIN)
+        return math.inf
+    return math.sqrt(-2 * math.log(min(1.0, resultant))) * MINUTES_IN_DAY / math.tau
+
+
+def circular_timing(minutes: Sequence[int]) -> float:
+    """1 minus the circular standard deviation of clock times over 180 min, floored at 0."""
+    if len(minutes) < 2:
+        return 1.0
+    return max(0.0, 1 - circular_spread_min(minutes) / TIMING_SPREAD_MIN)
 
 
 def _window(
@@ -140,7 +144,7 @@ def _window(
             PoopEntry.local_date,
             PoopEntry.consistency,
             func.count(),
-            func.min(_minute_of_day()),
+            func.min(minute_of_day()),
         )
         .where(
             *_mine(season_id, user_id),
