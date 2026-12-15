@@ -32,6 +32,9 @@
   --color-live: #e5382b;
   --color-danger: #ff5d6c;
   --color-danger-edge: #a82c3d;
+  --color-medal-gold: #f5b82e;
+  --color-medal-silver: #d9dcef;
+  --color-medal-bronze: #d08a4e;
 
   --radius-chip: 12px;
   --radius-tile: 16px;

@@ -6,7 +6,8 @@ Adding, removing or renaming an award for a season is a change in this file only
 - drop it: take the code out of the list;
 - rename it for one season only: list `variant("code", title="...")` instead of the bare code,
   so the other seasons keep the old name; to rename it everywhere, edit its `AwardDef`;
-- a brand-new award is one new `AwardDef` in `registry.py` plus its code here.
+- a brand-new award is one new `AwardDef` in `registry.py` (with its `icon` key) plus its code here;
+  a category carries an `icon` key too, drawn by the client like the awards' ones.
 
 A season without an entry in `SEASON_AWARDS` uses `DEFAULT_AWARDS`; set that to None and such a
 season has no Wall (404). Seasons are frozen once over: give the next year its own entry instead of
@@ -28,7 +29,7 @@ def variant(code: str, **changes: object) -> AwardDef:
 class CategoryDef:
     code: str
     title: str
-    emoji: str
+    icon: str
     awards: tuple[AwardRef, ...]
 
 
@@ -42,16 +43,18 @@ class SeasonAwards:
 
 SEASON_2026 = SeasonAwards(
     categories=(
-        CategoryDef("volume", "VOLUME", "📦", ("trono_oro", "kg_totali", "trono_tappo")),
-        CategoryDef("costanza", "COSTANZA", "⏱️", ("streak", "orologio_svizzero", "collezionista")),
+        CategoryDef("volume", "VOLUME", "volume", ("trono_oro", "kg_totali", "trono_tappo")),
+        CategoryDef(
+            "costanza", "COSTANZA", "costanza", ("streak", "orologio_svizzero", "collezionista")
+        ),
         CategoryDef(
             "consistenza",
             "CONSISTENZA",
-            "🧪",
+            "consistenza",
             ("standard_oro", "re_palline", "roccia_pura", "idraulico"),
         ),
-        CategoryDef("taglia", "TAGLIA", "📏", ("peso_massimo", "boss_xl", "minimalista")),
-        CategoryDef("viaggi", "VIAGGI", "✈️", ("passaporto", "globetrotter")),
+        CategoryDef("taglia", "TAGLIA", "taglia", ("peso_massimo", "boss_xl", "minimalista")),
+        CategoryDef("viaggi", "VIAGGI", "viaggi", ("passaporto", "globetrotter")),
     ),
     min_logs_rates=50,
 )

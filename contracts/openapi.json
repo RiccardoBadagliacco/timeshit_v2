@@ -3048,8 +3048,9 @@
             "title": "Code",
             "type": "string"
           },
-          "emoji": {
-            "title": "Emoji",
+          "icon": {
+            "description": "Stable kebab-case icon key, drawn by the client.",
+            "title": "Icon",
             "type": "string"
           },
           "podium": {
@@ -3072,7 +3073,7 @@
         "required": [
           "code",
           "title",
-          "emoji",
+          "icon",
           "subtitle",
           "podium"
         ],
@@ -3092,8 +3093,9 @@
             "title": "Code",
             "type": "string"
           },
-          "emoji": {
-            "title": "Emoji",
+          "icon": {
+            "description": "Stable kebab-case icon key, drawn by the client.",
+            "title": "Icon",
             "type": "string"
           },
           "title": {
@@ -3104,7 +3106,7 @@
         "required": [
           "code",
           "title",
-          "emoji",
+          "icon",
           "awards"
         ],
         "title": "WallCategoryOut",

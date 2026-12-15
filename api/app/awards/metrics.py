@@ -13,9 +13,10 @@ from math import isfinite
 from sqlalchemy import ColumnElement, func, select
 from sqlalchemy.orm import Session
 
-from app.models import GeoCity, PoopEntry, Season, UserAchievement, UserSeasonStats
+from app.models import PoopEntry, Season, UserAchievement, UserSeasonStats
 from app.services.arena import kg_of
 from app.services.bulletin import circular_spread_min, minute_of_day
+from app.services.metro import metros_of
 
 RATIO_DECIMALS = 4
 MINUTES_IN_HOUR = 60
@@ -131,14 +132,22 @@ def countries(session: Session, season: Season) -> dict[int, MetricValue]:
 
 
 def cities(session: Session, season: Season) -> dict[int, MetricValue]:
-    name = func.coalesce(GeoCity.name_it, GeoCity.name)
+    """Distinct real cities per user: a suburb or nearby town counts as its metro (`services.metro`)
+    and the places are named after the metro."""
     rows = session.execute(
-        select(PoopEntry.user_id, PoopEntry.city_id, name, func.count())
-        .join(GeoCity, GeoCity.geoname_id == PoopEntry.city_id)
-        .where(*_live(season))
-        .group_by(PoopEntry.user_id, PoopEntry.city_id, name)
+        select(PoopEntry.user_id, PoopEntry.city_id, func.count())
+        .where(*_live(season), PoopEntry.city_id.is_not(None))
+        .group_by(PoopEntry.user_id, PoopEntry.city_id)
+    ).all()
+    metros = metros_of(session, {city_id for _, city_id, _ in rows})
+    logs: defaultdict[tuple[int, int], int] = defaultdict(int)
+    for user_id, city_id, n in rows:
+        if city_id in metros:
+            logs[user_id, metros[city_id].geoname_id] += n
+    names = {metro.geoname_id: metro.name for metro in metros.values()}
+    return _distinct_places(
+        (user_id, names[metro_id], n) for (user_id, metro_id), n in logs.items()
     )
-    return _distinct_places((user_id, city, n) for user_id, _, city, n in rows)
 
 
 logs_by_user = count_where()

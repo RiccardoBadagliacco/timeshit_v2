@@ -72,7 +72,7 @@ def build_wall(
         return WallAwardOut(
             code=award.code,
             title=award.title,
-            emoji=award.emoji,
+            icon=award.icon,
             subtitle=award.subtitle,
             podium=[
                 WallPlaceOut(
@@ -93,7 +93,7 @@ def build_wall(
             WallCategoryOut(
                 code=c.code,
                 title=c.title,
-                emoji=c.emoji,
+                icon=c.icon,
                 awards=[by_code[resolve(ref).code] for ref in c.awards],
             )
             for c in awards.categories

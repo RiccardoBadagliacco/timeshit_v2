@@ -1,13 +1,13 @@
 import type { WallAwardOut, WallPlaceOut } from "../types";
 
-const MEDALS: Record<WallPlaceOut["rank"], { emoji: string; label: string }> = {
-  1: { emoji: "🥇", label: "1° posto" },
-  2: { emoji: "🥈", label: "2° posto" },
-  3: { emoji: "🥉", label: "3° posto" },
+const MEDAL_LABELS: Record<WallPlaceOut["rank"], string> = {
+  1: "1° posto",
+  2: "2° posto",
+  3: "3° posto",
 };
 
-export function medalOf(rank: WallPlaceOut["rank"]) {
-  return MEDALS[rank];
+export function medalLabel(rank: WallPlaceOut["rank"]): string {
+  return MEDAL_LABELS[rank];
 }
 
 export type DetailKind = "flags" | "cities";

@@ -1664,8 +1664,11 @@ export interface components {
         WallAwardOut: {
             /** Code */
             code: string;
-            /** Emoji */
-            emoji: string;
+            /**
+             * Icon
+             * @description Stable kebab-case icon key, drawn by the client.
+             */
+            icon: string;
             /**
              * Podium
              * @description Up to three rank groups; empty if nobody qualifies.
@@ -1682,8 +1685,11 @@ export interface components {
             awards: components["schemas"]["WallAwardOut"][];
             /** Code */
             code: string;
-            /** Emoji */
-            emoji: string;
+            /**
+             * Icon
+             * @description Stable kebab-case icon key, drawn by the client.
+             */
+            icon: string;
             /** Title */
             title: string;
         };

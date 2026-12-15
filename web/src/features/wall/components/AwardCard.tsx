@@ -2,6 +2,7 @@ import { stagger } from "@/components/ui/stagger";
 import { cn } from "@/lib/cn";
 import type { WallAwardOut } from "../types";
 import { PodiumRow } from "./PodiumRow";
+import { WallIcon } from "./WallIcon";
 
 interface AwardCardProps {
   award: WallAwardOut;
@@ -20,8 +21,8 @@ export function AwardCard({ award, index }: AwardCardProps) {
         )}
       >
         <header className="flex items-center gap-2.5">
-          <span aria-hidden="true" className="flex size-[38px] flex-none items-center justify-center rounded-[11px] bg-ink text-title leading-none">
-            {award.emoji}
+          <span className="flex size-[38px] flex-none items-center justify-center rounded-[11px] bg-ink text-sun">
+            <WallIcon icon={award.icon} size={24} />
           </span>
           <div className="flex min-w-0 flex-col gap-0.5">
             <h3 className="m-0 font-display text-name leading-tight">{award.title}</h3>

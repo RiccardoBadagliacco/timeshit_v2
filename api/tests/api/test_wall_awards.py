@@ -9,6 +9,16 @@ from app.services.season_catalog import ensure_season_catalog
 from app.services.seasons import season_by_year
 from tests.api.bulletin_support import add_city
 from tests.api.wall_support import at, entry_of, log, podium_of
+from tests.services.metro_support import (
+    AGRIGENTO,
+    CIACULLI,
+    CINISI,
+    LISSONE,
+    MENFI,
+    MILANO,
+    PALERMO,
+    add_geo_cities,
+)
 
 
 @pytest.fixture
@@ -266,6 +276,49 @@ def test_globetrotter_counts_distinct_cities_and_lists_their_names(wall, migrate
     assert entry_of(body, "globetrotter", "Bea")["detail"] == ["Milano"]
 
 
+def test_globetrotter_counts_real_cities_so_suburbs_fold_into_their_metro(
+    wall, migrated_session, people
+):
+    add_geo_cities(migrated_session)
+    where = {
+        "palermo": PALERMO[0],
+        "ciaculli": CIACULLI[0],
+        "cinisi": CINISI[0],
+        "menfi": MENFI[0],
+        "agrigento": AGRIGENTO[0],
+        "milano": MILANO[0],
+        "lissone": LISSONE[0],
+    }
+    visits = {
+        "Ann": ("ciaculli", "palermo", "cinisi", "menfi", "milano", "milano", "milano"),
+        "Bea": ("lissone", "lissone", "milano", "agrigento"),
+        "Cal": ("ciaculli", "cinisi"),
+    }
+    for name, towns in visits.items():
+        for n, town in enumerate(towns):
+            log(
+                migrated_session,
+                people[name],
+                at(2026, 12, 1 + n, 8),
+                city_id=where[town],
+                country="IT",
+            )
+    body = wall()
+    assert podium_of(body, "globetrotter") == [(1, ["Ann"]), (2, ["Bea"]), (3, ["Cal"])]
+    ann = entry_of(body, "globetrotter", "Ann")
+    assert (ann["value"], ann["display"], ann["detail"]) == (
+        3.0,
+        "3",
+        ["Milano", "Palermo", "Menfi"],
+    )
+    bea = entry_of(body, "globetrotter", "Bea")
+    assert (bea["value"], bea["detail"]) == (2.0, ["Milano", "Agrigento"])
+    cleo = entry_of(body, "globetrotter", "Cal")
+    assert (cleo["value"], cleo["detail"]) == (1.0, ["Palermo"])
+    assert podium_of(body, "passaporto") == [(1, ["Ann", "Bea", "Cal"])]
+    assert entry_of(body, "passaporto", "Ann")["detail"] == ["IT"]
+
+
 def test_mvp_is_the_player_with_most_first_places(wall, migrated_session, people, small_floor):
     logs(migrated_session, people["Ann"], 3, weight_g=100, consistency="dura")
     logs(migrated_session, people["Bea"], 2, weight_g=900, first_day=10)
@@ -283,7 +336,7 @@ def test_renaming_an_award_for_one_season_leaves_the_others(
     renamed = award_seasons.SeasonAwards(
         categories=(
             award_seasons.CategoryDef(
-                "volume", "Volume", "📦", (variant("trono_oro", title="Re dei Log"),)
+                "volume", "Volume", "volume", (variant("trono_oro", title="Re dei Log"),)
             ),
         ),
         min_logs_rates=1,
