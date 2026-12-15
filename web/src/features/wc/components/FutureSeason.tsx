@@ -15,7 +15,7 @@ import { SeasonResetCard } from "./SeasonResetCard";
 // The countdown shows minutes: a refresh every 15s keeps it within a quarter of a minute without waking the page often.
 const CLOCK_STEP_MS = 15_000;
 
-const RESET_ITEMS = ["kg e classifica", "Il secchio", "La streak"] as const;
+const RESET_ITEMS = ["Livello e XP", "Trofei", "kg e classifica", "Il secchio", "La streak"] as const;
 
 interface FutureSeasonProps {
   season: number;
@@ -48,7 +48,7 @@ export function FutureSeason({ season, info, current, onGoCurrent }: FutureSeaso
       <SeasonResetCard year={season} previousYear={previousYear} startsAt={startsAt} now={now} />
       <div className="grid animate-slide-up grid-cols-2 gap-2.5 stagger-1">
         <ResetList title="SI AZZERA" items={RESET_ITEMS} tone="dark" />
-        <ResetList title="RESTA TUO" items={keptItems(me.data)} tone="light" />
+        <ResetList title="RESTA TUO" items={keptItems(previousYear, me.data)} tone="light" />
       </div>
       {current && <FutureArena current={current.year} next={season} />}
       {current && (

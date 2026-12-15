@@ -313,8 +313,10 @@ test("a season that has not started announces the reset and offers no log form",
   await expect(reset).toContainText("30MINUTI");
 
   await expect(page.getByRole("region", { name: "SI AZZERA", exact: true })).toBeVisible();
-  await expect(page.getByRole("region", { name: "RESTA TUO", exact: true })).toContainText("Livello 7 e XP");
-  await expect(page.getByRole("region", { name: "RESTA TUO", exact: true })).toContainText("I 22 trofei");
+  await expect(page.getByRole("region", { name: "SI AZZERA", exact: true })).toContainText("Livello e XP");
+  await expect(page.getByRole("region", { name: "SI AZZERA", exact: true })).toContainText("Trofei");
+  await expect(page.getByRole("region", { name: "RESTA TUO", exact: true })).toContainText("I 22 trofei del 2026");
+  await expect(page.getByRole("region", { name: "RESTA TUO", exact: true })).not.toContainText("Livello");
 
   const frame = page.getByRole("link", { name: /Cornice di stagione/ });
   await expect(frame).toContainText("#4");

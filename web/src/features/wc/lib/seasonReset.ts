@@ -52,13 +52,13 @@ export function seasonHandover(nextStartsAt: number): SeasonHandover {
   };
 }
 
-/** What a player keeps when the buckets reset; the numbers are the running season's, so they wait for /me. */
-export function keptItems(me: MeOut | undefined): string[] {
+/** Every season restarts from zero: what stays is the closing season, readable from the archive. */
+export function keptItems(previousYear: number, me: MeOut | undefined): string[] {
   const trophies = me?.achievements_unlocked ?? 0;
-  let trophyLine = "I trofei";
-  if (trophies === 1) trophyLine = "Il trofeo";
-  else if (trophies > 1) trophyLine = `I ${trophies} trofei`;
-  return [me ? `Livello ${me.level} e XP` : "Livello e XP", trophyLine, "Il Diario"];
+  let trophyLine = `I trofei del ${previousYear}`;
+  if (trophies === 1) trophyLine = `Il trofeo del ${previousYear}`;
+  else if (trophies > 1) trophyLine = `I ${trophies} trofei del ${previousYear}`;
+  return [`Il Diario ${previousYear}`, trophyLine, `Il Wrapped ${previousYear}`];
 }
 
 /** Rank badge and sentence of the "Cornice di stagione" card, about the running season's podium. */
