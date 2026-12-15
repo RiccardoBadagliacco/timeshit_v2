@@ -61,8 +61,8 @@ function SessionDetails({ session, config, now, action }: SessionDetailsProps) {
       </div>
       {session.tags.length > 0 && (
         <ul aria-label="Tag" className="m-0 flex list-none flex-wrap gap-1.5 p-0">
-          {session.tags.map((tag) => (
-            <li key={tag} className="rounded-pill bg-ink/10 px-2 py-1 text-label font-black text-ink-mute">
+          {session.tags.map((tag, i) => (
+            <li key={`${i}-${tag}`} className="rounded-pill bg-ink/10 px-2 py-1 text-label font-black text-ink-mute">
               {tagLabel(tag)}
             </li>
           ))}

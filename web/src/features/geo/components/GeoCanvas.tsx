@@ -202,6 +202,10 @@ export default function GeoCanvas({ sessions, config, fitKey, canRecenter }: Geo
     sessionsRef.current = sessions;
   }, [sessions]);
 
+  useEffect(() => {
+    setSelection(null);
+  }, [fitKey]);
+
   // Frame first, then place the markers: they are merged by their distance on screen, so they need the final camera.
   useEffect(() => {
     if (status !== "ready" || fitKey === null || lastFit.current === fitKey) return;
