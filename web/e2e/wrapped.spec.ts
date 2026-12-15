@@ -291,7 +291,8 @@ test("the skeleton takes the room of the recap: the page does not jump when the 
   await expect(recap(page)).toContainText("267");
   const after = await page.evaluate(() => document.documentElement.scrollHeight);
 
-  expect(Math.abs(after - before)).toBeLessThanOrEqual(16);
+  // One text line of slack: Linux and macOS wrap the recap copy differently, a real jump is a whole section.
+  expect(Math.abs(after - before)).toBeLessThanOrEqual(32);
 });
 
 test("a failing request shows an error and retry loads the recap", async ({ page }) => {
