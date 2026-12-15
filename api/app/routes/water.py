@@ -92,4 +92,13 @@ def add_water(
     },
 )
 def undo_water(user: CurrentUser, session: DbSession, now: Now) -> WaterToday:
-    raise HTTPException(status.HTTP_501_NOT_IMPLEMENTED, detail="not_implemented")
+    user_id = user.id
+    try:
+        with entries_svc.write_transaction(session):
+            return _today(svc.undo_last(session, user_id, now))
+    except entries_svc.SeasonClosed:
+        raise HTTPException(status.HTTP_409_CONFLICT, detail="season_closed") from None
+    except svc.NothingToUndo:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, detail=svc.NothingToUndo.code) from None
+    except entries_svc.WriteBusy:
+        raise write_busy() from None
