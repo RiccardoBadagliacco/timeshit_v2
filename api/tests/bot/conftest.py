@@ -52,6 +52,7 @@ class FakeBot:
             text=text,
             message_id=self._next_id,
             parse_mode=kwargs.get("parse_mode"),
+            reply_markup=kwargs.get("reply_markup"),
         )
         self.sent.append(record)
         return record

@@ -14,7 +14,7 @@ from sqlalchemy.orm import Session
 from app.auth.magic import consume_magic_token
 from app.bot import service, texts
 from app.bot.handlers import BotContext, build_dispatcher
-from app.models import AppUser, LoginToken
+from app.models import AppUser, LoginToken, ReminderPref
 from tests.auth.helpers import FAKE_TOKEN, GROUP_ID, ORIGIN, FakeChecker
 from tests.bot.conftest import NOW
 
@@ -309,3 +309,74 @@ def test_updates_that_are_not_new_messages_are_ignored(member):
     )
     asyncio.run(member.dp.feed_update(member.bot, Update(update_id=2, edited_message=edited)))
     assert member.recorder.requests == [] and member.checker.calls == []
+
+
+def refused_dms(sessions, *, telegram_id: int = ME, **prefs) -> int:
+    with sessions() as session:
+        user = AppUser(telegram_id=telegram_id, first_name="Mario", is_member=True)
+        session.add(user)
+        session.flush()
+        session.add(ReminderPref(user_id=user.id, dm_blocked_at=NOW, **prefs))
+        session.commit()
+        return user.id
+
+
+def blocked_at(sessions, user_id: int):
+    with sessions() as session:
+        return session.get(ReminderPref, user_id).dm_blocked_at
+
+
+def test_start_clears_the_dm_block_and_leaves_the_switches_alone(member, sessions):
+    user_id = refused_dms(sessions, water=False, sunday_bulletin=True)
+
+    [reply] = member.send("/start")
+
+    assert reply.text.startswith("Ciao Mario!")
+    assert blocked_at(sessions, user_id) is None
+    with sessions() as session:
+        stored = session.get(ReminderPref, user_id)
+        assert (stored.golden_hour, stored.water, stored.overtake, stored.sunday_bulletin) == (
+            True,
+            False,
+            True,
+            True,
+        )
+
+
+def test_only_start_reopens_dms(member, sessions):
+    user_id = refused_dms(sessions)
+    member.send("/app")
+    member.send("/help")
+    assert blocked_at(sessions, user_id) == NOW
+    member.send("/start ref123")
+    assert blocked_at(sessions, user_id) is None
+
+
+def test_start_clears_only_the_block_of_the_user_who_wrote(member, sessions):
+    mine = refused_dms(sessions)
+    theirs = refused_dms(sessions, telegram_id=77)
+    member.send("/start")
+    assert blocked_at(sessions, mine) is None and blocked_at(sessions, theirs) == NOW
+
+
+def test_a_non_member_cannot_clear_a_block(sessions):
+    user_id = refused_dms(sessions)
+    [reply] = Harness(sessions, False).send("/start")
+    assert reply.text == "Questo bot è riservato al gruppo."
+    assert blocked_at(sessions, user_id) == NOW
+
+
+def test_start_for_a_user_without_preferences_creates_nothing(member, sessions):
+    member.send("/start")
+    with sessions() as session:
+        assert session.scalar(select(func.count()).select_from(ReminderPref)) == 0
+
+
+def test_start_still_welcomes_when_the_database_write_fails(member, monkeypatch, loud_logs):
+    async def broken(telegram_id: int) -> None:
+        raise RuntimeError("db down")
+
+    monkeypatch.setattr(member.ctx.__class__, "clear_dm_block", lambda self, tid: broken(tid))
+    [reply] = member.send("/start")
+    assert reply.text.startswith("Ciao Mario!") and button(reply).web_app is not None
+    assert "RuntimeError" in loud_logs.text and "db down" not in loud_logs.text

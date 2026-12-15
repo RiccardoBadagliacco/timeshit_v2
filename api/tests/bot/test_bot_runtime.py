@@ -22,6 +22,7 @@ def settings(**overrides: object) -> Settings:
         "TELEGRAM_BOT_TOKEN": FAKE_TOKEN,
         "TELEGRAM_GROUP_CHAT_ID": GROUP_ID,
         "WEBAPP_ORIGIN": ORIGIN,
+        "SCHEDULER_ENABLED": False,
     }
     return Settings(_env_file=None, **(base | overrides))
 
@@ -116,3 +117,105 @@ def test_the_cli_exits_with_2_on_a_configuration_error(monkeypatch, caplog):
     assert main(["webhook"]) == 2
     assert "TELEGRAM_WEBHOOK_SECRET" in caplog.text
     assert SECRET not in caplog.text
+
+
+class FakeScheduler:
+    def __init__(self) -> None:
+        self.events: list[str] = []
+
+    def start(self) -> None:
+        self.events.append("start")
+
+    def shutdown(self, wait: bool = True) -> None:
+        self.events.append(f"shutdown wait={wait}")
+
+
+@pytest.fixture
+def scheduler(monkeypatch):
+    fake, built = FakeScheduler(), []
+
+    def build(sessions):
+        built.append(sessions)
+        return fake
+
+    monkeypatch.setattr(runtime, "build_scheduler", build)
+    fake.built = built
+    return fake
+
+
+def test_the_scheduler_is_off_unless_enabled_in_every_mode(fake_bot, outbox_runs, scheduler):
+    asyncio.run(runtime.run("dispatch", settings(SCHEDULER_ENABLED=False)))
+    assert scheduler.built == [] and scheduler.events == []
+
+
+@pytest.mark.parametrize("mode", ["dispatch", "webhook"])
+def test_the_scheduler_runs_beside_the_outbox_and_stops_with_it(
+    fake_bot, outbox_runs, scheduler, mode
+):
+    during: list[list[str]] = []
+    outbox_runs.side_effect = lambda *a: during.append(list(scheduler.events))
+
+    asyncio.run(
+        runtime.run(
+            mode,
+            settings(
+                SCHEDULER_ENABLED=True, TELEGRAM_WEBHOOK_SECRET=SECRET, TELEGRAM_WEBHOOK_URL=URL
+            ),
+        )
+    )
+
+    assert len(scheduler.built) == 1
+    assert during == [["start"]]
+    assert scheduler.events == ["start", "shutdown wait=False"]
+    fake_bot.session.close.assert_awaited_once()
+
+
+def test_the_scheduler_also_runs_in_polling_mode(fake_bot, scheduler, monkeypatch):
+    monkeypatch.setattr(Dispatcher, "start_polling", AsyncMock())
+    monkeypatch.setattr(runtime, "TelegramMembershipChecker", lambda *a, **k: MagicMock())
+    monkeypatch.setattr(runtime.OutboxDispatcher, "run_forever", AsyncMock())
+
+    asyncio.run(runtime.run("polling", settings(ENV="dev", SCHEDULER_ENABLED=True)))
+
+    assert scheduler.events == ["start", "shutdown wait=False"]
+
+
+def test_the_scheduler_stops_when_the_bot_crashes(fake_bot, outbox_runs, scheduler):
+    outbox_runs.side_effect = RuntimeError("down")
+    with pytest.raises(RuntimeError):
+        asyncio.run(runtime.run("dispatch", settings(SCHEDULER_ENABLED=True)))
+    assert scheduler.events == ["start", "shutdown wait=False"]
+    fake_bot.session.close.assert_awaited_once()
+
+
+def test_a_configuration_error_starts_no_scheduler(fake_bot, outbox_runs, scheduler):
+    with pytest.raises(runtime.ConfigurationError):
+        asyncio.run(runtime.run("webhook", settings(SCHEDULER_ENABLED=True)))
+    assert scheduler.built == [] and scheduler.events == []
+
+
+def test_the_real_scheduler_starts_in_the_running_loop_with_the_four_jobs(fake_bot, monkeypatch):
+    seen: dict[str, object] = {}
+    real_build = runtime.build_scheduler
+
+    def build(sessions):
+        seen["scheduler"] = real_build(sessions)
+        return seen["scheduler"]
+
+    async def outbox(_):
+        seen["running"] = seen["scheduler"].running
+        seen["jobs"] = {j.id for j in seen["scheduler"].get_jobs()}
+
+    monkeypatch.setattr(runtime, "build_scheduler", build)
+    monkeypatch.setattr(runtime, "_run_outbox_until_stopped", outbox)
+
+    asyncio.run(runtime.run("dispatch", settings(SCHEDULER_ENABLED=True)))
+
+    assert seen["running"] is True
+    assert seen["jobs"] == {"golden_hour", "water", "sunday_bulletin", "challenge_rollover"}
+
+
+def test_the_outbox_is_given_the_mini_app_origin_for_the_golden_hour_button(fake_bot):
+    config = runtime.load_config(settings())
+    outbox = runtime._outbox(fake_bot, config, settings())
+    assert outbox._cfg.origin == ORIGIN
