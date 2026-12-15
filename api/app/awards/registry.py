@@ -99,7 +99,10 @@ _DEFS = (
         "🪨",
         "hard",
         "consistenza",
-        m.count_where(PoopEntry.consistency == "dura"),
+        # Pellets have their own award (Re delle Palline), so they don't count as rock too.
+        m.count_where(
+            PoopEntry.consistency == "dura", PoopEntry.shape.is_distinct_from("palline")
+        ),
         "desc",
         fmt_int,
     ),

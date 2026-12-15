@@ -199,6 +199,7 @@ def test_roccia_pura_and_idraulico_count_hard_and_liquid_logs(wall, migrated_ses
     logs(migrated_session, people["Ann"], 2, consistency="dura")
     logs(migrated_session, people["Bea"], 1, consistency="dura")
     logs(migrated_session, people["Bea"], 3, consistency="liquida", first_day=10)
+    logs(migrated_session, people["Dan"], 4, consistency="dura", shape="palline", first_day=20)
     logs(migrated_session, people["Cal"], 5, consistency="morbida")
     body = wall()
     assert podium_of(body, "roccia_pura") == [(1, ["Ann"]), (2, ["Bea"])]
