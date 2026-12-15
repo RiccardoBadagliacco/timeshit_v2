@@ -74,7 +74,8 @@ const LAKE = "Seduta di @G4lbanino, 12 nov";
 test("the screen opens on the whole group: every session at its exact place, homes of others left out, no more cell bubbles", async ({ page }) => {
   const { api, geo } = await openMap(page);
 
-  await expect(page.getByRole("heading", { level: 1, name: /Territorio\s+marcato/ })).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1, name: "Mappa" })).toBeVisible();
+  await expect(page.getByText("Territorio marcato")).toBeVisible();
   await expect(scopeButton(page, "TUTTI")).toHaveAttribute("aria-pressed", "true");
   await expect(scopeButton(page, "IO")).toHaveAttribute("aria-pressed", "false");
 
@@ -496,8 +497,11 @@ test("a tap on the map closes the popup, and a tap on another marker swaps it", 
   await expect(popup(page)).toHaveAccessibleName(LAKE);
   await expect(popup(page)).toBeFocused();
 
+  // A spot of bare map the popup does not cover, whatever the height of the page header above it.
   const frame = (await map(page).boundingBox())!;
-  await page.mouse.click(frame.x + 8, frame.y + frame.height / 2);
+  const card = (await popup(page).boundingBox())!;
+  const y = card.y > frame.y + frame.height / 2 ? frame.y + 64 : frame.y + frame.height - 140;
+  await page.mouse.click(frame.x + 8, y);
   await expect(popup(page)).toHaveCount(0);
 });
 

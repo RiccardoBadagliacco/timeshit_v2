@@ -27,7 +27,7 @@ function flush(page: Page) {
 }
 
 function waterTile(page: Page) {
-  return page.getByRole("link", { name: /Acqua di oggi/ });
+  return page.getByRole("group", { name: /Acqua di oggi/ });
 }
 
 function addGlass(page: Page) {
@@ -277,12 +277,13 @@ test("an archived season shows the screen read-only with no submit", async ({ pa
   expect(wc.posts).toEqual([]);
 });
 
-test("the water tile opens Promemoria for the selected season and the +1 still adds a glass", async ({ page }) => {
+test("the water tile is not a link to Promemoria and the +1 still adds a glass", async ({ page }) => {
   await mockApi(page);
   const wc = await mockWc(page);
   await page.goto("/wc/?season=2026");
 
-  await expect(waterTile(page)).toHaveAttribute("href", "/promemoria/?season=2026");
+  await expect(waterTile(page)).toBeVisible();
+  await expect(page.getByRole("link", { name: /Acqua di oggi/ })).toHaveCount(0);
   await expect(addGlass(page)).toHaveText("+1");
   const box = await addGlass(page).boundingBox();
   expect(box?.width).toBeGreaterThanOrEqual(44);
@@ -290,10 +291,6 @@ test("the water tile opens Promemoria for the selected season and the +1 still a
   await addGlass(page).click();
   await expect(page).toHaveURL(/\/wc\/\?season=2026$/);
   expect(wc.postsTo("/water")).toHaveLength(1);
-
-  await waterTile(page).click();
-  await expect(page).toHaveURL(/\/promemoria\/\?season=2026$/);
-  await expect(page.getByRole("heading", { level: 1, name: "Promemoria" })).toBeVisible();
 });
 
 test("a season that has not started announces the reset and offers no log form", async ({ page }) => {

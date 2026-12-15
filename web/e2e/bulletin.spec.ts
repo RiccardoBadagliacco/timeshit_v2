@@ -35,7 +35,7 @@ const SECTIONS = ["Indice di regolarità", "Riepilogo della stagione", "Cosa esc
 test("a closed season shows its period and every section", async ({ page }) => {
   await openBulletin(page, 2026);
 
-  await expect(page.getByRole("heading", { level: 1, name: "Bollettino intestinale" })).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1, name: "Bollettino" })).toBeVisible();
   await expect(page.getByText("Stagione 2026 · 1 gen – 14 dic · 348 giorni", { exact: true })).toBeVisible();
   for (const name of SECTIONS) await expect(region(page, name)).toBeVisible();
 });
@@ -405,7 +405,7 @@ test.describe("empty seasons", () => {
   test("a season that has not started says so and offers no way to log", async ({ page }) => {
     await openBulletin(page, 2028);
 
-    await expect(page.getByRole("heading", { level: 1, name: "Bollettino intestinale" })).toBeVisible();
+    await expect(page.getByRole("heading", { level: 1, name: "Bollettino" })).toBeVisible();
     await expect(page.getByText("Stagione 2028", { exact: true })).toBeVisible();
     await expect(page.getByText("La stagione 2028 non è ancora iniziata", { exact: true })).toBeVisible();
     await expect(page.getByText("Il bollettino si compila dalla prima seduta.")).toBeVisible();
@@ -531,7 +531,7 @@ test("the loading state is announced as a skeleton and replaced by the bulletin"
   await expect(loading(page)).toBeVisible();
   await expect(loading(page).locator('span[aria-hidden="true"]').first()).toBeVisible();
   await expect(page.getByRole("status").filter({ hasText: "Caricamento bollettino" })).toBeVisible();
-  await expect(page.getByRole("heading", { level: 1, name: "Bollettino intestinale" })).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1, name: "Bollettino" })).toBeVisible();
   await expect(region(page, "Cosa esce")).toHaveCount(0);
   release();
   await expect(region(page, "Riepilogo della stagione")).toContainText("293");
@@ -555,7 +555,7 @@ test("a failing request shows an error and retry loads the bulletin", async ({ p
 
   const error = page.getByRole("alert").filter({ hasText: "Bollettino non disponibile" });
   await expect(error).toBeVisible({ timeout: 10_000 });
-  await expect(page.getByRole("heading", { level: 1, name: "Bollettino intestinale" })).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1, name: "Bollettino" })).toBeVisible();
   const retry = page.getByRole("button", { name: "Riprova" });
   expect((await retry.boundingBox())?.height).toBeGreaterThanOrEqual(44);
   bulletin.failing = false;

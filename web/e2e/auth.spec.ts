@@ -259,7 +259,7 @@ test("logout from the More menu calls the API with the CSRF token and returns to
   await page.goto("/wc/?season=2026");
   await expect(page.getByRole("region", { name: "Il tuo profilo" })).toBeVisible();
 
-  await page.getByRole("button", { name: "Altro" }).click();
+  await page.getByRole("navigation", { name: "Sezioni" }).getByRole("link", { name: "Tu" }).click();
   await page.getByRole("button", { name: /Esci/ }).click();
 
   await expect(page).toHaveURL(/\/login\/$/);
@@ -274,7 +274,7 @@ test("a plain pl_csrf cookie is not trusted by the production build", async ({ p
   await page.goto("/wc/?season=2026");
   await expect(page.getByRole("region", { name: "Il tuo profilo" })).toBeVisible();
 
-  await page.getByRole("button", { name: "Altro" }).click();
+  await page.getByRole("navigation", { name: "Sezioni" }).getByRole("link", { name: "Tu" }).click();
   await page.getByRole("button", { name: /Esci/ }).click();
 
   await expect(page).toHaveURL(/\/login\/$/);
