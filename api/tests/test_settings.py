@@ -65,3 +65,12 @@ def test_widget_max_age_default_and_ceiling(no_env):
     for bad in (901, 0, -1):
         with pytest.raises(ValidationError):
             ApiSettings(_env_file=None, WIDGET_MAX_AGE_S=bad)
+
+
+def test_map_proxy_defaults_and_public_prefix_shape():
+    settings = ApiSettings(_env_file=None)
+    assert (settings.MAP_CACHE_DIR, settings.MAP_PUBLIC_PREFIX) == ("var/map-cache", "/api")
+    assert ApiSettings(_env_file=None, MAP_PUBLIC_PREFIX="/").MAP_PUBLIC_PREFIX == "/"
+    for bad in ("api", "/api/", "/a b", "//x", "/api?x=1", "https://evil.example/api"):
+        with pytest.raises(ValidationError):
+            ApiSettings(_env_file=None, MAP_PUBLIC_PREFIX=bad)

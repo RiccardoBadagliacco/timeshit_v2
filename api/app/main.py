@@ -18,12 +18,14 @@ from app.routes.config import router as config_router
 from app.routes.entries import router as entries_router
 from app.routes.feed import router as feed_router
 from app.routes.geo import router as geo_router
+from app.routes.maps import router as maps_router
 from app.routes.me import router as me_router
 from app.routes.seasons import router as seasons_router
 from app.routes.water import router as water_router
 from app.routes.wrapped import router as wrapped_router
 from app.security.headers import SecurityHeadersMiddleware
 from app.security.rate_limit import TokenBucketLimiter
+from app.services.map_proxy import MapProxy
 from app.settings import ApiSettings, get_api_settings
 
 logger = logging.getLogger(__name__)
@@ -95,6 +97,7 @@ def create_app(
         close = getattr(checker, "close", None)
         if callable(close):
             close()
+        await app.state.map_proxy.aclose()
 
     docs = {} if settings.is_dev else {"docs_url": None, "redoc_url": None, "openapi_url": None}
     app = FastAPI(title="Timeshit API", lifespan=lifespan, **docs)
@@ -103,6 +106,11 @@ def create_app(
     app.state.auth_resolvers = build_resolvers(settings)
     app.state.write_limiter = TokenBucketLimiter(capacity=30, per_seconds=60)
     app.state.login_limiter = new_login_limiter()
+    app.state.map_proxy = MapProxy.from_settings(settings)
+    app.state.map_limiter = TokenBucketLimiter(capacity=settings.MAP_RATE_PER_MIN, per_seconds=60)
+    # The style names the public address of this API: Caddy strips the prefix before it gets here.
+    prefix = "" if settings.MAP_PUBLIC_PREFIX == "/" else settings.MAP_PUBLIC_PREFIX
+    app.state.map_public_base = f"{settings.WEBAPP_ORIGIN or DEV_FRONTEND_ORIGIN}{prefix}"
 
     @app.exception_handler(Exception)
     async def unhandled(request: Request, exc: Exception) -> JSONResponse:
@@ -147,6 +155,7 @@ def create_app(
     app.include_router(arena_router)
     app.include_router(wrapped_router)
     app.include_router(geo_router)
+    app.include_router(maps_router)
     app.include_router(feed_router)
     if settings.TELEGRAM_WEBHOOK_SECRET is not None:
         from app.bot.webhook import router as telegram_webhook_router
