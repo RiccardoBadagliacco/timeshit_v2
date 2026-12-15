@@ -49,6 +49,7 @@
   --shadow-press: 0 3px 0 var(--color-ink);
   --shadow-sky: 0 6px 0 var(--color-sky-edge);
   --shadow-sun: 0 6px 0 var(--color-sun-edge);
+  --shadow-sun-lg: 0 8px 0 var(--color-sun-edge);
   --shadow-entry: 0 5px 0 var(--color-cream-edge);
   --shadow-select: 0 0 0 3px var(--color-cream);
   --shadow-danger: 0 5px 0 var(--color-danger-edge);

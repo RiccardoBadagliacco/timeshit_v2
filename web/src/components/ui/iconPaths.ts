@@ -9,6 +9,7 @@ export const ICON_PATHS = {
   mappa:
     "M12 21s-6-6-6-11a6 6 0 0 1 12 0c0 5-6 11-6 11zM12 12.5a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5z",
   bollettino: "M6 3h9l4 4v14H6zM14 3v5h5M9 12h6M9 16h6",
+  promemoria: "M6 16V11a6 6 0 0 1 12 0v5l2 2H4zM10 21h4",
   wrapped:
     "M4 10h16v10H4zM2 7h20v3H2zM12 7v13M12 7c-3 0-4-3-2-4s3 2 2 4zm0 0c3 0 4-3 2-4s-3 2-2 4z",
   close: "M6 6l12 12M18 6L6 18",

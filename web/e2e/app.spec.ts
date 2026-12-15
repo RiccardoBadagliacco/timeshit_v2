@@ -78,3 +78,27 @@ test("inside Telegram the requests carry the signed initData and the logout row 
   await expect(page.getByRole("dialog", { name: "Altro" })).toBeVisible();
   await expect(page.getByRole("button", { name: /Esci/ })).toHaveCount(0);
 });
+
+test("the Altro sheet lists Promemoria after Bollettino with the new descriptions", async ({ page }) => {
+  await mockApi(page);
+  await page.goto("/wc/?season=2026");
+
+  await page.getByRole("button", { name: "Altro" }).click();
+  const more = page.getByRole("dialog", { name: "Altro" });
+  const rows = more.getByRole("list", { name: "Altre sezioni" }).getByRole("link");
+  await expect(rows).toHaveCount(5);
+  await expect(rows.nth(0)).toContainText("22 su 68 sbloccati");
+  await expect(rows.nth(1)).toContainText("Dove hai marcato il territorio");
+  await expect(rows.nth(2)).toContainText("Bollettino");
+  await expect(rows.nth(2)).toContainText("Orari, giorni, città e tutte le tue statistiche");
+  await expect(rows.nth(2)).toHaveAttribute("href", "/bollettino/?season=2026");
+  await expect(rows.nth(3)).toContainText("Promemoria");
+  await expect(rows.nth(3)).toContainText("Quando ti scrive il bot, e l’acqua di oggi");
+  await expect(rows.nth(3)).toHaveAttribute("href", "/promemoria/?season=2026");
+  await expect(rows.nth(4)).toContainText("Poop Wrapped 2026");
+
+  await rows.nth(3).click();
+  await expect(page).toHaveURL(/\/promemoria\/\?season=2026$/);
+  await expect(page.getByRole("heading", { level: 1, name: "Promemoria" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Altro" })).toHaveCSS("color", "rgb(11, 10, 24)");
+});

@@ -35,7 +35,7 @@ export function LogView() {
         href={withSeason("/bollettino/", season)}
         tone="sun"
         title="Bollettino intestinale"
-        description="Regolarità, promemoria del bot e acqua"
+        description="Orari, giorni, città e tutte le tue statistiche"
         leading={
           <span
             aria-hidden="true"

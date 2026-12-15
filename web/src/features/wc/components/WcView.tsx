@@ -5,6 +5,7 @@ import { ErrorState } from "@/components/ui/ErrorState";
 import { useMe } from "@/features/profile/hooks/useMe";
 import { useSeason } from "@/features/season/hooks/useSeason";
 import { useCreateEntry } from "../hooks/useCreateEntry";
+import { FutureSeason } from "./FutureSeason";
 import { OutcomeCard } from "./OutcomeCard";
 import { ReadOnlyNotice } from "./ReadOnlyNotice";
 import { StatTileSkeleton } from "./StatTileSkeleton";
@@ -15,18 +16,21 @@ import { WcHeaderSkeleton } from "./WcHeaderSkeleton";
 import { WcLogForm } from "./WcLogForm";
 
 export function WcView() {
-  const { season, isWritable, kind, seasons, setSeason } = useSeason();
+  const { season, info, isWritable, kind, seasons, setSeason } = useSeason();
   const me = useMe(season);
   const create = useCreateEntry();
   const { clear } = create;
   const [round, setRound] = useState(0);
   const [now] = useState(() => Date.now());
   const writable = isWritable && me.data?.is_writable !== false;
-  const currentSeason = seasons.find((item) => item.is_current)?.year ?? null;
+  const current = seasons.find((item) => item.is_current) ?? null;
+  const currentSeason = current?.year ?? null;
 
   useEffect(() => {
     clear();
   }, [season, clear]);
+
+  if (kind === "upcoming") return <FutureSeason season={season} info={info} current={current} onGoCurrent={setSeason} />;
 
   let header = <WcHeaderSkeleton />;
   if (me.data) header = <WcHeader me={me.data} now={now} />;
@@ -39,7 +43,7 @@ export function WcView() {
         {me.data ? <StreakTile me={me.data} /> : <StatTileSkeleton label="Caricamento serie" />}
         {writable && <WaterTile season={season} />}
       </div>
-      {!writable && <ReadOnlyNotice season={season} kind={kind} currentSeason={currentSeason} onGoCurrent={setSeason} />}
+      {!writable && <ReadOnlyNotice season={season} currentSeason={currentSeason} onGoCurrent={setSeason} />}
       {create.created ? (
         <OutcomeCard
           created={create.created}
