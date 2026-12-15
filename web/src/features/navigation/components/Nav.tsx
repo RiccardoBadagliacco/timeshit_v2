@@ -25,6 +25,8 @@ export function Nav() {
   const activeIndex = NAV_SECTIONS.findIndex((section) => section.id === activeId);
   // The sun slides under the side tabs only: the raised primary button shows its own active state.
   const indicatorShown = activeIndex >= 0 && !NAV_SECTIONS[activeIndex]?.primary;
+  // Hidden, it waits under the primary button, so leaving WC slides it out from the centre.
+  const parkedIndex = Math.max(0, NAV_SECTIONS.findIndex((section) => section.primary));
 
   return (
     <nav
@@ -35,7 +37,7 @@ export function Nav() {
         aria-hidden="true"
         className={cn(
           "pointer-events-none absolute inset-y-1.5 left-1.5 w-[calc((100%-20px)/5)] rounded-tile bg-sun shadow-active transition-[translate,opacity] duration-base ease-spring",
-          INDICATOR_X[indicatorShown ? activeIndex : 0],
+          INDICATOR_X[indicatorShown ? activeIndex : parkedIndex],
           !indicatorShown && "opacity-0",
         )}
       />

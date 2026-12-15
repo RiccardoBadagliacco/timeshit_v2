@@ -34,6 +34,10 @@ test("the bar has five tabs with WC in the middle, and every route lights up the
   await page.goto("/wc/?season=2026");
   const sun = page.getByRole("navigation", { name: "Sezioni" }).locator("span[aria-hidden='true']").first();
   await expect(sun).toHaveCSS("opacity", "0");
+  // Hidden, it waits under WC: the next tab tapped from WC slides it out from the centre, not from the left edge.
+  const wcTab = page.getByRole("navigation", { name: "Sezioni" }).getByRole("link", { name: "WC" });
+  const [parked, wc] = [(await sun.boundingBox())!, (await wcTab.boundingBox())!];
+  expect(Math.abs(parked.x + parked.width / 2 - (wc.x + wc.width / 2))).toBeLessThanOrEqual(2);
   await page.goto("/log/?season=2026");
   await expect(sun).toHaveCSS("opacity", "1");
 });
