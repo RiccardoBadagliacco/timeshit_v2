@@ -312,7 +312,10 @@ def test_poop_entry_indexes_are_partial(migrated_session):
         "ix_poop_entry_season_local_date",
         "ix_poop_entry_season_occurred",
         "ix_poop_entry_user",
+        "ix_poop_entry_city_id",
     }
+    place = defs.pop("ix_poop_entry_city_id")
+    assert "(city_id)" in place and "WHERE (city_id IS NOT NULL)" in place
     assert all("WHERE (deleted_at IS NULL)" in d for d in defs.values())
     legacy = migrated_session.execute(
         text("SELECT indexdef FROM pg_indexes WHERE indexname = 'uq_poop_entry_legacy_id'")

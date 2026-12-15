@@ -5,7 +5,12 @@ from sqlalchemy.orm import Mapped, mapped_column
 
 from app.models.base import Base
 
-REMINDER_KINDS = ("golden_hour", "water", "overtake", "overtake_close", "sunday_bulletin")
+GOLDEN_HOUR = "golden_hour"
+WATER = "water"
+OVERTAKE = "overtake"
+OVERTAKE_CLOSE = "overtake_close"
+SUNDAY_BULLETIN = "sunday_bulletin"
+REMINDER_KINDS = (GOLDEN_HOUR, WATER, OVERTAKE, OVERTAKE_CLOSE, SUNDAY_BULLETIN)
 
 
 class ReminderPref(Base):

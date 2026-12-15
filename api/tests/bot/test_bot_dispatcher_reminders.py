@@ -4,14 +4,19 @@ from collections.abc import Callable
 from typing import Any
 
 import pytest
-from aiogram.exceptions import TelegramBadRequest, TelegramForbiddenError, TelegramNetworkError
+from aiogram.exceptions import (
+    TelegramBadRequest,
+    TelegramForbiddenError,
+    TelegramNetworkError,
+    TelegramRetryAfter,
+)
 from aiogram.methods import SendMessage
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.bot.dispatcher import OutboxDispatcher
 from app.bot.formatting import GOLDEN_HOUR_TEXT
-from app.models import AppUser, Outbox, ReminderPref, Season, WaterLog
+from app.models import AppUser, Outbox, PoopEntry, ReminderPref, Season, WaterLog
 from app.models.water import MAX_WATER_LOG_ML
 from tests.bot.conftest import GROUP_ID, NOW, add_entry, add_user
 
@@ -366,6 +371,36 @@ def test_other_telegram_errors_on_a_dm_are_retried_as_before(
     assert pref(sessions, user) is None and get(sessions, other).sent_at is None
 
 
+def test_a_429_on_a_dm_defers_only_that_row_and_the_rest_of_the_batch_goes_out(
+    sessions, user, fake_bot, make_dispatcher, at_half_past_ten_rome
+):
+    others = [other_user(sessions, n=n) for n in (1, 2)]
+    ids = [golden(sessions, uid) for uid in (user, *others)]
+    fake_bot.send_errors.append(TelegramRetryAfter(SEND, "Too Many Requests", 30))
+
+    run(dispatcher(make_dispatcher, fake_bot).run_once())
+
+    deferred, *sent = [get(sessions, i) for i in ids]
+    assert fake_bot.calls == 3 and len(fake_bot.sent) == 2
+    assert deferred.sent_at is None and deferred.attempts == 0
+    assert deferred.next_attempt_at == at_half_past_ten_rome.now + dt.timedelta(seconds=30)
+    assert all(r.sent_at is not None for r in sent)
+    assert pref(sessions, user) is None
+
+
+def test_a_429_on_a_dm_is_capped_and_never_spends_an_attempt(
+    sessions, user, fake_bot, make_dispatcher, at_half_past_ten_rome
+):
+    outbox_id = golden(sessions, user)
+    fake_bot.send_errors.append(TelegramRetryAfter(SEND, "Too Many Requests", 10**7))
+
+    run(dispatcher(make_dispatcher, fake_bot).run_once())
+
+    state = get(sessions, outbox_id)
+    assert state.attempts == 0 and state.failed_at is None
+    assert state.next_attempt_at == at_half_past_ten_rome.now + dt.timedelta(hours=1)
+
+
 def test_a_refusal_from_the_group_is_not_a_blocked_user(
     sessions, user, fake_bot, make_dispatcher, clock
 ):
@@ -401,6 +436,56 @@ def test_the_overtake_dm_names_the_author_the_new_rank_and_the_gap(
     assert sent.chat_id == TELEGRAM_ID
     assert sent.text == "<b>Luigi</b> ti ha appena superato: ora sei 3° a 0,35 kg."
     assert get(sessions, outbox_id).sent_at is not None
+
+
+def test_an_overtake_whose_entry_was_deleted_since_is_not_sent(
+    sessions, user, fake_bot, make_dispatcher, clock
+):
+    author = other_user(sessions, first_name="Luigi")
+    entry_id = add_entry(sessions, author, now=NOW - dt.timedelta(minutes=5))
+    kept_id = add_entry(sessions, author, now=NOW - dt.timedelta(minutes=4))
+    with sessions() as session:
+        entry = session.get(PoopEntry, entry_id)
+        entry.deleted_at, entry.deleted_by = NOW, "user"
+        session.commit()
+    for kind in ("overtake", "overtake_close"):
+        for caused_by in (entry_id, kept_id):
+            add_row(
+                sessions,
+                kind,
+                reminder(
+                    kind,
+                    user,
+                    f"2027-03-10:{caused_by}",
+                    NOW,
+                    actor_user_id=author,
+                    entry_id=caused_by,
+                    rank=2,
+                    gap_g=10,
+                ),
+            )
+
+    run(dispatcher(make_dispatcher, fake_bot).run_once())
+
+    assert [m.chat_id for m in fake_bot.sent].count(TELEGRAM_ID) == 2
+    with sessions() as session:
+        rows = session.scalars(
+            select(Outbox).where(Outbox.kind.in_(("overtake", "overtake_close")))
+        ).all()
+        assert all(r.sent_at is not None for r in rows)
+
+
+def test_an_overtake_queued_before_rows_carried_the_entry_is_still_sent(
+    sessions, user, fake_bot, make_dispatcher, clock
+):
+    author = other_user(sessions, first_name="Luigi")
+    add_row(
+        sessions,
+        "overtake",
+        reminder("overtake", user, "2027-03-10:x", NOW, actor_user_id=author, rank=2, gap_g=10),
+    )
+    run(dispatcher(make_dispatcher, fake_bot).run_once())
+    assert len(fake_bot.sent) == 1
 
 
 def test_the_close_dm_names_the_author_and_the_gap(

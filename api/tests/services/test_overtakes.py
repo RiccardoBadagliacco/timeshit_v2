@@ -1,9 +1,10 @@
 import datetime as dt
+import logging
 
 import pytest
-from sqlalchemy import select
+from sqlalchemy import select, text
 
-from app.models import AppUser, Outbox, ReminderLog, ReminderPref
+from app.models import AppUser, Outbox, PoopEntry, ReminderLog, ReminderPref, UserSeasonStats
 from app.schemas.entries import EntryCreate
 from app.services import entries as svc
 
@@ -22,10 +23,19 @@ def player(session, telegram_id: int, **fields) -> AppUser:
     return user
 
 
-def log(session, user: AppUser, size: str = BOSS, now: dt.datetime = NOON, times: int = 1) -> None:
-    body = EntryCreate(consistency="normale", size=size, location="casa")
-    for i in range(times):
-        svc.create_entry(session, user.id, body, now + dt.timedelta(minutes=i))
+def log(
+    session,
+    user: AppUser,
+    size: str = BOSS,
+    now: dt.datetime = NOON,
+    times: int = 1,
+    location: str = "casa",
+) -> list[int]:
+    body = EntryCreate(consistency="normale", size=size, location=location)
+    return [
+        svc.create_entry(session, user.id, body, now + dt.timedelta(minutes=i)).entry.id
+        for i in range(times)
+    ]
 
 
 def alerts(session, *, to: AppUser | None = None, kind: str | None = None) -> list[Outbox]:
@@ -51,12 +61,13 @@ def test_passing_a_rival_queues_one_overtake_with_their_new_rank_and_the_gap(svc
     assert alerts(svc_session, kind="overtake") == []
 
     passed_at = NOON + dt.timedelta(minutes=5)
-    log(svc_session, author, now=passed_at)
+    [entry_id] = log(svc_session, author, now=passed_at)
 
     [row] = alerts(svc_session, kind="overtake")
     assert row.payload == {
         "user_id": rival.id,
         "actor_user_id": author.id,
+        "entry_id": entry_id,
         "slot": f"2027-03-10:{author.handle}",
         "due_at": passed_at.isoformat(),
         "rank": 2,
@@ -75,6 +86,58 @@ def test_a_tie_is_not_a_pass(svc_session, pair):
     log(svc_session, rival, times=2)
     log(svc_session, author, times=2)
     assert alerts(svc_session) == []
+
+
+# Sizes: piccola 120 g, media 180 g. Two medias and three piccolas both weigh 360 g.
+def test_a_tie_on_kg_is_a_pass_when_the_author_wins_it_on_entries(svc_session, pair):
+    author, rival = pair
+    log(svc_session, rival, size="media", times=2)
+    log(svc_session, author, size="piccola", times=2)
+    assert alerts(svc_session, kind="overtake") == []
+
+    log(svc_session, author, size="piccola", now=NOON + dt.timedelta(minutes=5))
+
+    [row] = alerts(svc_session, kind="overtake")
+    assert row.payload["user_id"] == rival.id and row.payload["rank"] == 2
+    assert row.payload["gap_g"] == 0
+
+
+def test_a_tie_on_kg_lost_on_entries_is_not_a_pass(svc_session, pair):
+    author, rival = pair
+    log(svc_session, rival, size="piccola", times=3)
+    log(svc_session, author, size="media", times=2)
+    assert alerts(svc_session, kind="overtake") == []
+
+
+def test_a_lead_won_on_a_tie_is_not_announced_again_when_it_grows(svc_session, pair):
+    author, rival = pair
+    log(svc_session, rival, size="media", times=2)
+    log(svc_session, author, size="piccola", times=3)
+    assert len(alerts(svc_session, kind="overtake")) == 1
+
+    # The author was already above the rival by entries; the next day's log is no new pass.
+    log(svc_session, author, size="piccola", now=NOON + dt.timedelta(days=1))
+    assert len(alerts(svc_session, kind="overtake")) == 1
+
+
+@pytest.mark.parametrize(
+    ("author_location", "passes"), [("natura", True), ("casa", False), ("lavoro", False)]
+)
+def test_a_tie_on_kg_and_entries_is_decided_by_xp(svc_session, pair, author_location, passes):
+    author, rival = pair
+    log(svc_session, rival, size="media", location="lavoro")
+    log(svc_session, author, size="media", location=author_location)
+    assert bool(alerts(svc_session, kind="overtake")) is passes
+
+
+@pytest.mark.parametrize("author_first", [True, False])
+def test_a_tie_on_everything_is_decided_by_the_internal_id(svc_session, author_first):
+    first = player(svc_session, 21, first_name="First")
+    second = player(svc_session, 22, first_name="Second")
+    author, rival = (first, second) if author_first else (second, first)
+    log(svc_session, rival, size="media")
+    log(svc_session, author, size="media")
+    assert bool(alerts(svc_session, kind="overtake")) is author_first
 
 
 def test_the_first_entry_of_a_player_can_pass_a_lighter_rival(svc_session, pair):
@@ -203,6 +266,35 @@ def test_the_slot_day_follows_the_rome_calendar(svc_session, pair):
     log(svc_session, author, now=late)
     [row] = alerts(svc_session, kind="overtake")
     assert row.payload["slot"] == f"2027-03-11:{author.handle}"
+
+
+def test_a_failing_overtake_alert_still_saves_the_entry_and_logs_only_what_failed(
+    svc_session, pair, monkeypatch, caplog
+):
+    author, rival = pair
+    log(svc_session, rival, times=2)
+    monkeypatch.setattr(logging.getLogger(svc.logger.name), "disabled", False)
+    caplog.set_level(logging.DEBUG)
+
+    def broken(session, entry, now):
+        session.add(ReminderLog(user_id=rival.id, kind="overtake", slot="half-done"))
+        session.flush()
+        session.execute(text("SELECT 1 / 0"))
+
+    monkeypatch.setattr(svc, "enqueue_overtakes", broken)
+
+    [entry_id] = log(svc_session, author, now=NOON + dt.timedelta(minutes=5))
+
+    saved = svc_session.get(PoopEntry, entry_id)
+    assert saved is not None and saved.deleted_at is None
+    stats = svc_session.scalars(
+        select(UserSeasonStats).where(UserSeasonStats.user_id == author.id)
+    ).one()
+    assert stats.total == 1
+    assert svc_session.scalars(select(Outbox).where(Outbox.kind == "entry_created")).all()
+    assert svc_session.scalars(select(ReminderLog)).all() == []
+    assert f"overtake alerts failed for entry {entry_id}: DataError" in caplog.text
+    assert "division" not in caplog.text.lower()
 
 
 def test_the_overtake_rolls_back_with_the_entry(svc_session, pair):

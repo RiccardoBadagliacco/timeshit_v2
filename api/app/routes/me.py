@@ -1,5 +1,4 @@
 from datetime import datetime, time, timedelta
-from zoneinfo import ZoneInfo
 
 from fastapi import APIRouter
 from sqlalchemy import func, select
@@ -12,15 +11,14 @@ from app.routes.params import SeasonParam
 from app.routes.seasons import DbSession, load_config_or_404, resolve_season_or_404
 from app.schemas.me import MeOut, ProfileOut
 from app.services.achievements import count_unlocked
+from app.services.reminder_rules import ROME
 from app.services.seasons import is_writable
 
 router = APIRouter(tags=["me"])
 
-# Same zone poop_entry.local_date is generated with; the day is matched as an occurred_at range
-# so the partial index (season_id, user_id, occurred_at) serves the count.
-ROME = ZoneInfo("Europe/Rome")
 
-
+# The day is matched as an occurred_at range so the partial index (season_id, user_id,
+# occurred_at) serves the count.
 def _rome_day_bounds(now: datetime) -> tuple[datetime, datetime]:
     today = now.astimezone(ROME).date()
     return (

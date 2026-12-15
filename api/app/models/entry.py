@@ -60,6 +60,7 @@ class PoopEntry(Base):
             postgresql_where=text("deleted_at IS NULL"),
         ),
         Index("ix_poop_entry_user", "user_id", postgresql_where=text("deleted_at IS NULL")),
+        Index("ix_poop_entry_city_id", "city_id", postgresql_where=text("city_id IS NOT NULL")),
     )
 
     id: Mapped[int] = mapped_column(BigInteger, Identity(), primary_key=True)

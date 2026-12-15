@@ -15,15 +15,16 @@ from sqlalchemy.dialects.postgresql import insert as pg_insert
 from sqlalchemy.orm import Session
 
 from app.models import AppUser, ReminderLog, ReminderPref, WaterLog
+from app.models.reminder import (
+    GOLDEN_HOUR,
+    OVERTAKE,
+    OVERTAKE_CLOSE,
+    SUNDAY_BULLETIN,
+    WATER,
+)
+from app.services.wrapped import LOCAL_TZ
 
-ROME = ZoneInfo("Europe/Rome")
-
-GOLDEN_HOUR = "golden_hour"
-WATER = "water"
-OVERTAKE = "overtake"
-OVERTAKE_CLOSE = "overtake_close"
-SUNDAY_BULLETIN = "sunday_bulletin"
-REMINDER_KINDS = (GOLDEN_HOUR, WATER, OVERTAKE, OVERTAKE_CLOSE, SUNDAY_BULLETIN)
+ROME = ZoneInfo(LOCAL_TZ)
 
 # The column of reminder_pref that switches each kind, and what a missing row means.
 _PREF = {

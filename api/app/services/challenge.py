@@ -6,7 +6,6 @@ from collections import defaultdict
 from dataclasses import dataclass
 from statistics import median
 from typing import Any
-from zoneinfo import ZoneInfo
 
 from sqlalchemy import Integer, and_, cast, delete, exists, func, select, text, true, update
 from sqlalchemy.dialects.postgresql import insert as pg_insert
@@ -18,13 +17,11 @@ from app.models import (
     ChallengeWeek,
     Outbox,
     PoopEntry,
-    ReminderLog,
     Season,
 )
 from app.schemas.challenge import ChallengeOut, ChallengeTeamOut, ChallengeWinner, TeamKey
+from app.services.reminder_rules import ROME
 from app.services.wrapped import LOCAL_TZ
-
-ROME = ZoneInfo(LOCAL_TZ)
 
 KIND = "fasce"
 TITLE = "Sfida della settimana"
@@ -36,7 +33,6 @@ MORNING_FROM = 5
 AFTERNOON_FROM = 13
 
 PRIOR_DAYS = 28
-REMINDER_LOG_RETENTION = dt.timedelta(days=60)
 ANNOUNCE_AT = dt.time(9, 0)
 
 CHALLENGE_STARTED = "challenge_started"
@@ -184,17 +180,30 @@ def _first_logs(
     return days
 
 
-def _sync_roster(session: Session, week: ChallengeWeek, season: Season) -> None:
+def _lock_week(session: Session, week: ChallengeWeek, *, wait: bool) -> bool:
+    key = {"ns": LOCK_NAMESPACE, "week": week.id}
+    args = "CAST(:ns AS integer), CAST(:week AS integer)"
+    if wait:
+        session.execute(text(f"SELECT pg_advisory_xact_lock({args})"), key)
+        return True
+    return bool(session.scalar(text(f"SELECT pg_try_advisory_xact_lock({args})"), key))
+
+
+def _sync_roster(
+    session: Session, week: ChallengeWeek, season: Season, *, wait: bool = False
+) -> bool:
     """Persist who plays on which team; idempotent and safe to call on every read.
 
     An empty roster is split by median first-log time over the 28 days before the week. Whoever
     shows up afterwards, or has no such history, joins the smaller team (a tie goes to the
     Mattinieri), which makes players without data alternate.
+
+    Readers do not wait for the week lock: when somebody else is syncing, this returns False and
+    leaves the roster alone, the next read catches up. The scheduler waits, as closing a week on
+    a stale roster would freeze a wrong score.
     """
-    session.execute(
-        text("SELECT pg_advisory_xact_lock(CAST(:ns AS integer), CAST(:week AS integer))"),
-        {"ns": LOCK_NAMESPACE, "week": week.id},
-    )
+    if not _lock_week(session, week, wait=wait):
+        return False
     roster: dict[int, str] = {
         user_id: team
         for user_id, team in session.execute(
@@ -231,6 +240,7 @@ def _sync_roster(session: Session, week: ChallengeWeek, season: Season) -> None:
             .values([{"week_id": week.id, "user_id": u, "team": t} for u, t in placed.items()])
             .on_conflict_do_nothing()
         )
+    return True
 
 
 def _team(key: TeamKey, name: str, score: int, size: int, mine: str | None) -> ChallengeTeamOut:
@@ -308,13 +318,20 @@ def _frozen(session: Session, user_id: int, rows: list[ChallengeWeek]) -> list[C
     ]
 
 
+def plays_now(season: Season, now: dt.datetime) -> bool:
+    """True when `current` may write for this season: it is the running one."""
+    return season.starts_at <= now < season.ends_at
+
+
 def current(
-    session: Session, user_id: int, season: Season, now: dt.datetime
+    session: Session, user_id: int, season: Season, now: dt.datetime, *, writable: bool = True
 ) -> ChallengeOut | None:
     """The week in progress for the running season, the last one for an archived season.
 
     Creates the week row on first read (INSERT ... ON CONFLICT DO NOTHING) so the screen works
-    even when the scheduler is down, and enrols whoever started playing since. The caller commits.
+    even when the scheduler is down, and enrols whoever started playing since. The caller commits
+    and, when it passes `writable=True`, holds the shared app-write lock. With `writable=False`
+    nothing is written: the week is shown as stored, or not at all if it has no row yet.
     None for a future season, when the season has no challenge week and when fewer than two
     players, one per team, take part. An archived season is read-only.
     """
@@ -323,8 +340,17 @@ def current(
     if now >= season.ends_at:
         return _last_week(session, user_id, season)
     week_start, week_end = week_around(_local_day(now), season)
-    week = _ensure_week(session, season, week_start, week_end)
-    _sync_roster(session, week, season)
+    if writable:
+        week = _ensure_week(session, season, week_start, week_end)
+        _sync_roster(session, week, season)
+    else:
+        week = session.scalars(
+            select(ChallengeWeek).where(
+                ChallengeWeek.season_id == season.id, ChallengeWeek.week_start == week_start
+            )
+        ).one_or_none()
+        if week is None:
+            return None
     return _live(session, user_id, week, members_only=True, ended=False)
 
 
@@ -354,8 +380,16 @@ def weeks(session: Session, user_id: int, season: Season, now: dt.datetime) -> l
     return _frozen(session, user_id, rows) if rows else []
 
 
-def _announce_at(day: dt.date) -> dt.datetime:
-    return dt.datetime.combine(day, ANNOUNCE_AT, tzinfo=ROME)
+def _announce_at(day: dt.date, now: dt.datetime) -> dt.datetime:
+    """09:00 of `day`, or the next 09:00 if that is already past: never a message in the night."""
+    local = now.astimezone(ROME)
+    today_nine = dt.datetime.combine(local.date(), ANNOUNCE_AT, tzinfo=ROME)
+    next_nine = (
+        today_nine
+        if local <= today_nine
+        else dt.datetime.combine(local.date() + dt.timedelta(days=1), ANNOUNCE_AT, tzinfo=ROME)
+    )
+    return max(dt.datetime.combine(day, ANNOUNCE_AT, tzinfo=ROME), next_nine)
 
 
 def _payload(
@@ -378,7 +412,7 @@ def _payload(
 
 def _close(session: Session, week: ChallengeWeek, season: Season, now: dt.datetime) -> None:
     members_only = season.ends_at > now
-    _sync_roster(session, week, season)
+    _sync_roster(session, week, season, wait=True)
     tally = _tally(session, week, members_only=members_only)
     if not tally.viable:
         session.execute(
@@ -415,7 +449,7 @@ def _close(session: Session, week: ChallengeWeek, season: Season, now: dt.dateti
         Outbox(
             kind=CHALLENGE_CLOSED,
             payload=_payload(season, week, scores, winner),
-            next_attempt_at=_announce_at(week.week_end + dt.timedelta(days=1)),
+            next_attempt_at=_announce_at(week.week_end + dt.timedelta(days=1), now),
         )
     )
 
@@ -423,7 +457,7 @@ def _close(session: Session, week: ChallengeWeek, season: Season, now: dt.dateti
 def _open_week(session: Session, season: Season, now: dt.datetime) -> None:
     week_start, week_end = week_around(_local_day(now), season)
     week = _ensure_week(session, season, week_start, week_end)
-    _sync_roster(session, week, season)
+    _sync_roster(session, week, season, wait=True)
     if not _tally(session, week, members_only=True).viable:
         return
     announced = session.scalar(
@@ -441,7 +475,7 @@ def _open_week(session: Session, season: Season, now: dt.datetime) -> None:
             Outbox(
                 kind=CHALLENGE_STARTED,
                 payload=_payload(season, week, None, None),
-                next_attempt_at=_announce_at(week_start),
+                next_attempt_at=_announce_at(week_start, now),
             )
         )
 
@@ -450,9 +484,11 @@ def rollover(session: Session, now: dt.datetime) -> None:
     """Close the finished weeks (freeze scores, points and winner), open the current one.
 
     Each closed week queues one group message and the new week another, both sent at 09:00 of the
-    day the new week starts. Running it again changes nothing: a week closes through a single
+    day the new week starts, or at the next 09:00 when the run is late. The scheduler runs it every
+    day, so a missed run is made up for and a week that starts mid-season (1 January) is opened
+    the day it starts. Running it again changes nothing: a week closes through a single
     UPDATE ... WHERE status = 'active' and the opening is probed in the outbox.
-    Also trims the reminder log. Called by the scheduler; the caller owns commit/rollback.
+    Called by the scheduler; the caller owns commit/rollback.
     """
     session.execute(
         text("SELECT pg_advisory_xact_lock(CAST(:ns AS integer), 0)"), {"ns": LOCK_NAMESPACE}
@@ -471,7 +507,3 @@ def rollover(session: Session, now: dt.datetime) -> None:
     ).all()
     for season in running:
         _open_week(session, season, now)
-
-    session.execute(
-        delete(ReminderLog).where(ReminderLog.created_at < now - REMINDER_LOG_RETENTION)
-    )

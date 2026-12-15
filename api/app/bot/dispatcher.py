@@ -35,6 +35,7 @@ from app.bot import formatting, texts
 from app.gamification import SeasonConfig, load_season_config
 from app.gamification.config import SeasonConfigNotFound
 from app.models import AppUser, BotMessage, Outbox, PoopEntry, ReminderPref
+from app.models.reminder import REMINDER_KINDS
 from app.services import reminder_rules as rules
 
 logger = logging.getLogger(__name__)
@@ -217,6 +218,14 @@ class OutboxDispatcher:
                     parse_mode=ParseMode.HTML,
                     **({"reply_markup": plan.markup} if plan.markup is not None else {}),
                 )
+            except TelegramRetryAfter as exc:
+                if plan.chat_id is None:
+                    raise
+                # Telegram limits a DM per chat: only this recipient has to wait.
+                logger.warning("outbox id=%s kind=%s dm rate limited by telegram", row.id, row.kind)
+                delay = min(float(exc.retry_after), MAX_RETRY_AFTER_S)
+                await asyncio.to_thread(self._release, [row], delay)
+                return
             except (TelegramForbiddenError, TelegramBadRequest) as exc:
                 if plan.user_id is None or not _refused(exc):
                     raise
@@ -381,7 +390,7 @@ class OutboxDispatcher:
                 return self._plan_entry_deleted(session, row)
             if row.kind == ACHIEVEMENT_UNLOCKED:
                 return self._plan_achievement(session, row)
-            if row.kind in rules.REMINDER_KINDS:
+            if row.kind in REMINDER_KINDS:
                 return self._plan_reminder(session, row)
             if row.kind in (CHALLENGE_STARTED, CHALLENGE_CLOSED):
                 return self._plan_challenge(row)
@@ -535,6 +544,11 @@ class OutboxDispatcher:
             actor = _int(payload.get("actor_user_id"))
             if gap is None or actor is None:
                 return self._skip(row, "malformed")
+            caused_by = _int(payload.get("entry_id"))
+            if caused_by is not None and not session.scalar(
+                select(exists().where(PoopEntry.id == caused_by, PoopEntry.deleted_at.is_(None)))
+            ):
+                return self._skip(row, "entry deleted")
             name = self._name(session, {}, actor)
             if row.kind == rules.OVERTAKE_CLOSE:
                 text = formatting.overtake_close_text(name=name, gap_g=gap)

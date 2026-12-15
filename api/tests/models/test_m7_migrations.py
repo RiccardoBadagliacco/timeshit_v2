@@ -1,4 +1,6 @@
+import importlib.util
 from datetime import UTC, date, datetime
+from pathlib import Path
 
 import pytest
 from sqlalchemy import create_engine, delete, insert, inspect, select
@@ -68,6 +70,9 @@ def test_geo_migration_0008_roundtrip(scratch_db):
             entry_columns = {c["name"]: c for c in insp.get_columns("poop_entry")}
             assert all(entry_columns[c]["nullable"] for c in ENTRY_PLACE_COLUMNS)
             assert _fks(insp, "poop_entry")["geo_city"] == "SET NULL"
+            place = {i["name"]: i for i in insp.get_indexes("poop_entry")}["ix_poop_entry_city_id"]
+            assert place["column_names"] == ["city_id"]
+            assert "city_id IS NOT NULL" in place["dialect_options"]["postgresql_where"]
 
         command.downgrade(cfg, "0007")
         with eng.connect() as conn:
@@ -75,6 +80,8 @@ def test_geo_migration_0008_roundtrip(scratch_db):
             assert "geo_city" not in insp.get_table_names()
             assert not ENTRY_PLACE_COLUMNS & {c["name"] for c in insp.get_columns("poop_entry")}
             assert "geo_city" not in _fks(insp, "poop_entry")
+            indexes = {i["name"] for i in insp.get_indexes("poop_entry")}
+            assert "ix_poop_entry_city_id" not in indexes
 
         command.upgrade(cfg, "head")
         command.check(cfg)
@@ -151,6 +158,25 @@ def test_challenge_migration_0010_roundtrip(scratch_db):
         command.check(cfg)
     finally:
         eng.dispose()
+
+
+def test_reminder_kinds_come_from_one_place_and_the_migration_literal_matches():
+    from app.models.reminder import REMINDER_KINDS
+    from app.services import reminder_rules as rules
+
+    path = Path(__file__).parents[2] / "alembic" / "versions" / "0009_reminders.py"
+    spec = importlib.util.spec_from_file_location("migration_0009", path)
+    migration = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(migration)
+
+    assert migration.KINDS == REMINDER_KINDS
+    assert set(REMINDER_KINDS) == {
+        rules.GOLDEN_HOUR,
+        rules.WATER,
+        rules.OVERTAKE,
+        rules.OVERTAKE_CLOSE,
+        rules.SUNDAY_BULLETIN,
+    }
 
 
 def test_head_has_every_m7_table(migrated_engine):

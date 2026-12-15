@@ -44,9 +44,16 @@ def upgrade() -> None:
         ["geoname_id"],
         ondelete="SET NULL",
     )
+    op.create_index(
+        "ix_poop_entry_city_id",
+        "poop_entry",
+        ["city_id"],
+        postgresql_where=sa.text("city_id IS NOT NULL"),
+    )
 
 
 def downgrade() -> None:
+    op.drop_index("ix_poop_entry_city_id", table_name="poop_entry")
     op.drop_constraint(op.f("fk_poop_entry_city_id_geo_city"), "poop_entry", type_="foreignkey")
     op.drop_column("poop_entry", "geo_resolved_at")
     op.drop_column("poop_entry", "country_code")

@@ -5,7 +5,6 @@ import math
 from collections import Counter
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, field
-from zoneinfo import ZoneInfo
 
 from sqlalchemy import Integer, and_, cast, func, select
 from sqlalchemy.orm import Session
@@ -24,10 +23,8 @@ from app.schemas.bulletin import (
     PlacesOut,
     RegularityOut,
 )
-
-# The zone poop_entry.local_date is generated with: hours must be read in the same one.
-TZ_NAME = "Europe/Rome"
-ROME = ZoneInfo(TZ_NAME)
+from app.services.reminder_rules import ROME
+from app.services.wrapped import LOCAL_TZ
 
 HOURS_IN_DAY = 24
 DAYS_IN_WEEK = 7
@@ -71,7 +68,7 @@ class _Mix:
 
 
 def _local_time():
-    return func.timezone(TZ_NAME, PoopEntry.occurred_at)
+    return func.timezone(LOCAL_TZ, PoopEntry.occurred_at)
 
 
 def local_hour():
@@ -134,6 +131,8 @@ def _window(
     season_id: int,
     user_id: int,
     period: Period,
+    *,
+    running: bool,
 ) -> _Window:
     week_from = max(period.first, period.last - dt.timedelta(days=period.last.weekday()))
     rows = session.execute(
@@ -160,8 +159,11 @@ def _window(
             known += n
             normal += n if consistency == NORMAL_CODE else 0
 
-    # The last day is unfinished until it holds an entry: it neither counts nor is a gap yet.
-    counted_to = period.last if period.last in per_day else period.last - dt.timedelta(days=1)
+    # While the season runs the last day is unfinished until it holds an entry: it neither counts
+    # nor is a gap yet. An archived season has no day left to wait for.
+    counted_to = (
+        period.last if not running or period.last in per_day else period.last - dt.timedelta(days=1)
+    )
     days_counted = max(0, (counted_to - week_from).days + 1)
     entries = sum(per_day.values())
     active_days = len(per_day)
@@ -403,7 +405,7 @@ def bulletin(session: Session, user_id: int, season: Season, now: dt.datetime) -
     period = _period(session, season, now)
     hours, weekdays, per_day = _calendar(session, season.id, user_id)
     mix = _mix(session, season.id, user_id)
-    window = _window(session, cfg, season.id, user_id, period)
+    window = _window(session, cfg, season.id, user_id, period, running=season.ends_at > now)
     busiest = min(per_day.items(), key=lambda kv: (-kv[1], kv[0]), default=None)
     return BulletinOut(
         season=season.year,

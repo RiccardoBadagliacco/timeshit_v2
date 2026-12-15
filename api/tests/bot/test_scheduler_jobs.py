@@ -381,7 +381,7 @@ def bulletin_calls(monkeypatch):
         return fake_report()
 
     monkeypatch.setattr(scheduler.bulletin_svc, "bulletin", bulletin)
-    monkeypatch.setattr(scheduler.challenge_svc, "current", lambda *a: fake_week())
+    monkeypatch.setattr(scheduler.challenge_svc, "current", lambda *a, **k: fake_week())
     return calls
 
 
@@ -418,19 +418,52 @@ def test_the_sunday_bulletin_is_queued_once_per_week(sessions, users, bulletin_c
     assert len(bulletin_calls) == 2
 
 
+@pytest.mark.parametrize(
+    ("week", "line"),
+    [(fake_week(5, 5), {"team": None, "lead": 5, "trail": 5}), (None, None)],
+    ids=["draw", "no-challenge"],
+)
 def test_a_draw_and_a_missing_challenge_are_carried_as_they_are(
-    sessions, users, bulletin_calls, monkeypatch
+    sessions, users, bulletin_calls, monkeypatch, week, line
 ):
     prefs(sessions, users["a"], sunday_bulletin=True)
     prefs(sessions, users["b"], sunday_bulletin=True)
-    weeks = iter([fake_week(5, 5), None])
-    monkeypatch.setattr(scheduler.challenge_svc, "current", lambda *a: next(weeks))
+    monkeypatch.setattr(scheduler.challenge_svc, "current", lambda *a, **k: week)
 
     scheduler.sunday_bulletin(sessions, SUNDAY)
 
-    first, second = outbox(sessions)
-    assert first.payload["challenge"] == {"team": None, "lead": 5, "trail": 5}
-    assert second.payload["challenge"] is None
+    assert [r.payload["challenge"] for r in outbox(sessions)] == [line, line]
+
+
+def test_the_challenge_is_read_once_for_the_whole_job(sessions, users, bulletin_calls, monkeypatch):
+    for uid in users.values():
+        prefs(sessions, uid, sunday_bulletin=True)
+    reads = []
+
+    def current(session, user_id, season, now, **kwargs):
+        reads.append(user_id)
+        return fake_week()
+
+    monkeypatch.setattr(scheduler.challenge_svc, "current", current)
+
+    assert scheduler.sunday_bulletin(sessions, SUNDAY) == 3
+    assert len(reads) == 1
+
+
+def test_a_failing_challenge_read_costs_the_line_not_the_bulletins(
+    sessions, users, bulletin_calls, monkeypatch, loud_logs
+):
+    for uid in users.values():
+        prefs(sessions, uid, sunday_bulletin=True)
+
+    def current(*args, **kwargs):
+        raise RuntimeError("secret detail")
+
+    monkeypatch.setattr(scheduler.challenge_svc, "current", current)
+
+    assert scheduler.sunday_bulletin(sessions, SUNDAY) == 3
+    assert {r.payload["challenge"] for r in outbox(sessions)} == {None}
+    assert "RuntimeError" in loud_logs.text and "secret detail" not in loud_logs.text
 
 
 def test_one_failing_user_does_not_cost_the_others_their_bulletin(

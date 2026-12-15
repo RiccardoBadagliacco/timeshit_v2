@@ -2,6 +2,8 @@ import asyncio
 import datetime as dt
 from unittest.mock import MagicMock
 
+from freezegun import freeze_time
+
 from app.bot import scheduler
 from app.services.reminder_rules import ROME
 
@@ -61,10 +63,22 @@ def test_the_sunday_bulletin_fires_on_sunday_at_nine_pm():
     assert got[0].weekday() == 6
 
 
-def test_the_rollover_fires_on_monday_five_past_midnight():
-    got = fires_from("challenge_rollover", rome(2027, 3, 10, 0, 0), 2)
-    assert got == [rome(2027, 3, 15, 0, 5), rome(2027, 3, 22, 0, 5)]
-    assert got[0].weekday() == 0
+def test_the_rollover_fires_every_day_five_past_midnight():
+    got = fires_from("challenge_rollover", rome(2027, 12, 30, 0, 0), 4)
+    assert got == [
+        rome(2027, 12, 30, 0, 5),
+        rome(2027, 12, 31, 0, 5),
+        rome(2028, 1, 1, 0, 5),
+        rome(2028, 1, 2, 0, 5),
+    ]
+
+
+@freeze_time("2027-03-10 12:00:00")
+def test_only_the_rollover_also_runs_once_when_the_scheduler_starts():
+    built = scheduler.build_scheduler(MagicMock())
+    first_runs = {j.id: getattr(j, "next_run_time", None) for j in built.get_jobs()}
+    assert first_runs.pop("challenge_rollover") == dt.datetime(2027, 3, 10, 12, 0, tzinfo=dt.UTC)
+    assert set(first_runs.values()) == {None}
 
 
 def test_the_times_stay_on_the_rome_wall_clock_across_the_change_to_summer_time():

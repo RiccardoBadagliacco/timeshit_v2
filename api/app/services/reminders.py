@@ -80,13 +80,15 @@ def enqueue_overtakes(session: Session, entry: PoopEntry, now: dt.datetime) -> N
 
     create_entry calls it right after the stats recompute, inside the write transaction and under
     the author's write lock, so one arena query is all it takes: the standings before the entry
-    are the author's row minus the entry (weight_g), everyone else is unchanged. Errors are not
-    swallowed: the entry write must roll back with them.
+    are the author's row minus the entry (weight, one entry, its xp), re-ranked in memory with the
+    ordering of arena.standings, everyone else is unchanged. create_entry runs it in a savepoint:
+    an error here costs the alerts, not the entry.
 
-    A rival gets `overtake` when the author was at or below them and is now strictly above, else
-    `overtake_close` when the author just came within CLOSE_GAP_G under them. reminder_log keeps it
-    to one DM per kind, rival and author per day. Rivals who switched overtakes off or refused DMs
-    are never queued; inside the quiet hours the DM is held back until 08:00.
+    A rival gets `overtake` when the author ranked below them and now ranks above, ties on kg
+    included, else `overtake_close` when the author just came within CLOSE_GAP_G of kg under them.
+    reminder_log keeps it to one DM per kind, rival and author per day. Rivals who switched
+    overtakes off or refused DMs are never queued; inside the quiet hours the DM is held back
+    until 08:00.
     """
     if entry.weight_g <= 0:
         return
@@ -96,12 +98,20 @@ def enqueue_overtakes(session: Session, entry: PoopEntry, now: dt.datetime) -> N
         return
     after = author.weight_g
     before = after - entry.weight_g
+    author_after = arena.rank_key(after, author.entries, author.xp, author.user_id)
+    # An author with no other entry was not in the table: behind every rival.
+    author_before = (
+        arena.rank_key(before, author.entries - 1, author.xp - entry.xp_awarded, author.user_id)
+        if author.entries > 1
+        else None
+    )
 
     hits: list[tuple[arena.Standing, str, int]] = []
     for rival in table:
         if rival.user_id == author.user_id:
             continue
-        if before <= rival.weight_g < after:
+        rival_key = arena.rank_key(rival.weight_g, rival.entries, rival.xp, rival.user_id)
+        if author_after < rival_key and (author_before is None or author_before > rival_key):
             hits.append((rival, rules.OVERTAKE, after - rival.weight_g))
         elif 0 < rival.weight_g - after <= CLOSE_GAP_G and not (
             0 < rival.weight_g - before <= CLOSE_GAP_G
@@ -132,6 +142,7 @@ def enqueue_overtakes(session: Session, entry: PoopEntry, now: dt.datetime) -> N
                     payload={
                         "user_id": user_id,
                         "actor_user_id": author.user_id,
+                        "entry_id": entry.id,
                         "slot": slot,
                         "due_at": due.isoformat(),
                         "rank": rival.rank,

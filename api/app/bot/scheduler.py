@@ -4,7 +4,8 @@ Every job runs in its own transaction, in a worker thread, and never talks to Te
 queues outbox rows for the dispatcher. Two layers keep a tick from queueing twice, whichever
 process runs it: pg_try_advisory_xact_lock lets one run at a time (the other skips), and the
 primary key of reminder_log lets a user get a given (kind, slot) only once. A row is queued only
-when the log insert actually inserted.
+when the log insert actually inserted. A job also takes the shared app-write lock, so it skips its
+run while the legacy porting holds the exclusive one.
 """
 
 from __future__ import annotations
@@ -22,6 +23,7 @@ from apscheduler.triggers.cron import CronTrigger
 from sqlalchemy import exists, text
 from sqlalchemy.orm import Session
 
+from app.db_locks import try_lock_shared_for_app_write
 from app.gamification import load_season_config
 from app.models import AppUser, Outbox, PoopEntry, Season
 from app.schemas.challenge import ChallengeOut
@@ -45,7 +47,10 @@ def _now() -> dt.datetime:
 
 @contextmanager
 def _job(sessions: Sessions, name: str) -> Iterator[Session | None]:
-    """A transaction that holds the job's advisory lock; None when another run holds it."""
+    """A transaction that holds the job's advisory lock; None when another run holds it.
+
+    None too when porting holds the exclusive app-write lock: the next tick does the work.
+    """
     with sessions() as session:
         locked = session.scalar(
             text("SELECT pg_try_advisory_xact_lock(CAST(:key AS integer), hashtext(:job))"),
@@ -53,6 +58,11 @@ def _job(sessions: Sessions, name: str) -> Iterator[Session | None]:
         )
         if not locked:
             logger.info("scheduler job %s skipped: another run holds it", name)
+            session.rollback()
+            yield None
+            return
+        if not try_lock_shared_for_app_write(session):
+            logger.info("scheduler job %s skipped: writes are paused", name)
             session.rollback()
             yield None
             return
@@ -148,6 +158,27 @@ def _challenge_line(out: ChallengeOut | None) -> dict[str, Any] | None:
     }
 
 
+def _week_line(
+    sessions: Sessions, user_id: int, season: Season, now: dt.datetime
+) -> dict[str, Any] | None:
+    """The challenge line, read in a transaction of its own.
+
+    Reading the week may enrol players and so takes the week lock; that lock must end with this
+    short transaction, not with the job that is about to loop over every user.
+    """
+    try:
+        with sessions() as session:
+            writable = try_lock_shared_for_app_write(session)
+            line = _challenge_line(
+                challenge_svc.current(session, user_id, season, now, writable=writable)
+            )
+            session.commit()
+            return line
+    except Exception as exc:
+        logger.error("scheduler sunday_bulletin challenge line failed: %s", type(exc).__name__)
+        return None
+
+
 def sunday_bulletin(sessions: Sessions, now: dt.datetime | None = None) -> int:
     """Sunday 21:00: the week in one message, for whoever opted in. Returns the DMs queued."""
     now = now or _now()
@@ -161,7 +192,9 @@ def sunday_bulletin(sessions: Sessions, now: dt.datetime | None = None) -> int:
         if season is None:
             return 0
         queued = 0
-        for user_id in session.scalars(rules.reachable_members(rules.SUNDAY_BULLETIN)).all():
+        user_ids = session.scalars(rules.reachable_members(rules.SUNDAY_BULLETIN)).all()
+        challenge = _week_line(sessions, user_ids[0], season, now) if user_ids else None
+        for user_id in user_ids:
             # One user's failure must not cost the others their bulletin: the savepoint takes the
             # claim back with it, so that user is simply tried again by the next run.
             try:
@@ -169,7 +202,6 @@ def sunday_bulletin(sessions: Sessions, now: dt.datetime | None = None) -> int:
                     if not rules.claim(session, rules.SUNDAY_BULLETIN, slot, [user_id]):
                         continue
                     report = bulletin_svc.bulletin(session, user_id, season, now)
-                    week = challenge_svc.current(session, user_id, season, now)
                     session.add(
                         Outbox(
                             kind=rules.SUNDAY_BULLETIN,
@@ -185,7 +217,7 @@ def sunday_bulletin(sessions: Sessions, now: dt.datetime | None = None) -> int:
                                 "active_days": report.regularity.active_days,
                                 "score": report.regularity.score,
                                 "peak_hour": report.peak_hour,
-                                "challenge": _challenge_line(week),
+                                "challenge": challenge,
                             },
                         )
                     )
@@ -197,7 +229,11 @@ def sunday_bulletin(sessions: Sessions, now: dt.datetime | None = None) -> int:
 
 
 def challenge_rollover(sessions: Sessions, now: dt.datetime | None = None) -> bool:
-    """Monday 00:05: close the finished week, open the next one and trim the reminder log."""
+    """Every day at 00:05: close the finished weeks, open the current one, trim the reminder log.
+
+    Daily, not weekly: a week that starts in the middle of the week (1 January) is opened the day
+    it starts, and a missed run is made up for the next day. Idempotent.
+    """
     now = now or _now()
     with _job(sessions, "challenge_rollover") as session:
         if session is None:
@@ -213,6 +249,7 @@ class JobSpec:
     id: str
     func: Callable[..., Any]
     cron: dict[str, Any]
+    at_start: bool = False
 
 
 JOBS = (
@@ -223,9 +260,7 @@ JOBS = (
         sunday_bulletin,
         {"day_of_week": "sun", "hour": rules.SUNDAY_BULLETIN_AT, "minute": 0},
     ),
-    JobSpec(
-        "challenge_rollover", challenge_rollover, {"day_of_week": "mon", "hour": 0, "minute": 5}
-    ),
+    JobSpec("challenge_rollover", challenge_rollover, {"hour": 0, "minute": 5}, at_start=True),
 )
 
 
@@ -251,5 +286,7 @@ def build_scheduler(sessions: Sessions) -> AsyncIOScheduler:
             CronTrigger(timezone=rules.ROME, **spec.cron),
             id=spec.id,
             name=spec.id,
+            # A restart in the middle of the day must not leave the week open until tomorrow.
+            **({"next_run_time": _now()} if spec.at_start else {}),
         )
     return scheduler

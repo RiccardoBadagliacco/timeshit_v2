@@ -544,16 +544,143 @@ def test_weeks_lists_only_closed_weeks_newest_first(svc_session):
     )
 
 
-def test_rollover_trims_the_reminder_log_to_sixty_days(svc_session):
+def test_rollover_leaves_the_reminder_log_to_the_scheduler_job(svc_session):
     s = svc_session
     user = make_member(s, 1)
     now = at(WINTER_MONDAY, 0, 5)
-    for slot, age in (("old", 61), ("edge", 59), ("fresh", 1)):
-        s.add(
-            ReminderLog(user_id=user.id, kind="golden_hour", slot=slot, created_at=now - age * DAY)
-        )
+    s.add(ReminderLog(user_id=user.id, kind="golden_hour", slot="old", created_at=now - 61 * DAY))
     s.flush()
 
     rollover_at(s, now)
 
-    assert set(s.scalars(select(ReminderLog.slot))) == {"edge", "fresh"}
+    assert set(s.scalars(select(ReminderLog.slot))) == {"old"}
+
+
+NEW_YEARS_EVE_WEEK = dt.date(2026, 12, 28)
+NEW_YEAR = dt.date(2027, 1, 1)
+
+
+@pytest.mark.parametrize(
+    ("day", "now", "expected"),
+    [
+        (NEW_YEAR, at(NEW_YEAR, 0, 5), at(NEW_YEAR, 9)),
+        (NEW_YEAR, at(NEW_YEAR, 9), at(NEW_YEAR, 9)),
+        (NEW_YEAR, at(NEW_YEAR, 9, 1), at(NEW_YEAR + DAY, 9)),
+        (NEW_YEAR, at(NEW_YEAR + 3 * DAY, 14), at(NEW_YEAR + 4 * DAY, 9)),
+        (NEW_YEAR, at(NEW_YEAR - 3 * DAY, 14), at(NEW_YEAR, 9)),
+        (NEW_YEAR, at(NEW_YEAR + 3 * DAY, 0, 5), at(NEW_YEAR + 3 * DAY, 9)),
+        # The clocks go forward at 02:00 on 28 March 2027: 09:00 that day is UTC+2.
+        (dt.date(2027, 3, 27), at(dt.date(2027, 3, 28), 0, 30), at(dt.date(2027, 3, 28), 9)),
+    ],
+)
+def test_an_announcement_is_at_nine_or_the_next_nine_never_before_now(day, now, expected):
+    sent_at = svc._announce_at(day, now)
+    assert sent_at == expected
+    assert sent_at >= now
+
+
+def test_the_clipped_last_week_closed_by_a_late_rollover_is_announced_at_the_next_nine(
+    svc_session,
+):
+    s = svc_session
+    users = four_players(s, NEW_YEARS_EVE_WEEK)
+    svc.current(s, users[0].id, season_of(s, 2026), at(dt.date(2026, 12, 29)))
+    late = at(dt.date(2027, 1, 4), 0, 5)
+
+    rollover_at(s, late)
+
+    sent = {m.kind: m for m in messages(s)}
+    assert sent["challenge_closed"].payload["week_end"] == "2026-12-31"
+    assert sent["challenge_started"].payload["week_start"] == "2027-01-04"
+    assert {m.next_attempt_at for m in sent.values()} == {at(dt.date(2027, 1, 4), 9)}
+
+
+def test_a_week_opened_late_is_announced_at_the_next_nine(svc_session):
+    s, monday = svc_session, WINTER_MONDAY
+    four_players(s, monday)
+
+    rollover_at(s, at(monday + 2 * DAY, 14))
+
+    [started] = messages(s)
+    assert started.kind == "challenge_started"
+    assert started.payload["week_start"] == monday.isoformat()
+    assert started.next_attempt_at == at(monday + 3 * DAY, 9)
+
+
+def test_week_one_of_a_season_starting_on_a_friday_is_opened_and_announced_that_morning(
+    svc_session,
+):
+    s = svc_session
+    four_players(s, NEW_YEARS_EVE_WEEK)
+
+    rollover_at(s, at(NEW_YEAR, 0, 5))
+
+    week = week_row(s, 2027, NEW_YEAR)
+    assert (week.status, week.week_end) == ("active", dt.date(2027, 1, 3))
+    assert len(roster_of(s, 2027, NEW_YEAR)) == 4
+    [started] = messages(s)
+    assert started.kind == "challenge_started"
+    assert started.payload["week_start"] == "2027-01-01"
+    assert started.next_attempt_at == at(NEW_YEAR, 9)
+
+
+def test_a_missed_monday_run_is_made_up_for_by_the_next_day(svc_session):
+    s, monday = svc_session, WINTER_MONDAY
+    users = four_players(s, monday)
+    svc.current(s, users[0].id, season_of(s, 2027), at(monday + DAY))
+    log(s, users[0], at(monday + 2 * DAY, 15))
+    next_monday = monday + 7 * DAY
+
+    rollover_at(s, at(next_monday + DAY, 0, 5))
+
+    old = week_row(s, 2027, monday)
+    assert (old.status, old.score_a, old.score_b, old.winner) == ("closed", 1, 0, "a")
+    assert week_row(s, 2027, next_monday).status == "active"
+    sent = {m.kind: m for m in messages(s)}
+    assert set(sent) == set(MESSAGES)
+    assert {m.next_attempt_at for m in sent.values()} == {at(next_monday + DAY, 9)}
+
+
+def test_weeks_nobody_ran_for_get_no_row_only_the_current_one_is_created(svc_session):
+    s, monday = svc_session, WINTER_MONDAY + 21 * DAY
+    four_players(s, monday)
+
+    rollover_at(s, at(monday + 2 * DAY, 0, 5))
+
+    assert s.scalar(select(func.count()).select_from(ChallengeWeek)) == 1
+    assert week_row(s, 2027, monday).status == "active"
+    assert [m.kind for m in messages(s)] == ["challenge_started"]
+
+
+def test_running_the_rollover_every_day_announces_each_week_exactly_once(svc_session):
+    s, monday = svc_session, WINTER_MONDAY
+    four_players(s, monday)
+
+    for offset in range(10):
+        rollover_at(s, at(monday + offset * DAY, 0, 5))
+
+    assert sorted((m.kind, m.payload["week_start"]) for m in messages(s)) == [
+        ("challenge_closed", "2027-02-01"),
+        ("challenge_started", "2027-02-01"),
+        ("challenge_started", "2027-02-08"),
+    ]
+    weeks = s.scalars(select(ChallengeWeek).order_by(ChallengeWeek.week_start))
+    assert [w.status for w in weeks] == ["closed", "active"]
+
+
+def test_current_without_write_access_shows_what_is_stored_and_writes_nothing(svc_session):
+    s, monday = svc_session, WINTER_MONDAY
+    users = four_players(s, monday)
+    season = season_of(s, 2027)
+    assert svc.current(s, users[0].id, season, at(monday - 7 * DAY), writable=False) is None
+    assert s.scalar(select(func.count()).select_from(ChallengeWeek)) == 0
+
+    svc.current(s, users[0].id, season, at(monday + DAY))
+    newcomer = make_member(s, 77)
+    log(s, newcomer, at(monday + 2 * DAY, 9))
+
+    out = svc.current(s, newcomer.id, season, at(monday + 3 * DAY), writable=False)
+
+    assert sizes(out) == (2, 2)
+    assert not any(t.mine for t in out.teams)
+    assert newcomer.id not in roster_of(s, 2027, monday)

@@ -199,7 +199,9 @@ def test_an_archived_season_ends_where_the_group_stopped(
     assert body["totals"]["entries"] == 1
     regularity = body["regularity"]
     assert (regularity["week_from"], regularity["week_to"]) == ("2026-12-14", "2026-12-14")
-    assert (regularity["days_counted"], regularity["score"]) == (0, None)
+    # The group's last day is over: an empty one is a missed day, not a day still to come.
+    assert (regularity["days_counted"], regularity["score"]) == (1, 0)
+    assert bulletin("?season=2026")["streak"]["last_gap"] == "2026-12-14"
 
     log(migrated_session, me, at(2026, 12, 14, 7, 0))
     regularity = bulletin("?season=2026")["regularity"]
@@ -211,7 +213,8 @@ def test_an_archived_season_nobody_played_ends_on_new_years_eve(bulletin, me, cl
     body = bulletin("?season=2026")
     assert (body["period_to"], body["days_in_period"]) == ("2026-12-31", 365)
     assert body["regularity"]["week_from"] == "2026-12-28"
-    assert body["regularity"]["days_counted"] == 3
+    assert body["regularity"]["days_counted"] == 4
+    assert body["streak"]["last_gap"] == "2026-12-31"
 
 
 def test_totals_come_from_the_entry_columns(migrated_session, me, bulletin, clock):
