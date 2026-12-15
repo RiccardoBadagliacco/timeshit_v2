@@ -21,6 +21,40 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/arena": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Arena */
+        get: operations["get_arena_arena_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/arena/duel": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Duel */
+        get: operations["get_duel_arena_duel_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/auth/logout": {
         parameters: {
             query?: never;
@@ -311,6 +345,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/wrapped": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Wrapped */
+        get: operations["get_wrapped_wrapped_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -367,12 +418,117 @@ export interface components {
             /** Targets */
             targets: components["schemas"]["TargetOut"][];
         };
+        /**
+         * ArenaBucketOut
+         * @description The shared bucket: the kg of every active player of the season, summed.
+         */
+        ArenaBucketOut: {
+            /** Entries */
+            entries: number;
+            last_milestone: components["schemas"]["ArenaMilestoneOut"] | null;
+            /** Milestones */
+            milestones: components["schemas"]["ArenaMilestoneOut"][];
+            /** Milestones Reached */
+            milestones_reached: number;
+            /** Milestones Total */
+            milestones_total: number;
+            next_milestone: components["schemas"]["ArenaMilestoneOut"] | null;
+            /** Players */
+            players: number;
+            /** Progress */
+            progress: number;
+            /** Target Kg */
+            target_kg: number;
+            /** Total Kg */
+            total_kg: number;
+        };
+        /** ArenaMilestoneOut */
+        ArenaMilestoneOut: {
+            /** Emoji */
+            emoji: string;
+            /** Kg */
+            kg: number;
+            /** Label */
+            label: string;
+            /** Reached */
+            reached: boolean;
+            /** Remaining Kg */
+            remaining_kg: number;
+        };
+        /** ArenaOut */
+        ArenaOut: {
+            bucket: components["schemas"]["ArenaBucketOut"];
+            chaser: components["schemas"]["RivalOut"] | null;
+            /** Leaderboard */
+            leaderboard: components["schemas"]["LeaderboardRowOut"][];
+            /** Players */
+            players: number;
+            /** Podium Gap Kg */
+            podium_gap_kg: number | null;
+            /** Rank */
+            rank: number | null;
+            rival: components["schemas"]["RivalOut"] | null;
+            /** Season */
+            season: number;
+        };
+        /**
+         * BeatsOut
+         * @description Percent of the other players the caller is strictly ahead of.
+         */
+        BeatsOut: {
+            /** Entries */
+            entries: number;
+            /** Kg */
+            kg: number;
+            /** Streak Max */
+            streak_max: number;
+            /** Xp */
+            xp: number;
+        };
+        /**
+         * BreakdownOut
+         * @description Entries per category code, most used first.
+         */
+        BreakdownOut: {
+            /** Consistency */
+            consistency: components["schemas"]["CountOut"][];
+            /** Location */
+            location: components["schemas"]["CountOut"][];
+            /** Shape */
+            shape: components["schemas"]["CountOut"][];
+            /** Size */
+            size: components["schemas"]["CountOut"][];
+        };
         /** BucketOut */
         BucketOut: {
             /** Milestones */
             milestones: components["schemas"]["MilestoneOut"][];
             /** Target Kg */
             target_kg: number;
+        };
+        /** BusiestDayOut */
+        BusiestDayOut: {
+            /** Count */
+            count: number;
+            /**
+             * Date
+             * Format: date
+             */
+            date: string;
+        };
+        /** BusiestHourOut */
+        BusiestHourOut: {
+            /** Count */
+            count: number;
+            /** Hour */
+            hour: number;
+        };
+        /** BusiestMonthOut */
+        BusiestMonthOut: {
+            /** Count */
+            count: number;
+            /** Month */
+            month: number;
         };
         /** CategoryOut */
         CategoryOut: {
@@ -408,6 +564,17 @@ export interface components {
             /** Water Goal Ml */
             water_goal_ml: number;
         };
+        /** CountOut */
+        CountOut: {
+            /** Code */
+            code: string;
+            /** Count */
+            count: number;
+            /** Emoji */
+            emoji: string | null;
+            /** Label */
+            label: string;
+        };
         /** CounterOut */
         CounterOut: {
             /** Current */
@@ -426,6 +593,65 @@ export interface components {
              * Format: date
              */
             date: string;
+        };
+        /** DuelOut */
+        DuelOut: {
+            /** Gap Kg */
+            gap_kg: number;
+            me: components["schemas"]["DuelSideOut"];
+            opponent: components["schemas"]["DuelSideOut"];
+            /** Progress */
+            progress: number;
+            score: components["schemas"]["DuelScoreOut"];
+            /** Season */
+            season: number;
+            wins: components["schemas"]["DuelWinsOut"];
+        };
+        /** DuelScoreOut */
+        DuelScoreOut: {
+            /** Me */
+            me: number;
+            /** Opponent */
+            opponent: number;
+        };
+        /** DuelSideOut */
+        DuelSideOut: {
+            /** Entries */
+            entries: number;
+            /** Kg */
+            kg: number;
+            /** Level */
+            level: number;
+            /** Rank */
+            rank: number | null;
+            /** Streak Max */
+            streak_max: number;
+            user: components["schemas"]["PlayerOut"];
+            /** Xp */
+            xp: number;
+        };
+        /** DuelWinsOut */
+        DuelWinsOut: {
+            /**
+             * Entries
+             * @enum {string}
+             */
+            entries: "me" | "opponent" | "tie";
+            /**
+             * Kg
+             * @enum {string}
+             */
+            kg: "me" | "opponent" | "tie";
+            /**
+             * Streak Max
+             * @enum {string}
+             */
+            streak_max: "me" | "opponent" | "tie";
+            /**
+             * Xp
+             * @enum {string}
+             */
+            xp: "me" | "opponent" | "tie";
         };
         /**
          * EntryCreate
@@ -544,10 +770,51 @@ export interface components {
             /** Xp */
             xp: number;
         };
+        /** FavouritesOut */
+        FavouritesOut: {
+            consistency: components["schemas"]["CountOut"] | null;
+            location: components["schemas"]["CountOut"] | null;
+            shape: components["schemas"]["CountOut"] | null;
+            size: components["schemas"]["CountOut"] | null;
+        };
+        /**
+         * GroupOut
+         * @description Aggregates over the season's active players: no individual data.
+         */
+        GroupOut: {
+            /** Avg Entries */
+            avg_entries: number;
+            /** Avg Kg */
+            avg_kg: number;
+            /** Players */
+            players: number;
+            /** Total Entries */
+            total_entries: number;
+            /** Total Kg */
+            total_kg: number;
+        };
         /** HTTPValidationError */
         HTTPValidationError: {
             /** Detail */
             detail?: components["schemas"]["ValidationError"][];
+        };
+        /** LeaderboardRowOut */
+        LeaderboardRowOut: {
+            /** Entries */
+            entries: number;
+            /** Is Me */
+            is_me: boolean;
+            /** Kg */
+            kg: number;
+            /** Level */
+            level: number;
+            /** Rank */
+            rank: number;
+            /** Share Pct */
+            share_pct: number | null;
+            user: components["schemas"]["PlayerOut"];
+            /** Xp */
+            xp: number;
         };
         /** LevelCurveOut */
         LevelCurveOut: {
@@ -625,6 +892,23 @@ export interface components {
             /** Total */
             total: number;
         };
+        /**
+         * PlayerOut
+         * @description What other players may see of a player. `handle` is opaque and is what /arena/duel takes.
+         */
+        PlayerOut: {
+            /** First Name */
+            first_name: string | null;
+            /**
+             * Handle
+             * Format: uuid
+             */
+            handle: string;
+            /** Photo Url */
+            photo_url: string | null;
+            /** Username */
+            username: string | null;
+        };
         /** ProfileOut */
         ProfileOut: {
             /** First Name */
@@ -648,6 +932,35 @@ export interface components {
             xp_for_next: number;
             /** Xp In Level */
             xp_in_level: number;
+        };
+        /**
+         * RivalOut
+         * @description The player next to the caller in the ranking, and the kg between them.
+         *
+         *     `above` is the one to overtake, `below` the one chasing. `goal` is the copy hint: "podium"
+         *     when overtaking puts the caller on the podium, "first_place" when it takes the lead,
+         *     "defend" when the caller is ahead.
+         */
+        RivalOut: {
+            /**
+             * Direction
+             * @enum {string}
+             */
+            direction: "above" | "below";
+            /** Gap Kg */
+            gap_kg: number;
+            /**
+             * Goal
+             * @enum {string}
+             */
+            goal: "podium" | "first_place" | "overtake" | "defend";
+            /** Kg */
+            kg: number;
+            /** Progress */
+            progress: number;
+            /** Rank */
+            rank: number;
+            user: components["schemas"]["PlayerOut"];
         };
         /** SeasonOut */
         SeasonOut: {
@@ -720,6 +1033,27 @@ export interface components {
             /** Title */
             title: string;
         };
+        /**
+         * TopTrophyOut
+         * @description The caller's rarest unlock of the season.
+         */
+        TopTrophyOut: {
+            /** Code */
+            code: string;
+            /** Description */
+            description: string;
+            /** Emoji */
+            emoji: string;
+            /** Title */
+            title: string;
+            /**
+             * Unlocked At
+             * Format: date-time
+             */
+            unlocked_at: string;
+            /** Unlocked By Pct */
+            unlocked_by_pct: number | null;
+        };
         /** UnlockOut */
         UnlockOut: {
             /** Code */
@@ -762,6 +1096,51 @@ export interface components {
             /** Goal Ml */
             goal_ml: number;
         };
+        /**
+         * WrappedOut
+         * @description Yearly recap of the caller. Day, month and hour are Europe/Rome local time.
+         */
+        WrappedOut: {
+            /** Active Days */
+            active_days: number;
+            beats_pct: components["schemas"]["BeatsOut"] | null;
+            breakdown: components["schemas"]["BreakdownOut"];
+            /** Bucket Share Pct */
+            bucket_share_pct: number | null;
+            busiest_day: components["schemas"]["BusiestDayOut"] | null;
+            busiest_hour: components["schemas"]["BusiestHourOut"] | null;
+            busiest_month: components["schemas"]["BusiestMonthOut"] | null;
+            favourites: components["schemas"]["FavouritesOut"];
+            group: components["schemas"]["GroupOut"];
+            /** Kg */
+            kg: number;
+            /** Level */
+            level: number;
+            /** Partial */
+            partial: boolean;
+            /** Players */
+            players: number;
+            /** Podium Gap Kg */
+            podium_gap_kg: number | null;
+            /** Rank */
+            rank: number | null;
+            /** Rank Title */
+            rank_title: string;
+            /** Season */
+            season: number;
+            /** Streak Max */
+            streak_max: number;
+            top_trophy: components["schemas"]["TopTrophyOut"] | null;
+            /** Total */
+            total: number;
+            /** Trophies Total */
+            trophies_total: number;
+            /** Trophies Unlocked */
+            trophies_unlocked: number;
+            user: components["schemas"]["ProfileOut"];
+            /** Xp */
+            xp: number;
+        };
     };
     responses: never;
     parameters: never;
@@ -789,6 +1168,69 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["AchievementsOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_arena_arena_get: {
+        parameters: {
+            query?: {
+                season?: number | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ArenaOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_duel_arena_duel_get: {
+        parameters: {
+            query: {
+                season?: number | null;
+                opponent: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DuelOut"];
                 };
             };
             /** @description Validation Error */
@@ -1273,6 +1715,37 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["WaterToday"];
+                };
+            };
+        };
+    };
+    get_wrapped_wrapped_get: {
+        parameters: {
+            query?: {
+                season?: number | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WrappedOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };

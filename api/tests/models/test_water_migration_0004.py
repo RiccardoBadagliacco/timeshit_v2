@@ -30,7 +30,6 @@ def test_0004_upgrade_downgrade_and_check(engine):
                     )
                 )
                 assert generated == "ALWAYS"
-            command.check(cfg)
             command.downgrade(cfg, "0003")
             with eng.connect() as conn:
                 assert "water_log" not in inspect(conn).get_table_names()

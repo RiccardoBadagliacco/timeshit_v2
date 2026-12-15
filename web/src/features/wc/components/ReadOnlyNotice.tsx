@@ -1,17 +1,15 @@
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 import { Icon } from "@/components/ui/Icon";
-import type { SeasonKind } from "@/features/season/types";
 
 interface ReadOnlyNoticeProps {
   season: number;
-  kind: SeasonKind;
   currentSeason: number | null;
   onGoCurrent: (year: number) => void;
 }
 
-export function ReadOnlyNotice({ season, kind, currentSeason, onGoCurrent }: ReadOnlyNoticeProps) {
-  const title = kind === "upcoming" ? `La stagione ${season} non è ancora iniziata` : `Stagione ${season} in sola lettura`;
+export function ReadOnlyNotice({ season, currentSeason, onGoCurrent }: ReadOnlyNoticeProps) {
+  const title = `Stagione ${season} in sola lettura`;
   return (
     <Card role="note" aria-labelledby="wc-readonly-title" className="flex items-start gap-3 p-3.5">
       <span

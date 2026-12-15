@@ -239,6 +239,7 @@ test("the cards link to the bulletin and to Wrapped for the selected season", as
 
   const bulletin = page.getByRole("link", { name: /Bollettino intestinale/ });
   await expect(bulletin).toHaveAttribute("href", "/bollettino/?season=2026");
+  await expect(bulletin).toContainText("Orari, giorni, città e tutte le tue statistiche");
   await page.getByRole("link", { name: /Poop Wrapped 2026/ }).click();
   await expect(page).toHaveURL(/\/wrapped\/\?season=2026$/);
 });

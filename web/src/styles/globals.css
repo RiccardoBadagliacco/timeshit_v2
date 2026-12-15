@@ -40,6 +40,7 @@
   --radius-link: 20px;
   --radius-count: 8px 8px 10px 10px;
   --radius-trigger: 15px;
+  --radius-bucket: 14px 14px 40px 40px;
 
   --shadow-hud: 0 5px 0 var(--color-ink);
   --shadow-card: 0 6px 0 var(--color-ink);
@@ -48,6 +49,7 @@
   --shadow-press: 0 3px 0 var(--color-ink);
   --shadow-sky: 0 6px 0 var(--color-sky-edge);
   --shadow-sun: 0 6px 0 var(--color-sun-edge);
+  --shadow-sun-lg: 0 8px 0 var(--color-sun-edge);
   --shadow-entry: 0 5px 0 var(--color-cream-edge);
   --shadow-select: 0 0 0 3px var(--color-cream);
   --shadow-danger: 0 5px 0 var(--color-danger-edge);
@@ -69,6 +71,9 @@
   --text-season: 19px;
   --text-season-big: 26px;
   --text-heading: 28px;
+  --text-hero: 30px;
+  --text-hero-lg: 40px;
+  --text-display: 64px;
 
   --container-app: 430px;
 
@@ -116,6 +121,7 @@
   --animate-glow: glow 1.4s ease-in-out infinite alternate;
   --animate-shine: shine 0.9s var(--ease-standard) var(--anim-delay, 0ms) both;
   --animate-bar-fill: bar-fill 0.7s var(--ease-emphasized) backwards;
+  --animate-bucket-fill: bucket-fill 0.9s var(--ease-emphasized) backwards;
   --animate-confetti: confetti 0.9s var(--ease-emphasized) both;
   --animate-shimmer: shimmer 1.6s var(--ease-standard) infinite;
 
@@ -252,6 +258,12 @@
   @keyframes bar-fill {
     from {
       transform: translateX(-100%);
+    }
+  }
+
+  @keyframes bucket-fill {
+    from {
+      transform: translateY(100%);
     }
   }
 

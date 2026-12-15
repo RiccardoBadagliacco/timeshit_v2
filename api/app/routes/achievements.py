@@ -86,7 +86,7 @@ def get_achievements(
     unlocks = svc.unlocks_of(session, user.id, row.id)
     unlocked = {a.code for a in cfg.achievements} & unlocks.keys()
     prog = trophy_progress(cfg, svc.entry_facts(session, user.id, row.id), unlocked)
-    rarity = svc.rarity_of(session, row.id)
+    rarity = svc.rarity_of(session, row.id, members_only=row.ends_at > now)
     slots = _secret_slots(cfg)
 
     # Masked trophies go last, in slot order: their real position would hint at what they are.

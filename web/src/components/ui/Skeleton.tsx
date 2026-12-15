@@ -2,7 +2,7 @@ import { cn } from "@/lib/cn";
 
 export type SkeletonShape = "line" | "block" | "circle";
 export type SkeletonRadius = "chip" | "key" | "cell" | "tile" | "trigger" | "entry" | "hud" | "card";
-export type SkeletonTone = "surface" | "line";
+export type SkeletonTone = "surface" | "line" | "cream";
 
 const RADII: Record<SkeletonRadius, string> = {
   chip: "rounded-chip",
@@ -15,10 +15,12 @@ const RADII: Record<SkeletonRadius, string> = {
   card: "rounded-card",
 };
 
-// "surface" is a tile on the page background (same face as the real tiles), "line" a shape drawn inside a surface tile.
+// "surface" is a tile on the page background (same face as the real tiles), "line" a shape drawn inside a surface tile,
+// "cream" a shape drawn inside a cream box.
 const TONES: Record<SkeletonTone, string> = {
   surface: "border-2 border-line bg-surface motion-safe:after:via-line/60",
   line: "bg-line motion-safe:after:via-mute/20",
+  cream: "bg-cream-line motion-safe:after:via-cream/60",
 };
 
 interface SkeletonProps {

@@ -1,4 +1,5 @@
 import type { Page, Route } from "@playwright/test";
+import { arenaFor } from "./arena";
 import {
   CONFIG,
   ENTRIES,
@@ -106,6 +107,7 @@ export async function mockApi(page: Page, options: ApiMockOptions = {}): Promise
     if (method === "GET" && path === "/me") return json(route, 200, meFor(season));
     if (method === "GET" && path === "/entries/last") return json(route, 200, ENTRIES[ENTRIES.length - 1]);
     if (method === "GET" && path === "/water/today") return json(route, 200, { consumed_ml: 750, goal_ml: 2000, glasses: 3 });
+    if (method === "GET" && path === "/arena") return json(route, 200, arenaFor(season));
     if (method === "GET" && path === "/config") return json(route, 200, { ...CONFIG, season });
     if (method === "GET" && path === "/entries/days") return json(route, 200, daysOfMonth(season, month));
     if (method === "GET" && path === "/entries") {
