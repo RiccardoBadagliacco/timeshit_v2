@@ -49,10 +49,10 @@ def test_the_metro_name_is_the_italian_one_when_there_is_one(cities):
     }
 
 
-def test_a_big_city_next_to_a_bigger_one_folds_into_it(cities):
+def test_a_big_city_next_to_a_bigger_one_stays_itself(cities):
     monza = (3173331, "Monza", None, "IT", 45.58005, 9.27289, 123_000)
     add_geo_cities(cities, (monza,))
-    assert metros_of(cities, [monza[0]])[monza[0]].geoname_id == MILANO[0]
+    assert metros_of(cities, [monza[0]])[monza[0]].geoname_id == monza[0]
 
 
 def test_the_radius_is_centre_to_centre_thirty_km(cities):
@@ -79,8 +79,11 @@ def test_the_most_populous_candidate_wins_then_the_lowest_id(cities):
     three = (9023, "Three", None, "IT", 45.02, 9.0, 400_000)
     tiny = (9024, "Tiny", None, "IT", 45.015, 9.0, 1_000)
     add_geo_cities(cities, (one, two, three, tiny))
-    assert {metros_of(cities, [t[0]])[t[0]].geoname_id for t in (one, two, tiny)} == {9023}
-    assert metros_of(cities, [9023])[9023].geoname_id == 9023
+    two_small = (9025, "TwoSmall", None, "IT", 45.012, 9.0, 50_000)
+    add_geo_cities(cities, (two_small,))
+    assert {metros_of(cities, [t[0]])[t[0]].geoname_id for t in (tiny, two_small)} == {9023}
+    big_ones = {metros_of(cities, [t[0]])[t[0]].geoname_id for t in (one, two, three)}
+    assert big_ones == {9021, 9022, 9023}
 
 
 def test_cities_in_another_country_across_the_border_can_fold_too(cities):

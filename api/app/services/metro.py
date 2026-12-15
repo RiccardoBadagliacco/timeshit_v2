@@ -6,8 +6,8 @@ Features that count or list cities (the Globetrotter award, the Bollettino) fold
 metro with `metros_of`, so they all agree on what "a city" is.
 
 Rule: the metro of a town is the most populous town of at least `METRO_MIN_POPULATION` people within
-`METRO_RADIUS_KM` of it (centre to centre; the town itself counts, so a big city is its own metro,
-unless a bigger one is that close). A town with no such neighbour is its own metro.
+`METRO_RADIUS_KM` of it (centre to centre). A town of `METRO_MIN_POPULATION` or more is always its
+own metro (Monza stays Monza next to Milano); a town with no such neighbour is its own metro too.
 Read-only: nothing is stored, so changing a constant changes every figure at once.
 """
 
@@ -16,7 +16,7 @@ from __future__ import annotations
 from collections.abc import Iterable
 from dataclasses import dataclass
 
-from sqlalchemy import Select, func, select, true
+from sqlalchemy import Select, func, select
 from sqlalchemy.orm import Session, aliased
 from sqlalchemy.orm.util import AliasedClass
 
@@ -69,7 +69,7 @@ def _metro_query(city_ids: Iterable[int]) -> Select[tuple[int, int, str, str]]:
             func.coalesce(biggest.c.country_code, home.country_code),
         )
         .select_from(home)
-        .outerjoin(biggest, true())
+        .outerjoin(biggest, func.coalesce(home.population, 0) < METRO_MIN_POPULATION)
         .where(home.geoname_id.in_(list(city_ids)))
     )
 
