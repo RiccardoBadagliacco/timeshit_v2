@@ -2118,6 +2118,19 @@
         "title": "LoginResult",
         "type": "object"
       },
+      "MagicLink": {
+        "properties": {
+          "url": {
+            "title": "Url",
+            "type": "string"
+          }
+        },
+        "required": [
+          "url"
+        ],
+        "title": "MagicLink",
+        "type": "object"
+      },
       "MagicLogin": {
         "additionalProperties": false,
         "properties": {
@@ -4045,6 +4058,24 @@
           }
         },
         "summary": "Magic Login"
+      }
+    },
+    "/auth/magic-link": {
+      "post": {
+        "operationId": "issue_magic_link_auth_magic_link_post",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MagicLink"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Issue Magic Link"
       }
     },
     "/auth/sessions": {
