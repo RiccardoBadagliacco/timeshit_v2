@@ -66,7 +66,9 @@ def add_city(
     name_it: str | None = None,
     lat: float = 45.0,
     lng: float = 9.0,
+    population: int = 1_000,
 ) -> GeoCity:
+    # Below the metro size on purpose: towns only fold into each other when a test makes them big.
     city = GeoCity(
         geoname_id=geoname_id,
         name=name,
@@ -74,7 +76,7 @@ def add_city(
         country_code=country,
         lat=lat,
         lng=lng,
-        population=100_000,
+        population=population,
     )
     session.add(city)
     session.flush()
