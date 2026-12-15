@@ -1,6 +1,7 @@
 """Fill the place of entries logged before `geo_city` was loaded (or ported from the legacy bot).
 
-    uv run --env-file ../.env python -m scripts.backfill_places [--dry-run] [--batch-size N]
+    uv run --env-file ../.env python -m scripts.backfill_places [--dry-run] [--reresolve]
+        [--batch-size N]
 
 Touches `poop_entry.city_id`, `country_code` and `geo_resolved_at` and nothing else: no stats, XP
 or unlocks are recomputed, so a frozen season (2026) keeps its figures. It covers every season,
@@ -11,6 +12,9 @@ a time, each batch in its own transaction under the shared write lock (`app.db_l
 keep going, a running porting makes it wait. Entries with no city within 30 km stay unresolved, so
 each run looks at them again; the keyset on id means they cannot loop. Idempotent. Output has
 counts only, never coordinates.
+
+`--reresolve` reads every entry with coordinates, resolved or not, and writes the place the current
+lookup gives (or clears it when no city is within 30 km): run it after the lookup rules change.
 """
 
 from __future__ import annotations
@@ -37,6 +41,10 @@ BATCH_SIZE = 500
 SET_PLACE = text(
     "UPDATE poop_entry SET city_id = :city_id, country_code = :country_code,"
     " geo_resolved_at = :resolved_at WHERE id = :id AND geo_resolved_at IS NULL"
+)
+RESET_PLACE = text(
+    "UPDATE poop_entry SET city_id = :city_id, country_code = :country_code,"
+    " geo_resolved_at = :resolved_at WHERE id = :id"
 )
 
 
@@ -66,6 +74,7 @@ def backfill_places(
     *,
     batch_size: int = BATCH_SIZE,
     dry_run: bool = False,
+    reresolve: bool = False,
     now: dt.datetime | None = None,
 ) -> BackfillResult:
     if batch_size < 1:
@@ -79,20 +88,23 @@ def backfill_places(
             if result.batches == 0 and session.scalar(select(GeoCity.geoname_id).limit(1)) is None:
                 result.geo_city_empty = True
                 return result
+            filters = [
+                PoopEntry.id > last_id,
+                PoopEntry.lat.is_not(None),
+                PoopEntry.lng.is_not(None),
+            ]
+            if not reresolve:
+                filters.append(PoopEntry.geo_resolved_at.is_(None))
             rows = session.execute(
                 select(PoopEntry.id, PoopEntry.lat, PoopEntry.lng)
-                .where(
-                    PoopEntry.id > last_id,
-                    PoopEntry.lat.is_not(None),
-                    PoopEntry.lng.is_not(None),
-                    PoopEntry.geo_resolved_at.is_(None),
-                )
+                .where(*filters)
                 .order_by(PoopEntry.id)
                 .limit(batch_size)
             ).all()
             if not rows:
                 return result
             found = []
+            cleared = []
             for row in rows:
                 place = nearest_place(session, row.lat, row.lng)
                 if place is not None:
@@ -104,8 +116,14 @@ def backfill_places(
                             "resolved_at": resolved_at,
                         }
                     )
-            if found and not dry_run:
-                session.execute(SET_PLACE, found)
+                elif reresolve:
+                    cleared.append(
+                        {"id": row.id, "city_id": None, "country_code": None, "resolved_at": None}
+                    )
+            if not dry_run:
+                writes = found + cleared
+                if writes:
+                    session.execute(RESET_PLACE if reresolve else SET_PLACE, writes)
             if dry_run:
                 session.rollback()
             else:
@@ -121,12 +139,19 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument(
         "--dry-run", action="store_true", help="count what would change, write nothing"
     )
+    parser.add_argument(
+        "--reresolve",
+        action="store_true",
+        help="recompute the place of every entry with coordinates, resolved ones included",
+    )
     parser.add_argument("--batch-size", type=int, default=BATCH_SIZE)
     args = parser.parse_args(argv)
 
     engine = make_engine(get_settings().DATABASE_URL)
     try:
-        result = backfill_places(engine, batch_size=args.batch_size, dry_run=args.dry_run)
+        result = backfill_places(
+            engine, batch_size=args.batch_size, dry_run=args.dry_run, reresolve=args.reresolve
+        )
     except ValueError as exc:
         print(str(exc), file=sys.stderr)
         return 2

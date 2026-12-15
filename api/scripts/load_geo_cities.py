@@ -3,10 +3,14 @@
     uv run --env-file ../.env python -m scripts.load_geo_cities [--file PATH] [--dry-run]
 
 Idempotent: the file is COPYed into a temporary table, then upserted. Rows already equal to the file
-are not rewritten, so the second run changes nothing. Never DELETE or TRUNCATE `geo_city`:
-`poop_entry.city_id` is ON DELETE SET NULL, so that would wipe the city of every entry; ids missing
-from the file are simply left alone. The migrations never load data; run this after
-`alembic upgrade head`, then `scripts.backfill_places` for the entries logged meanwhile.
+are not rewritten, so the second run changes nothing. Ids that are no longer in the file (a place
+the dataset stopped listing, e.g. a neighbourhood now filtered out) are pruned: first the
+`city_id`, `country_code` and `geo_resolved_at` of the entries pointing at them are cleared, so
+`scripts.backfill_places` re-resolves those entries, then the rows are deleted. Never TRUNCATE
+`geo_city`, and never delete before the entries are cleared: `poop_entry.city_id` is ON DELETE SET
+NULL, which would drop the city but leave a stale country and resolution time behind. All of it is
+one transaction under the shared write lock (`app.db_locks`). The migrations never load data; run
+this after `alembic upgrade head`, then `scripts.backfill_places` for the entries logged meanwhile.
 """
 
 from __future__ import annotations
@@ -24,6 +28,7 @@ from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.orm import Session
 
 from app.db import make_engine
+from app.db_locks import lock_shared_for_app_write
 from app.porting.errors import describe_db_error
 from app.settings import get_settings
 
@@ -51,12 +56,24 @@ WITH up AS (
 SELECT count(*) FILTER (WHERE inserted), count(*) FILTER (WHERE NOT inserted) FROM up
 """
 
+REMOVED = f"""
+SELECT g.geoname_id FROM geo_city g
+WHERE NOT EXISTS (SELECT 1 FROM {STAGE} s WHERE s.geoname_id = g.geoname_id)
+"""
+RESET_ENTRIES = f"""
+UPDATE poop_entry SET city_id = NULL, country_code = NULL, geo_resolved_at = NULL
+WHERE city_id IN ({REMOVED})
+"""
+PRUNE = f"DELETE FROM geo_city WHERE geoname_id IN ({REMOVED})"
+
 
 @dataclass(frozen=True, slots=True)
 class LoadResult:
     rows: int
     inserted: int
     updated: int
+    pruned: int = 0
+    entries_reset: int = 0
 
     @property
     def unchanged(self) -> int:
@@ -77,7 +94,11 @@ def read_rows(path: Path) -> Iterator[tuple[int, str, str | None, str, float, fl
 
 
 def load_geo_cities(session: Session, path: Path = DEFAULT_FILE) -> LoadResult:
-    """Upsert `path` into `geo_city` inside the caller's transaction (the caller commits)."""
+    """Upsert `path` into `geo_city` and prune what it no longer lists, in the caller's transaction.
+
+    The caller commits. An empty file is refused: it would prune the whole table.
+    """
+    lock_shared_for_app_write(session)
     total = 0
     with session.connection().connection.driver_connection.cursor() as cursor:
         cursor.execute(f"DROP TABLE IF EXISTS pg_temp.{STAGE}")
@@ -88,9 +109,13 @@ def load_geo_cities(session: Session, path: Path = DEFAULT_FILE) -> LoadResult:
             for row in read_rows(path):
                 copy.write_row(row)
                 total += 1
+    if total == 0:
+        raise ValueError(f"{path.name} has no rows, refusing to prune the whole table")
     inserted, updated = session.execute(text(UPSERT)).one()
+    entries_reset = session.execute(text(RESET_ENTRIES)).rowcount
+    pruned = session.execute(text(PRUNE)).rowcount
     session.execute(text(f"DROP TABLE {STAGE}"))
-    return LoadResult(rows=total, inserted=inserted, updated=updated)
+    return LoadResult(total, inserted, updated, pruned, entries_reset)
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -118,7 +143,8 @@ def main(argv: list[str] | None = None) -> int:
     print("DRY RUN (rolled back)" if args.dry_run else "COMMITTED")
     print(
         f"geo_city: {result.rows} rows in file, {result.inserted} inserted, "
-        f"{result.updated} updated, {result.unchanged} unchanged"
+        f"{result.updated} updated, {result.unchanged} unchanged, {result.pruned} pruned, "
+        f"{result.entries_reset} entries reset"
     )
     return 0
 

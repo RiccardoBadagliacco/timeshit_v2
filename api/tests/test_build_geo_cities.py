@@ -8,8 +8,8 @@ from scripts import build_geo_cities as build
 from scripts.load_geo_cities import read_rows
 
 
-def city_line(gid, name, country, lat, lng, population):
-    fields = [str(gid), name, name, "", str(lat), str(lng), "P", "PPL", country]
+def city_line(gid, name, country, lat, lng, population, feature="PPL"):
+    fields = [str(gid), name, name, "", str(lat), str(lng), "P", feature, country]
     fields += ["", "", "", "", "", str(population), "", "", "Europe/Rome", "2024-01-01"]
     return "\t".join(fields)
 
@@ -106,3 +106,19 @@ def test_main_exits_2_without_leaking_when_the_download_fails(tmp_path, monkeypa
     err = capsys.readouterr().err
     assert "download failed: ConnectError" in err and "secret detail" not in err
 
+
+
+def test_neighbourhoods_and_abandoned_places_are_left_out(tmp_path):
+    kept = {"PPL": 1, "PPLA": 2, "PPLC": 3, "PPLA2": 4}
+    dropped = {"PPLX": 11, "PPLH": 12, "PPLQ": 13, "PPLW": 14, "PPLCH": 15}
+    lines = [
+        city_line(gid, code, "GB", 51.5, -0.1, 1000, feature=code)
+        for code, gid in {**kept, **dropped}.items()
+    ]
+    make_zip(tmp_path / build.CITIES_ZIP, "cities1000.txt", lines)
+    make_zip(tmp_path / build.ALTERNATE_ZIP, "alternateNamesV2.txt", [])
+    out = tmp_path / "c.tsv.gz"
+    client = httpx.Client(transport=httpx.MockTransport(lambda r: httpx.Response(500)))
+
+    assert build.build(tmp_path, out, client) == len(kept)
+    assert sorted(row[0] for row in read_rows(out)) == sorted(kept.values())

@@ -6,7 +6,7 @@ At runtime nothing is sent to any geocoding service: coordinates are matched aga
 - **Source:** GeoNames, <https://download.geonames.org/export/dump/> (`cities1000.zip`, `alternateNamesV2.zip`)
 - **Downloaded:** 2026-12-15 (`cities1000.zip` last modified 2026-12-15 02:47 GMT, `alternateNamesV2.zip` 2026-12-15 02:52 GMT)
 - **Licence:** Creative Commons Attribution 4.0, <https://creativecommons.org/licenses/by/4.0/>. Credit: "(c) GeoNames" (shown in the Bollettino, Dove section)
-- **Content:** 172415 places, 3.4 MB gzipped, sha256 `e9dc0ed72df040eec5c2b6e0893b3bc276d627c82be1ad7337051f08c2659471`
+- **Content:** 162498 places, 3.2 MB gzipped, sha256 `43961b24044219e6e2386b4ac9ccf9b9e2e08e28ec9870cf68f823149acc23a3`
 
 Columns, tab separated, with a header line:
 
@@ -19,7 +19,14 @@ Columns, tab separated, with a header line:
 | `lat`, `lng` | 5 decimals |
 | `population` | 0 for seats of administrative divisions that GeoNames has no figure for |
 
-The file keeps every row of `cities1000.zip`: it has places under 1000 inhabitants (administrative seats), by design of that dataset.
+The file keeps the rows of `cities1000.zip` except neighbourhoods and dead places (feature codes `PPLX` section of a populated
+place, `PPLH` historical, `PPLQ` abandoned, `PPLW` destroyed, `PPLCH` historical capital): a point in London must read London,
+not Lancaster Gate. It still has places under 1000 inhabitants (administrative seats), by design of that dataset.
+
+The lookup (`app/services/places.py`) gives each place an urban radius of `0.004 * sqrt(population)` km, at most 20 km
+(London ~12, Milano ~4.7, a 5000 people town ~0.3): a point inside that radius counts as distance 0, ties go to the most
+populous place. So a point anywhere in central London reads London, while a point in a real town next to Milano reads that
+town.
 
 ## Regenerate
 
@@ -37,4 +44,11 @@ load it into the database (an idempotent upsert, safe to repeat):
 ```bash
 uv run --env-file ../.env python -m scripts.load_geo_cities
 uv run --env-file ../.env python -m scripts.backfill_places      # entries logged before the load
+```
+
+The load also prunes the places the new file no longer lists, clearing the place of the entries that pointed at them so the
+backfill resolves them again. After a change to the lookup rules, re-resolve every entry (places only, no stats or XP):
+
+```bash
+uv run --env-file ../.env python -m scripts.backfill_places --reresolve
 ```

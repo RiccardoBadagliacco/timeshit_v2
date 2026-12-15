@@ -54,7 +54,7 @@ def test_the_load_is_idempotent(svc_session, tmp_path):
     assert snapshot(svc_session) == first
 
 
-def test_a_changed_file_updates_only_what_differs_and_keeps_other_ids(svc_session, tmp_path):
+def test_a_changed_file_updates_what_differs_and_prunes_what_it_dropped(svc_session, tmp_path):
     load_geo_cities(svc_session, write(tmp_path / "a.tsv.gz", ROWS))
     changed = [
         "3173435\tMilan\tMilano\tIT\t45.46427\t9.18951\t1400000",
@@ -66,29 +66,46 @@ def test_a_changed_file_updates_only_what_differs_and_keeps_other_ids(svc_sessio
 
     assert (result.inserted, result.updated, result.unchanged) == (1, 1, 1)
     assert svc_session.get(GeoCity, 3173435).population == 1400000
-    assert svc_session.get(GeoCity, 2988507) is not None
-    assert svc_session.scalar(select(func.count()).select_from(GeoCity)) == 4
+    assert svc_session.get(GeoCity, 2988507) is None
+    assert result.pruned == 1
+    assert svc_session.scalar(select(func.count()).select_from(GeoCity)) == 3
 
 
-def test_a_reload_keeps_the_city_of_existing_entries(svc_session, tmp_path):
+def test_a_reload_keeps_the_city_of_entries_whose_city_is_still_listed(svc_session, tmp_path):
     user = add_user(svc_session)
     load_geo_cities(svc_session, write(tmp_path / "a.tsv.gz", ROWS))
     milan = add_entry(svc_session, user, WHEN, lat=45.46, lng=9.19)
     paris = add_entry(svc_session, user, WHEN + dt.timedelta(days=1), lat=48.85, lng=2.35)
-    milan.city_id, milan.country_code = 3173435, "IT"
-    paris.city_id, paris.country_code = 2988507, "FR"
+    resolve_place(svc_session, milan, WHEN)
+    resolve_place(svc_session, paris, WHEN)
     svc_session.flush()
     shrunk = [
         "3173435\tMilan\tMilano\tIT\t45.46427\t9.18951\t1500000",
         "5128581\tNew York City\tNew York\tUS\t40.71427\t-74.00597\t8175133",
     ]
 
-    load_geo_cities(svc_session, write(tmp_path / "b.tsv.gz", shrunk))
-    load_geo_cities(svc_session, write(tmp_path / "a.tsv.gz", ROWS))
+    result = load_geo_cities(svc_session, write(tmp_path / "b.tsv.gz", shrunk))
     svc_session.expire_all()
 
-    assert (milan.city_id, milan.country_code) == (3173435, "IT")
-    assert (paris.city_id, paris.country_code) == (2988507, "FR")
+    assert (result.pruned, result.entries_reset) == (2, 1)
+    assert (milan.city_id, milan.country_code, milan.geo_resolved_at) == (3173435, "IT", WHEN)
+    assert (paris.city_id, paris.country_code, paris.geo_resolved_at) == (None, None, None)
+    assert svc_session.get(GeoCity, 2988507) is None
+    assert svc_session.get(GeoCity, 3178229) is None
+
+
+def test_an_unchanged_reload_prunes_nothing(svc_session, tmp_path):
+    path = write(tmp_path / "a.tsv.gz", ROWS)
+    load_geo_cities(svc_session, path)
+    result = load_geo_cities(svc_session, path)
+    assert (result.pruned, result.entries_reset) == (0, 0)
+
+
+def test_an_empty_file_is_refused_and_prunes_nothing(svc_session, tmp_path):
+    load_geo_cities(svc_session, write(tmp_path / "a.tsv.gz", ROWS))
+    with pytest.raises(ValueError, match="no rows"):
+        load_geo_cities(svc_session, write(tmp_path / "b.tsv.gz", []))
+    assert svc_session.scalar(select(func.count()).select_from(GeoCity)) == 3
 
 
 def test_the_staging_table_does_not_survive_the_load(svc_session, tmp_path):

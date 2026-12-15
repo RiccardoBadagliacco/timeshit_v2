@@ -192,6 +192,55 @@ def test_a_late_resolution_by_another_writer_is_not_overwritten(svc_session, bin
     assert places(svc_session)[rows["milan"].id][1:] == ("ZZ", day(-1))
 
 
+def test_reresolve_rewrites_stale_places_and_clears_the_unmatched(svc_session, bind, seeded):
+    _, rows = seeded
+    backfill_places(bind, now=STAMP)
+    svc_session.execute(
+        text(
+            "UPDATE poop_entry SET city_id = :city, country_code = 'FR', geo_resolved_at = :t"
+            " WHERE id IN (:milan, :sea)"
+        ),
+        {"city": PARIGI[0], "t": day(-1), "milan": rows["milan"].id, "sea": rows["sea"].id},
+    )
+    later = STAMP + dt.timedelta(days=1)
+
+    result = backfill_places(bind, reresolve=True, batch_size=2, now=later)
+
+    got = places(svc_session)
+    assert (result.scanned, result.resolved) == (5, 4)
+    assert got[rows["milan"].id] == (MILANO[0], "IT", later)
+    assert got[rows["como"].id] == (COMO[0], "IT", later)
+    assert got[rows["sea"].id] == (None, None, None)
+    assert got[rows["nopos"].id] == (None, None, None)
+
+
+def test_reresolve_dry_run_writes_nothing(svc_session, bind, seeded):
+    backfill_places(bind, now=STAMP)
+    before = places(svc_session)
+    backfill_places(bind, reresolve=True, dry_run=True, now=STAMP + dt.timedelta(days=1))
+    assert places(svc_session) == before
+
+
+def test_reresolve_keeps_stats_xp_and_unlocks(svc_session, bind, seeded, monkeypatch):
+    def boom(*args, **kwargs):
+        raise AssertionError("the backfill must not recompute")
+
+    monkeypatch.setattr("app.services.recompute.recompute_user_season", boom)
+    monkeypatch.setattr("app.services.recompute.apply_recompute", boom)
+    before = [
+        (e.id, e.xp_awarded, e.weight_g, e.occurred_at)
+        for e in svc_session.scalars(select(PoopEntry).order_by(PoopEntry.id))
+    ]
+
+    backfill_places(bind, reresolve=True, now=STAMP)
+
+    svc_session.expire_all()
+    assert [
+        (e.id, e.xp_awarded, e.weight_g, e.occurred_at)
+        for e in svc_session.scalars(select(PoopEntry).order_by(PoopEntry.id))
+    ] == before
+
+
 def test_coordinates_are_never_logged(svc_session, bind, seeded, caplog):
     with caplog.at_level(logging.DEBUG, logger="app"), caplog.at_level(
         logging.DEBUG, logger="scripts"

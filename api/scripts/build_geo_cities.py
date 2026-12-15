@@ -10,6 +10,10 @@ user coordinates never leave the server.
 `alternateNamesV2.zip` (about 800 MB unzipped), streamed line by line and filtered on the city ids.
 GeoNames publishes alternate names per country, not per language, so the full file is the smallest
 source that has every Italian exonym ("Londra", "Monaco di Baviera").
+
+Neighbourhoods and defunct places are dropped (`EXCLUDED_FEATURE_CODES`): cities1000 has PPLX rows
+such as "Lancaster Gate" (a district of London) that would otherwise win the nearest-place lookup
+over the real town.
 """
 
 from __future__ import annotations
@@ -33,6 +37,10 @@ DEFAULT_OUT = Path(__file__).resolve().parents[1] / "data" / "geo" / "cities1000
 HEADER = ("geoname_id", "name", "name_it", "country_code", "lat", "lng", "population")
 COORD_DECIMALS = 5
 ITALIAN = "it"
+# PPLX section of a populated place (a neighbourhood), PPLH historical, PPLQ abandoned,
+# PPLW destroyed, PPLCH historical capital. The real towns (PPL, PPLA*, PPLC, PPLG, PPLL, PPLF,
+# PPLR, PPLS) stay.
+EXCLUDED_FEATURE_CODES = frozenset({"PPLX", "PPLH", "PPLQ", "PPLW", "PPLCH"})
 
 
 @dataclass(frozen=True, slots=True)
@@ -61,11 +69,14 @@ def _lines(zip_path: Path, member: str) -> Iterator[str]:
 
 
 def read_cities(zip_path: Path) -> dict[int, City]:
-    """geonames `geoname` table: id, name, ..., lat, lng, class, code, country, ..., population."""
+    """geonames `geoname` table: id, name, ..., lat, lng, class, code, country, ..., population.
+
+    Rows whose feature code (column 8) is in `EXCLUDED_FEATURE_CODES` are skipped.
+    """
     cities: dict[int, City] = {}
     for line in _lines(zip_path, "cities1000.txt"):
         f = line.rstrip("\n").split("\t")
-        if len(f) < 15 or len(f[8]) != 2:
+        if len(f) < 15 or len(f[8]) != 2 or f[7] in EXCLUDED_FEATURE_CODES:
             continue
         geoname_id = int(f[0])
         cities[geoname_id] = City(

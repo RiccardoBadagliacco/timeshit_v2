@@ -1,5 +1,6 @@
 import datetime as dt
 import logging
+import math
 
 import pytest
 from sqlalchemy import event, text
@@ -193,3 +194,53 @@ def test_coordinates_are_never_logged(svc_session, caplog):
     logged = " ".join(r.getMessage() for r in caplog.records)
     assert "45.123456" not in logged and "9.654321" not in logged
 
+
+
+def add_towns(session, towns) -> None:
+    session.add_all(
+        GeoCity(geoname_id=gid, name=name, country_code=cc, lat=lat, lng=lng, population=pop)
+        for gid, name, cc, lat, lng, pop in towns
+    )
+    session.flush()
+
+
+LONDON = (2643743, "London", "GB", 51.50853, -0.12574, 8_961_989)
+CITY_OF_LONDON = (2643741, "City of London", "GB", 51.51279, -0.09184, 8_071)
+WESTMINSTER = (2634341, "Westminster", "GB", 51.5, -0.11667, 247_614)
+PADDINGTON_VILLAGE = (9_000_001, "Bayswater", "GB", 51.5116, -0.1880, 1_200)
+MILAN_BIG = (3173435, "Milan", "IT", 45.46427, 9.18951, 1_371_498)
+CORSICO = (3177841, "Corsico", "IT", 45.43333, 9.11667, 34_000)
+SESTO = (3166548, "Sesto San Giovanni", "IT", 45.53333, 9.23333, 81_000)
+ABBIATEGRASSO = (3183178, "Abbiategrasso", "IT", 45.39806, 8.91722, 32_000)
+
+
+@pytest.fixture
+def metro(svc_session):
+    add_towns(
+        svc_session,
+        (LONDON, CITY_OF_LONDON, WESTMINSTER, PADDINGTON_VILLAGE)
+        + (MILAN_BIG, CORSICO, SESTO, ABBIATEGRASSO),
+    )
+    return svc_session
+
+
+def test_a_point_inside_a_big_city_goes_to_the_city_not_a_nearer_district(metro):
+    assert nearest_place(metro, 51.5119, -0.1756).city_id == LONDON[0]
+
+
+def test_central_milan_and_its_outer_quarters_go_to_milan(metro):
+    assert nearest_place(metro, 45.4642, 9.19).city_id == MILAN_BIG[0]
+    assert nearest_place(metro, 45.4485, 9.1360).city_id == MILAN_BIG[0]
+
+
+def test_a_real_town_next_to_a_big_city_keeps_its_own_name(metro):
+    assert nearest_place(metro, 45.5340, 9.2340).city_id == SESTO[0]
+    assert nearest_place(metro, 45.3985, 8.9180).city_id == ABBIATEGRASSO[0]
+
+
+def test_a_big_city_past_30_km_does_not_hide_a_valid_town(svc_session):
+    km_lng = 111.32 * math.cos(math.radians(45.0))
+    big = (1, "Big", "IT", 45.27, 9.0 + 20 / km_lng, 4_000_000)
+    small = (2, "Small", "IT", 45.0, 9.0 + 25 / km_lng, 2_000)
+    add_towns(svc_session, (big, small))
+    assert nearest_place(svc_session, 45.0, 9.0).city_id == small[0]
