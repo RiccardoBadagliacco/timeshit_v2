@@ -1,11 +1,13 @@
 "use client";
 
-import { useMemo } from "react";
+import { useEffect, useMemo } from "react";
+import { useSearchParams } from "next/navigation";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { Sheet } from "@/components/ui/Sheet";
 import { useTrophyDetail } from "../hooks/useTrophyDetail";
 import { groupTrophies } from "../lib/categories";
 import { countByFilter, type TrophyFilter } from "../lib/filters";
+import { TROPHY_PARAM } from "../lib/links";
 import type { AchievementsOut } from "../types";
 import { StatusFilter } from "./StatusFilter";
 import { SummaryCard } from "./SummaryCard";
@@ -23,6 +25,16 @@ export function TrofeiContent({ data, filter, onFilterChange }: TrofeiContentPro
   const { code, open, close } = useTrophyDetail();
   const trophies = data.achievements;
   const groups = useMemo(() => groupTrophies(trophies, filter), [trophies, filter]);
+  const linked = useSearchParams().get(TROPHY_PARAM);
+
+  // A link to one trophy opens its sheet once; the code leaves the URL first, so the sheet's history entry sits on the clean URL.
+  useEffect(() => {
+    if (linked === null) return;
+    const url = new URL(window.location.href);
+    url.searchParams.delete(TROPHY_PARAM);
+    window.history.replaceState(null, "", `${url.pathname}${url.search}`);
+    if (trophies.some((trophy) => trophy.code === linked)) open(linked, null);
+  }, [linked, trophies, open]);
 
   if (trophies.length === 0) {
     return <EmptyState icon="trofei" title="Nessun trofeo" description="Questa stagione non ha ancora trofei da sbloccare." />;

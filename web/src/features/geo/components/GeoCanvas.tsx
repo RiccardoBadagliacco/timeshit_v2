@@ -7,6 +7,7 @@ import { createPortal } from "react-dom";
 import { ErrorState } from "@/components/ui/ErrorState";
 import { Icon } from "@/components/ui/Icon";
 import type { ConfigOut } from "@/lib/api/types";
+import { useOverlayHistory } from "@/lib/navigation/overlayHistory";
 import { getWebApp } from "@/lib/telegram/webapp";
 import { useReducedMotion } from "@/lib/useReducedMotion";
 import { fetchMapStyle, transformMapRequest } from "../lib/mapStyle";
@@ -258,6 +259,7 @@ export default function GeoCanvas({ sessions, config, fitKey, canRecenter }: Geo
     const key = first && markerOf.current.get(first.id);
     elements.current.get(key ?? "")?.element.querySelector("button")?.focus({ preventScroll: true });
   };
+  useOverlayHistory(Boolean(map && selection && chosen.length > 0), closePopup);
 
   if (status === "error") {
     return (

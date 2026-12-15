@@ -7,7 +7,8 @@ test("the diary shows the calendar and the KPIs of the current month", async ({ 
   const api = await mockApi(page);
   await page.goto("/log/?season=2026");
 
-  await expect(page.getByRole("heading", { name: "Il registro delle sedute" })).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1, name: "Calendario" })).toBeVisible();
+  await expect(page.getByText("Il registro delle sedute")).toBeVisible();
   await expect(page.getByRole("heading", { name: "Novembre 2026" })).toBeVisible();
   await expect(page.getByText("Loot Totale: 11")).toBeVisible();
   await expect(page).toHaveURL(/season=2026&month=11$/);
@@ -233,14 +234,14 @@ test.describe("360px screen", () => {
   });
 });
 
-test("the cards link to the bulletin and to Wrapped for the selected season", async ({ page }) => {
+test("the Diario segments lead to the bulletin and to Wrapped for the selected season", async ({ page }) => {
   await mockApi(page);
   await page.goto("/log/?season=2026");
 
-  const bulletin = page.getByRole("link", { name: /Bollettino intestinale/ });
-  await expect(bulletin).toHaveAttribute("href", "/bollettino/?season=2026");
-  await expect(bulletin).toContainText("Orari, giorni, città e tutte le tue statistiche");
-  await page.getByRole("link", { name: /Poop Wrapped 2026/ }).click();
+  const segments = page.getByRole("navigation", { name: "Viste di Diario" });
+  await expect(segments.getByRole("link", { name: "Calendario" })).toHaveAttribute("aria-current", "page");
+  await expect(segments.getByRole("link", { name: "Bollettino" })).toHaveAttribute("href", "/bollettino/?season=2026");
+  await segments.getByRole("link", { name: "Wrapped" }).click();
   await expect(page).toHaveURL(/\/wrapped\/\?season=2026$/);
 });
 

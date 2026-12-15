@@ -1,9 +1,7 @@
 "use client";
 
-import Link from "next/link";
 import { Button } from "@/components/ui/Button";
 import { ProgressBar } from "@/components/ui/ProgressBar";
-import { withSeason } from "@/features/season/lib/seasonResolution";
 import { GLASS_ML, useAddWater } from "../hooks/useAddWater";
 import { useWaterToday } from "../hooks/useWaterToday";
 import { formatLiters } from "../lib/format";
@@ -22,10 +20,10 @@ export function WaterTile({ season }: WaterTileProps) {
     const done = data.consumed_ml >= data.goal_ml;
     return (
       <div className="relative flex min-w-0 animate-pop-in stagger-1">
-        <Link
-          href={withSeason("/promemoria/", season)}
-          aria-label={`Acqua di oggi: ${formatLiters(data.consumed_ml)} su ${formatLiters(data.goal_ml)}. Apri Promemoria`}
-          className="press press-drop-5 flex w-full min-w-0 flex-col gap-[3px] rounded-tile border-2 border-line bg-surface px-2.5 pt-2.5 pb-2 text-left text-cream no-underline shadow-hud"
+        <div
+          role="group"
+          aria-label={`Acqua di oggi: ${formatLiters(data.consumed_ml)} su ${formatLiters(data.goal_ml)}`}
+          className="flex w-full min-w-0 flex-col gap-[3px] rounded-tile border-2 border-line bg-surface px-2.5 pt-2.5 pb-2 text-left text-cream shadow-hud"
         >
           <span className="text-tiny font-black tracking-label text-mute">ACQUA</span>
           <span className="font-display text-stat leading-none">{formatLiters(data.consumed_ml)}</span>
@@ -33,7 +31,7 @@ export function WaterTile({ season }: WaterTileProps) {
           <span className="text-label font-bold text-mute">
             {done ? "obiettivo centrato" : `obiettivo ${formatLiters(data.goal_ml)}`}
           </span>
-        </Link>
+        </div>
         <button
           type="button"
           onClick={() => add.mutate()}

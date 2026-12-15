@@ -2,8 +2,9 @@
 
 import { useMemo } from "react";
 import { ErrorState } from "@/components/ui/ErrorState";
-import { ChallengeSection } from "@/features/challenge/components/ChallengeSection";
 import { useConfig } from "@/features/config/hooks/useConfig";
+import { PageHeader } from "@/features/navigation/components/PageHeader";
+import { ArchiveBadge } from "@/features/season/components/ArchiveBadge";
 import { useSeason } from "@/features/season/hooks/useSeason";
 import { useNow } from "@/features/wc/hooks/useNow";
 import { useFeed } from "../hooks/useFeed";
@@ -63,19 +64,14 @@ export function BachecaView() {
 
   return (
     <div className="flex flex-col gap-4">
-      <div className="flex items-end justify-between gap-2.5">
-        <h1 className="m-0 font-display text-heading leading-[1.05]">
-          La bacheca
-          <br />
-          <span className="text-sun">del gruppo</span>
-        </h1>
-        {isArchive && (
-          <p className="m-0 rounded-chip border-2 border-line px-2.5 py-1.5 text-label font-black tracking-badge text-mute">
-            ARCHIVIO {season}
-          </p>
-        )}
-      </div>
-      <ChallengeSection season={season} kind={kind} now={now} />
+      <PageHeader
+        subtitle={
+          <>
+            La bacheca <span className="text-sun">del gruppo</span>
+          </>
+        }
+        trailing={isArchive && <ArchiveBadge season={season} />}
+      />
       {body}
     </div>
   );

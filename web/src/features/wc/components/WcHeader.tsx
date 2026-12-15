@@ -22,9 +22,9 @@ export function WcHeader({ me, now }: WcHeaderProps) {
           <Icon name="clock" size={13} strokeWidth={2.5} />
           {clockStamp(now)}
         </p>
-        <h1 id="wc-greeting" className="m-0 font-display text-heading leading-[0.95]">
+        <h2 id="wc-greeting" className="m-0 font-display text-heading leading-[0.95]">
           {logged ? "Seduta a verbale!" : "Il trono ti aspetta."}
-        </h1>
+        </h2>
         <p className="m-0 font-display text-small leading-snug">
           {logged ? "Il trono ringrazia. Vuoi fare il bis?" : "Oggi ancora niente a verbale. Tutto ok, campione?"}
         </p>

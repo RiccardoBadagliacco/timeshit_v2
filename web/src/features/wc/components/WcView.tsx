@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { ErrorState } from "@/components/ui/ErrorState";
+import { PageHeader } from "@/features/navigation/components/PageHeader";
 import { useMe } from "@/features/profile/hooks/useMe";
 import { useSeason } from "@/features/season/hooks/useSeason";
 import { useCreateEntry } from "../hooks/useCreateEntry";
@@ -30,7 +31,15 @@ export function WcView() {
     clear();
   }, [season, clear]);
 
-  if (kind === "upcoming") return <FutureSeason season={season} info={info} current={current} onGoCurrent={setSeason} />;
+  const pageHeader = <PageHeader />;
+  if (kind === "upcoming") {
+    return (
+      <div className="flex flex-col gap-4">
+        {pageHeader}
+        <FutureSeason season={season} info={info} current={current} onGoCurrent={setSeason} />
+      </div>
+    );
+  }
 
   let header = <WcHeaderSkeleton />;
   if (me.data) header = <WcHeader me={me.data} now={now} />;
@@ -38,6 +47,7 @@ export function WcView() {
 
   return (
     <div className="flex flex-col gap-4">
+      {pageHeader}
       {header}
       <div className="grid grid-cols-2 gap-2">
         {me.data ? <StreakTile me={me.data} /> : <StatTileSkeleton label="Caricamento serie" />}

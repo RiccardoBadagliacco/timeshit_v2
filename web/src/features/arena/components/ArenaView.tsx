@@ -1,6 +1,8 @@
 "use client";
 
 import { ErrorState } from "@/components/ui/ErrorState";
+import { PageHeader } from "@/features/navigation/components/PageHeader";
+import { ArchiveBadge } from "@/features/season/components/ArchiveBadge";
 import { useSeason } from "@/features/season/hooks/useSeason";
 import { useArena } from "../hooks/useArena";
 import { ArenaContent } from "./ArenaContent";
@@ -23,18 +25,14 @@ export function ArenaView() {
 
   return (
     <div className="flex flex-col gap-4">
-      <div className="flex items-end justify-between gap-2.5">
-        <h1 className="m-0 font-display text-heading leading-[1.05]">
-          Il secchio
-          <br />
-          <span className="text-sun">comune</span>
-        </h1>
-        {isArchive && (
-          <p className="m-0 rounded-chip border-2 border-line px-2.5 py-1.5 text-label font-black tracking-badge text-mute">
-            ARCHIVIO {season}
-          </p>
-        )}
-      </div>
+      <PageHeader
+        subtitle={
+          <>
+            Il secchio <span className="text-sun">comune</span>
+          </>
+        }
+        trailing={isArchive && <ArchiveBadge season={season} />}
+      />
       {body}
     </div>
   );

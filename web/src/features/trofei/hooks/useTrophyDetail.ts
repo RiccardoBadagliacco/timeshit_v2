@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 
-export type OpenTrophy = (code: string, trigger: HTMLElement) => void;
+export type OpenTrophy = (code: string, trigger: HTMLElement | null) => void;
 
 // Focus goes back to the tapped card explicitly: not every browser restores it after a native dialog closes
 // (Safari does not focus a button on click, so the dialog would have nothing to return to).

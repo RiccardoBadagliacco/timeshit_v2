@@ -1,7 +1,10 @@
 "use client";
 
 import { Suspense, type ReactNode } from "react";
+// Imported for its listener: Chromium fires beforeinstallprompt once, on whatever page is open, before Tu is ever visited.
+import "@/features/install/lib/installStore";
 import { Hud } from "@/features/profile/components/Hud";
+import { BackNavigationProvider } from "@/features/navigation/components/BackNavigationProvider";
 import { Nav } from "@/features/navigation/components/Nav";
 import { SeasonProvider } from "@/features/season/components/SeasonProvider";
 import { ShellFrame } from "./ShellFrame";
@@ -17,9 +20,11 @@ export function AppShell({ children }: AppShellProps) {
   return (
     <Suspense fallback={<ShellSkeleton />}>
       <SeasonProvider fallback={<ShellSkeleton />}>
-        <ShellFrame header={<Hud />} footer={<Nav />}>
-          {children}
-        </ShellFrame>
+        <BackNavigationProvider>
+          <ShellFrame header={<Hud />} footer={<Nav />}>
+            {children}
+          </ShellFrame>
+        </BackNavigationProvider>
       </SeasonProvider>
     </Suspense>
   );

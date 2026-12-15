@@ -39,7 +39,7 @@ test.describe("motion on", () => {
     const nav = await page.getByRole("navigation", { name: "Sezioni" }).elementHandle();
 
     await page.getByRole("link", { name: "Diario" }).click();
-    await expect(page.getByRole("heading", { name: "Il registro delle sedute" })).toBeVisible();
+    await expect(page.getByRole("heading", { level: 1, name: "Calendario" })).toBeVisible();
     await page.waitForFunction(
       () => document.getAnimations().some((animation) => animation instanceof CSSAnimation && animation.animationName === "slide-up"),
       null,

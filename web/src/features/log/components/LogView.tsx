@@ -1,8 +1,6 @@
 "use client";
 
-import { Icon } from "@/components/ui/Icon";
-import { LinkCard } from "@/components/ui/LinkCard";
-import { withSeason } from "@/features/season/lib/seasonResolution";
+import { PageHeader } from "@/features/navigation/components/PageHeader";
 import { useLogMonth } from "../hooks/useLogMonth";
 import { useSelectedDay } from "../hooks/useSelectedDay";
 import { DayDetail } from "./DayDetail";
@@ -15,11 +13,13 @@ export function LogView() {
 
   return (
     <div className="flex flex-col gap-4">
-      <h1 className="m-0 font-display text-heading leading-[1.05]">
-        Il registro
-        <br />
-        <span className="text-sun">delle sedute</span>
-      </h1>
+      <PageHeader
+        subtitle={
+          <>
+            Il registro <span className="text-sun">delle sedute</span>
+          </>
+        }
+      />
       <MonthCalendar
         season={season}
         month={month}
@@ -31,26 +31,6 @@ export function LogView() {
       />
       <MonthKpis season={season} month={month} />
       <DayDetail season={season} month={month} date={selected} />
-      <LinkCard
-        href={withSeason("/bollettino/", season)}
-        tone="sun"
-        title="Bollettino intestinale"
-        description="Orari, giorni, città e tutte le tue statistiche"
-        leading={
-          <span
-            aria-hidden="true"
-            className="flex size-12 shrink-0 -rotate-6 items-center justify-center rounded-pill border-2 border-ink bg-cream"
-          >
-            <Icon name="bollettino" size={24} />
-          </span>
-        }
-      />
-      <LinkCard
-        href={withSeason("/wrapped/", season)}
-        tone="sky"
-        title={`Poop Wrapped ${season}`}
-        description="Il tuo anno sul trono, da sbattere nel gruppo"
-      />
     </div>
   );
 }

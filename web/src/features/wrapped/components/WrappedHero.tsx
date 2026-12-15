@@ -40,11 +40,11 @@ export function WrappedHero({ data }: WrappedHeroProps) {
       <div className="relative z-10 flex flex-col gap-1">
         <div className="flex max-w-55 flex-col gap-1">
           {name && <p className="m-0 text-small leading-none font-black tracking-label">{name}</p>}
-          <h1 id={headingId} className="m-0 font-display text-hero-lg leading-[0.95] uppercase">
+          <h2 id={headingId} className="m-0 font-display text-hero-lg leading-[0.95] uppercase">
             Poop
             <br />
             Wrapped
-          </h1>
+          </h2>
         </div>
         <p className="m-0 font-display text-stat leading-tight">
           {data.partial ? `Il tuo ${data.season} finora` : `Il tuo ${data.season} sul trono`}

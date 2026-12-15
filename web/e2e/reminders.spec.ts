@@ -46,7 +46,7 @@ function toast(page: Page, title: string): Locator {
 test("the page names itself and quotes the peak window of the sessions", async ({ page }) => {
   const { api } = await openReminders(page);
 
-  await expect(page.getByRole("heading", { level: 1, name: /Promemoria\s+del bot/ })).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1, name: "Promemoria" })).toBeVisible();
   await expect(page.getByText("Il 52% delle tue sedute cade tra le 7 e le 9. Il bot ti scrive solo quando serve.")).toBeVisible();
   await expect(page.getByRole("switch")).toHaveCount(4);
   expect(api.unhandled).toEqual([]);
@@ -416,7 +416,7 @@ test("the water the WC tile shows is the one of this page, in both directions", 
   await expect(waterCard(page)).toContainText("1 L");
 
   await page.getByRole("link", { name: "WC" }).click();
-  await expect(page.getByRole("link", { name: /Acqua di oggi: 1 L su 2 L/ })).toBeVisible();
+  await expect(page.getByRole("group", { name: /Acqua di oggi: 1 L su 2 L/ })).toBeVisible();
 });
 
 test("the skeletons hold the place of the subtitle, the water card and the switches", async ({ page }) => {
@@ -531,9 +531,10 @@ test("water and switches are re-read when the page is opened again", async ({ pa
   expect(reminders.getCalls.reminders).toBe(1);
 
   reminders.state = { ...reminders.state, sunday_bulletin: true, dm_status: "blocked" };
-  await page.getByRole("button", { name: "Altro" }).click();
-  await page.getByRole("link", { name: /Trofei/ }).click();
+  await page.getByRole("navigation", { name: "Sezioni" }).getByRole("link", { name: "Tu" }).click();
+  await page.getByRole("list", { name: "Le tue pagine" }).getByRole("link", { name: /Trofei/ }).click();
   await expect(page).toHaveURL(/\/trofei\//);
+  await page.goBack();
   await page.goBack();
   await expect(toggle(page, SUNDAY)).toHaveAttribute("aria-checked", "true");
   await expect(page.getByText("Scrivi /start al bot")).toBeVisible();

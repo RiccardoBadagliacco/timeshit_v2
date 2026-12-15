@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useRef, useState } from "react";
+import { useOverlayHistory, whenOverlayHistorySettled } from "@/lib/navigation/overlayHistory";
 import { useSeason } from "../hooks/useSeason";
 import { usePopoverDismiss } from "../hooks/usePopoverDismiss";
 import { SeasonPopover } from "./SeasonPopover";
@@ -19,10 +20,12 @@ export function SeasonSwitcher() {
   }, []);
 
   usePopoverDismiss({ open, onClose: close, popoverRef, triggerRef });
+  const releaseHistory = useOverlayHistory(open, () => close(false));
 
   function choose(year: number) {
-    setSeason(year);
+    releaseHistory();
     close(true);
+    whenOverlayHistorySettled(() => setSeason(year));
   }
 
   return (

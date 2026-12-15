@@ -43,11 +43,11 @@ function prompts(page: Page) {
   return page.evaluate(() => (window as unknown as InstallWindow).__prompts);
 }
 
-async function openMore(page: Page) {
-  await page.getByRole("button", { name: "Altro" }).click();
-  const more = page.getByRole("dialog", { name: "Altro" });
-  await expect(more).toBeVisible();
-  return more;
+async function openTu(page: Page) {
+  await page.getByRole("navigation", { name: "Sezioni" }).getByRole("link", { name: "Tu" }).click();
+  const tu = page.getByRole("main");
+  await expect(tu.getByRole("list", { name: "Le tue pagine" })).toBeVisible();
+  return tu;
 }
 
 test.describe("platform detection", () => {
@@ -71,8 +71,8 @@ test.describe("installable in a plain browser", () => {
     await openHome(page);
     expect(await fireBeforeInstallPrompt(page)).toBe(true);
 
-    const more = await openMore(page);
-    const row = more.getByRole("button", { name: /Installa app/ });
+    const tu = await openTu(page);
+    const row = tu.getByRole("button", { name: /Installa app/ });
     await expect(row).toBeVisible();
     await expect(row).toContainText("Aggiungila alla schermata Home");
     const box = await row.boundingBox();
@@ -81,32 +81,31 @@ test.describe("installable in a plain browser", () => {
 
   test("the row is hidden on desktop when the browser offers no install", async ({ page }) => {
     await openHome(page);
-    const more = await openMore(page);
-    await expect(more.getByRole("link", { name: /Trofei/ })).toBeVisible();
-    await expect(more.getByRole("button", { name: /Installa app/ })).toHaveCount(0);
+    const tu = await openTu(page);
+    await expect(tu.getByRole("link", { name: /Trofei/ })).toBeVisible();
+    await expect(tu.getByRole("button", { name: /Installa app/ })).toHaveCount(0);
   });
 
-  test("tapping the row calls prompt(), then closes the sheet and confirms with a toast", async ({ page }) => {
+  test("tapping the row calls prompt() and confirms with a toast", async ({ page }) => {
     await openHome(page);
     await fireBeforeInstallPrompt(page, "accepted");
 
-    const more = await openMore(page);
-    await more.getByRole("button", { name: /Installa app/ }).click();
+    const tu = await openTu(page);
+    await tu.getByRole("button", { name: /Installa app/ }).click();
 
     await expect.poll(() => prompts(page)).toBe(1);
-    await expect(more).toBeHidden();
     await expect(page.locator("[role='status'][aria-live='polite']")).toContainText("App installata");
   });
 
-  test("a dismissed prompt keeps the sheet open and shows no toast", async ({ page }) => {
+  test("a dismissed prompt keeps the row and shows no toast", async ({ page }) => {
     await openHome(page);
     await fireBeforeInstallPrompt(page, "dismissed");
 
-    const more = await openMore(page);
-    await more.getByRole("button", { name: /Installa app/ }).click();
+    const tu = await openTu(page);
+    await tu.getByRole("button", { name: /Installa app/ }).click();
 
     await expect.poll(() => prompts(page)).toBe(1);
-    await expect(more).toBeVisible();
+    await expect(tu).toBeVisible();
     await expect(page.locator("[role='status'][aria-live='polite']")).toBeEmpty();
   });
 
@@ -115,9 +114,9 @@ test.describe("installable in a plain browser", () => {
     await fireBeforeInstallPrompt(page);
     await page.evaluate(() => window.dispatchEvent(new Event("appinstalled")));
 
-    const more = await openMore(page);
-    await expect(more.getByRole("link", { name: /Trofei/ })).toBeVisible();
-    await expect(more.getByRole("button", { name: /Installa app/ })).toHaveCount(0);
+    const tu = await openTu(page);
+    await expect(tu.getByRole("link", { name: /Trofei/ })).toBeVisible();
+    await expect(tu.getByRole("button", { name: /Installa app/ })).toHaveCount(0);
   });
 
   test("the row is hidden inside Telegram even when the browser could install", async ({ page }) => {
@@ -127,9 +126,9 @@ test.describe("installable in a plain browser", () => {
     await expect(page.getByRole("region", { name: "Il tuo profilo" })).toContainText("@test_user");
     await fireBeforeInstallPrompt(page);
 
-    const more = await openMore(page);
-    await expect(more.getByRole("link", { name: /Trofei/ })).toBeVisible();
-    await expect(more.getByRole("button", { name: /Installa app/ })).toHaveCount(0);
+    const tu = await openTu(page);
+    await expect(tu.getByRole("link", { name: /Trofei/ })).toBeVisible();
+    await expect(tu.getByRole("button", { name: /Installa app/ })).toHaveCount(0);
   });
 
   test("an app launched in standalone display mode does not offer the install", async ({ page }) => {
@@ -150,9 +149,9 @@ test.describe("installable in a plain browser", () => {
     await openHome(page);
     await fireBeforeInstallPrompt(page);
 
-    const more = await openMore(page);
-    await expect(more.getByRole("link", { name: /Trofei/ })).toBeVisible();
-    await expect(more.getByRole("button", { name: /Installa app/ })).toHaveCount(0);
+    const tu = await openTu(page);
+    await expect(tu.getByRole("link", { name: /Trofei/ })).toBeVisible();
+    await expect(tu.getByRole("button", { name: /Installa app/ })).toHaveCount(0);
   });
 });
 
@@ -161,8 +160,8 @@ test.describe("iOS", () => {
 
   test("the row opens the instructions, the close button gives the focus back to the row", async ({ page }) => {
     await openHome(page);
-    const more = await openMore(page);
-    const row = more.getByRole("button", { name: /Installa app/ });
+    const tu = await openTu(page);
+    const row = tu.getByRole("button", { name: /Installa app/ });
     await row.click();
 
     const steps = page.getByRole("dialog", { name: "Installa Timeshit" });
@@ -175,28 +174,28 @@ test.describe("iOS", () => {
 
     await steps.getByRole("button", { name: "Chiudi" }).click();
     await expect(steps).toBeHidden();
-    await expect(more).toBeVisible();
+    await expect(tu).toBeVisible();
     await expect(row).toBeFocused();
   });
 
   test("Escape closes only the instructions and the focus goes back to the row", async ({ page }) => {
     await openHome(page);
-    const more = await openMore(page);
-    const row = more.getByRole("button", { name: /Installa app/ });
+    const tu = await openTu(page);
+    const row = tu.getByRole("button", { name: /Installa app/ });
     await row.click();
     const steps = page.getByRole("dialog", { name: "Installa Timeshit" });
     await expect(steps).toBeVisible();
 
     await page.keyboard.press("Escape");
     await expect(steps).toBeHidden();
-    await expect(more).toBeVisible();
+    await expect(tu).toBeVisible();
     await expect(row).toBeFocused();
   });
 
   test("iOS never fires beforeinstallprompt: the row is there anyway", async ({ page }) => {
     await openHome(page);
-    const more = await openMore(page);
-    await expect(more.getByRole("button", { name: /Installa app/ })).toBeVisible();
+    const tu = await openTu(page);
+    await expect(tu.getByRole("button", { name: /Installa app/ })).toBeVisible();
   });
 
   test("launched from the Home Screen (navigator.standalone) the row is gone", async ({ page }) => {
@@ -204,9 +203,9 @@ test.describe("iOS", () => {
       Object.defineProperty(navigator, "standalone", { value: true });
     });
     await openHome(page);
-    const more = await openMore(page);
-    await expect(more.getByRole("link", { name: /Trofei/ })).toBeVisible();
-    await expect(more.getByRole("button", { name: /Installa app/ })).toHaveCount(0);
+    const tu = await openTu(page);
+    await expect(tu.getByRole("link", { name: /Trofei/ })).toBeVisible();
+    await expect(tu.getByRole("button", { name: /Installa app/ })).toHaveCount(0);
   });
 });
 
@@ -219,8 +218,8 @@ test.describe("iPadOS asking for the desktop site", () => {
       Object.defineProperty(navigator, "maxTouchPoints", { value: 5 });
     });
     await openHome(page);
-    const more = await openMore(page);
-    await more.getByRole("button", { name: /Installa app/ }).click();
+    const tu = await openTu(page);
+    await tu.getByRole("button", { name: /Installa app/ }).click();
     await expect(page.getByRole("dialog", { name: "Installa Timeshit" })).toContainText("Tocca Condividi");
   });
 });
@@ -230,8 +229,8 @@ test.describe("Android", () => {
 
   test("without a captured prompt the row explains the browser menu", async ({ page }) => {
     await openHome(page);
-    const more = await openMore(page);
-    await more.getByRole("button", { name: /Installa app/ }).click();
+    const tu = await openTu(page);
+    await tu.getByRole("button", { name: /Installa app/ }).click();
 
     const steps = page.getByRole("dialog", { name: "Installa Timeshit" });
     await expect(steps).toBeVisible();
@@ -245,8 +244,8 @@ test.describe("Android", () => {
   test("with a captured prompt the row calls prompt() instead of showing instructions", async ({ page }) => {
     await openHome(page);
     await fireBeforeInstallPrompt(page);
-    const more = await openMore(page);
-    await more.getByRole("button", { name: /Installa app/ }).click();
+    const tu = await openTu(page);
+    await tu.getByRole("button", { name: /Installa app/ }).click();
 
     await expect.poll(() => prompts(page)).toBe(1);
     await expect(page.getByRole("dialog", { name: "Installa Timeshit" })).toHaveCount(0);
