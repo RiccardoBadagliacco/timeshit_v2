@@ -65,6 +65,7 @@ export const NAV_SECTIONS: readonly NavSection[] = [
     pages: [
       { href: "/bacheca/", title: "Bacheca" },
       { href: "/mappa/", title: "Mappa" },
+      { href: "/stats/", title: "Stats" },
     ],
   },
   { id: "tu", label: "Tu", href: "/tu/", icon: "user", pages: [{ href: "/tu/", title: "Tu" }], children: TU_CHILDREN },
