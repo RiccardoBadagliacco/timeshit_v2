@@ -10,7 +10,7 @@ interface ChartBlockProps {
 export function ChartBlock({ title, caption, children }: ChartBlockProps) {
   const headingId = useId();
   return (
-    <div role="group" aria-labelledby={headingId} className="flex flex-col gap-1.5">
+    <div role="group" aria-labelledby={headingId} className="flex flex-col gap-2">
       <div className="flex items-baseline justify-between gap-2">
         <h3 id={headingId} className="m-0 text-label font-black tracking-label text-sun uppercase">
           {title}

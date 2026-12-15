@@ -24,11 +24,11 @@ export function BreakdownSection({ data, config, running, index }: BreakdownSect
     <section
       aria-labelledby={headingId}
       className={cn(
-        "flex animate-slide-up flex-col gap-3.5 rounded-link border-2 border-line bg-surface p-3.5",
+        "flex animate-slide-up flex-col gap-3 rounded-link border-2 border-line bg-surface p-4",
         stagger(index),
       )}
     >
-      <h2 id={headingId} className="m-0 font-display text-name leading-tight">
+      <h2 id={headingId} className="m-0 font-display text-title leading-tight">
         Cosa esce
       </h2>
       <BreakdownGroup step="consistency" rows={consistency} note={consistencyNote(consistency)} />

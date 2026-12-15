@@ -26,7 +26,7 @@ export function ResetList({ title, items, tone }: ResetListProps) {
       </h2>
       <ul className="m-0 flex list-none flex-col gap-2 p-0">
         {items.map((item) => (
-          <li key={item} className="text-[14px] leading-tight font-black">
+          <li key={item} className="text-body leading-tight font-black">
             {item}
           </li>
         ))}

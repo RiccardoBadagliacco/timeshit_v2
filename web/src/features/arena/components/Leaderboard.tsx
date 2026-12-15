@@ -20,13 +20,13 @@ export function Leaderboard({ rows, onDuel }: LeaderboardProps) {
   const rest = rows.filter((row) => row.rank > PODIUM_SIZE);
   return (
     <section aria-labelledby={headingId} className="flex flex-col gap-3">
-      <div className="flex flex-col gap-0.5">
+      <div className="flex flex-col gap-1">
         <h2 id={headingId} className="m-0 font-display text-title leading-tight">
           Classifica
         </h2>
-        <p className="m-0 text-small text-mute">Tocca un giocatore per sfidarlo.</p>
+        <p className="m-0 text-caption text-mute">Tocca un giocatore per sfidarlo.</p>
       </div>
-      <ul aria-label="Podio" className="m-0 grid list-none grid-cols-3 items-end gap-2.5 p-0">
+      <ul aria-label="Podio" className="m-0 grid list-none grid-cols-3 items-end gap-2 p-0">
         {podium.map((row) => (
           <PodiumSpot key={row.user.handle} row={row} onDuel={onDuel} />
         ))}

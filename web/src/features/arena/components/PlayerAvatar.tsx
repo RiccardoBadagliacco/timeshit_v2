@@ -6,7 +6,7 @@ export type AvatarSize = "sm" | "md";
 
 const SIZES: Record<AvatarSize, { box: string; px: number; text: string }> = {
   sm: { box: "size-8", px: 32, text: "text-body" },
-  md: { box: "size-10", px: 40, text: "text-handle" },
+  md: { box: "size-10", px: 40, text: "text-lead" },
 };
 
 interface PlayerAvatarProps {

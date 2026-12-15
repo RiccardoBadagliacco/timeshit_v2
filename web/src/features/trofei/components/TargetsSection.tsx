@@ -17,10 +17,10 @@ export function TargetsSection({ targets, onOpen }: TargetsSectionProps) {
   if (targets.length === 0) return null;
   return (
     <section aria-labelledby={headingId} className="flex flex-col gap-3">
-      <h2 id={headingId} className="m-0 font-display text-sub leading-tight">
+      <h2 id={headingId} className="m-0 font-display text-title leading-tight">
         Nel mirino
       </h2>
-      <ul aria-labelledby={headingId} className="m-0 flex list-none flex-col gap-3.5 p-0">
+      <ul aria-labelledby={headingId} className="m-0 flex list-none flex-col gap-3 p-0">
         {targets.map((target, index) => (
           <li key={target.code} className={cn("animate-slide-up", stagger(index + 1))}>
             <TargetCard target={target} onOpen={onOpen} />

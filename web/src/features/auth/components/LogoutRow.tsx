@@ -11,8 +11,8 @@ export function LogoutRow() {
   if (telegram !== null) return null;
 
   return (
-    <div className="flex flex-col gap-2.5">
-      <ul aria-label="Account" className="m-0 flex list-none flex-col gap-2.5 p-0">
+    <div className="flex flex-col gap-2">
+      <ul aria-label="Account" className="m-0 flex list-none flex-col gap-2 p-0">
         <li>
           <SheetRow
             icon="logout"
@@ -24,7 +24,7 @@ export function LogoutRow() {
         </li>
       </ul>
       {status === "failed" && (
-        <p role="alert" className="m-0 text-small font-black text-ink">
+        <p role="alert" className="m-0 text-caption font-black text-ink">
           Uscita non riuscita. Riprova.
         </p>
       )}

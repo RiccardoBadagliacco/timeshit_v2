@@ -46,7 +46,7 @@ export function FutureSeason({ season, info, current, onGoCurrent }: FutureSeaso
   return (
     <div className="flex flex-col gap-4">
       <SeasonResetCard year={season} previousYear={previousYear} startsAt={startsAt} now={now} />
-      <div className="grid animate-slide-up grid-cols-2 gap-2.5 stagger-1">
+      <div className="grid animate-slide-up grid-cols-2 gap-2 stagger-1">
         <ResetList title="SI AZZERA" items={RESET_ITEMS} tone="dark" />
         <ResetList title="RESTA TUO" items={keptItems(previousYear, me.data)} tone="light" />
       </div>
@@ -55,7 +55,7 @@ export function FutureSeason({ season, info, current, onGoCurrent }: FutureSeaso
         <button
           type="button"
           onClick={() => onGoCurrent(current.year)}
-          className="press press-drop-6 flex min-h-14 w-full cursor-pointer items-center justify-center rounded-entry border-3 border-ink bg-sun font-display text-sub text-ink shadow-sun"
+          className="press press-drop-6 flex min-h-14 w-full cursor-pointer items-center justify-center rounded-entry border-3 border-ink bg-sun font-display text-title text-ink shadow-sun"
         >
           Torna al {current.year} e registra
         </button>

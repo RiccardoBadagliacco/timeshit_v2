@@ -17,7 +17,7 @@ export function DuelPanel({ season, opponent }: DuelPanelProps) {
   if (isPending) return <DuelSkeleton />;
   const gone = isApiError(error) && error.status === 404;
   return (
-    <div role="alert" className="flex flex-col items-start gap-2.5">
+    <div role="alert" className="flex flex-col items-start gap-2">
       <p className="m-0 font-display text-lead leading-tight">{gone ? "Avversario non trovato" : "Sfida non disponibile"}</p>
       <p className="m-0 text-body">
         {gone ? "Questo giocatore non è più in gara in questa stagione." : "Non riusciamo a caricare il confronto."}

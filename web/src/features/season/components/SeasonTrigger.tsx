@@ -29,15 +29,15 @@ export function SeasonTrigger({ ref, year, kind, open, onToggle }: SeasonTrigger
       aria-label={`Stagione ${year}: cambia stagione`}
       onClick={onToggle}
       className={cn(
-        "group press press-drop-3 flex h-[54px] shrink-0 cursor-pointer flex-col items-start justify-center gap-[3px] rounded-trigger border-3 border-ink py-0 pr-2.5 pl-[11px] text-ink aria-expanded:translate-y-[3px] aria-expanded:shadow-trigger-open",
+        "group press press-drop-3 flex h-[54px] shrink-0 cursor-pointer flex-col items-start justify-center gap-1 rounded-trigger border-3 border-ink py-0 pr-3 pl-3 text-ink aria-expanded:translate-y-[3px] aria-expanded:shadow-trigger-open",
         live ? "bg-sun shadow-trigger-live" : "bg-cream shadow-trigger-idle",
       )}
     >
-      <span aria-hidden="true" className="flex items-center gap-[5px] text-micro leading-none font-black tracking-[0.1em]">
+      <span aria-hidden="true" className="flex items-center gap-1 text-caption leading-none font-black tracking-[0.1em]">
         <span className={cn("size-[7px] rounded-pill", live ? "bg-live motion-safe:animate-live" : "bg-ink")} />
         {TAGS[kind]}
       </span>
-      <span aria-hidden="true" className="flex items-center gap-1 font-display text-season leading-none">
+      <span aria-hidden="true" className="flex items-center gap-1 font-display text-title leading-none">
         {year}
         <Icon
           name="chevron-down"

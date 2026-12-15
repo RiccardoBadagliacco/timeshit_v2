@@ -11,7 +11,7 @@ const TONES: Record<GlyphTone, string> = {
 };
 
 const SIZES: Record<GlyphSize, string> = {
-  md: "size-[52px] text-stat",
+  md: "size-[52px] text-title",
   lg: "size-16 text-heading",
 };
 

@@ -51,7 +51,7 @@ export function MonthCalendar({
   }
 
   return (
-    <Card className="-mx-1 flex flex-col gap-3 px-1 py-3.5 phone:mx-0 phone:px-2.5">
+    <Card className="-mx-1 flex flex-col gap-3 px-1 py-4 phone:mx-0 phone:px-2">
       <MonthNav
         season={season}
         month={month}

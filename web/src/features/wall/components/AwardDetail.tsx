@@ -22,7 +22,7 @@ export function AwardDetail({ kind, items, label, first }: AwardDetailProps) {
             <Flag code={code} className="block h-[18px] w-[27px] rounded-[3px] border border-ink data-[flag=emoji]:hidden" />
             <span
               aria-hidden="true"
-              className="hidden h-[18px] min-w-[27px] items-center justify-center rounded-[3px] border border-ink bg-cream px-1 text-micro leading-none font-black text-ink group-has-[[data-flag=emoji]]:flex"
+              className="hidden h-[18px] min-w-[27px] items-center justify-center rounded-[3px] border border-ink bg-cream px-1 text-caption leading-none font-black text-ink group-has-[[data-flag=emoji]]:flex"
             >
               {code.toUpperCase()}
             </span>
@@ -38,7 +38,7 @@ export function AwardDetail({ kind, items, label, first }: AwardDetailProps) {
         <li
           key={city}
           className={cn(
-            "rounded-pill border px-2 py-0.5 text-tiny leading-tight font-black",
+            "rounded-pill border px-2 py-1 text-caption leading-tight font-black",
             first ? "border-ink text-ink" : "border-line text-mute",
           )}
         >

@@ -27,19 +27,19 @@ export function TrophyDetail({ trophy }: TrophyDetailProps) {
 
   return (
     <div className="flex flex-col gap-3">
-      <div className="flex items-center gap-3.5">
+      <div className="flex items-center gap-3">
         <TrophyGlyph emoji={trophy.emoji} tone={status.glyph} size="lg" muted={state !== "done"} />
         <div className="flex min-w-0 flex-col items-start gap-2">
-          <div className="flex flex-wrap gap-1.5">
+          <div className="flex flex-wrap gap-2">
             <Chip tone={status.chip}>{status.label}</Chip>
             {state === "done" && trophy.hidden && <Chip tone="ink">SEGRETO SVELATO</Chip>}
           </div>
-          <p className="m-0 text-small font-black text-ink-mute">{categoryLabel(trophy.category)}</p>
+          <p className="m-0 text-caption font-black text-ink-mute">{categoryLabel(trophy.category)}</p>
         </div>
       </div>
       <p className="m-0 text-lead leading-snug">{trophy.description}</p>
       {progress && (
-        <div className="flex flex-col gap-1.5">
+        <div className="flex flex-col gap-2">
           <div className="flex justify-between gap-2 text-body font-black">
             <span>{progress.label}</span>
             <span>{counterText(progress)}</span>
@@ -56,7 +56,7 @@ export function TrophyDetail({ trophy }: TrophyDetailProps) {
         {state === "done" && <p className="m-0">{date ? `Sbloccato il ${date}` : "Sbloccato"}</p>}
         {state === "soon" && <p className="m-0">Questo trofeo non si può ancora sbloccare: arriva presto.</p>}
         {rarity && <p className="m-0">{rarity}</p>}
-        {trophy.source === "legacy" && <p className="m-0 text-small">Importato dallo storico</p>}
+        {trophy.source === "legacy" && <p className="m-0 text-caption">Importato dallo storico</p>}
       </div>
     </div>
   );

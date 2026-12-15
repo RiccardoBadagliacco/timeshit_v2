@@ -29,7 +29,7 @@ export function DayCell({ day, label, count, wave, isToday, isFuture, selected, 
       disabled={isFuture}
       onClick={onSelect}
       className={cn(
-        "press box-border flex h-[50px] min-w-0 cursor-pointer flex-col items-center justify-between rounded-cell border-2 px-0 py-[5px] animate-pop-in disabled:cursor-default",
+        "press box-border flex h-[50px] min-w-0 cursor-pointer flex-col items-center justify-between rounded-cell border-2 px-0 py-1 animate-pop-in disabled:cursor-default",
         stagger(wave),
         tone,
         selected && "shadow-select",

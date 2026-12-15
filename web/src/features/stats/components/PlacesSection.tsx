@@ -25,17 +25,17 @@ export function PlacesSection({ countries, cities, index }: PlacesSectionProps) 
   return (
     <StatsSection title="Dove" aside={countriesText(countries.length)} index={index}>
       {countries.length > 0 && (
-        <div className="flex flex-col gap-1.5">
+        <div className="flex flex-col gap-2">
           <h3 id={countriesId} className={SUBHEAD}>
             Stati
           </h3>
-          <ul aria-labelledby={countriesId} className="m-0 flex list-none flex-col gap-1.5 p-0">
+          <ul aria-labelledby={countriesId} className="m-0 flex list-none flex-col gap-2 p-0">
             {countries.map((country, position) => (
               <li key={country.code} className="grid min-h-[22px] grid-cols-[27px_minmax(0,1fr)_72px_52px] items-center gap-2">
                 <CountryFlag code={country.code} />
                 <span className="truncate text-body font-black">{countryName(country.code)}</span>
                 <Bar width={(country.count / top) * 100} tone={position === 0 ? "sun" : "sky"} />
-                <span className="text-right text-small font-black whitespace-nowrap">
+                <span className="text-right text-caption font-black whitespace-nowrap">
                   {formatInteger(country.count)}
                   <span className="sr-only"> log</span>
                 </span>
@@ -45,7 +45,7 @@ export function PlacesSection({ countries, cities, index }: PlacesSectionProps) 
         </div>
       )}
       {cities.length > 0 && (
-        <div className="flex flex-col gap-1.5">
+        <div className="flex flex-col gap-2">
           <h3 id={citiesId} className={SUBHEAD}>
             Città
           </h3>
@@ -63,7 +63,7 @@ export function PlacesSection({ countries, cities, index }: PlacesSectionProps) 
           </ul>
         </div>
       )}
-      {cities.length > 0 && <p className="m-0 text-tiny font-bold text-dim">Città: dati GeoNames, CC BY 4.0</p>}
+      {cities.length > 0 && <p className="m-0 text-caption font-bold text-dim">Città: dati GeoNames, CC BY 4.0</p>}
     </StatsSection>
   );
 }

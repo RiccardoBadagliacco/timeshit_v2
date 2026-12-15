@@ -48,19 +48,19 @@ export function TrophyCard({ trophy, index, onOpen }: TrophyCardProps) {
     <>
       <TrophyGlyph emoji={trophy.emoji} tone={GLYPH_TONES[state]} muted={state !== "done"} celebrate={done} />
       <span className="flex min-w-0 flex-1 flex-col gap-1">
-        <span className={cn("font-display text-lead leading-[1.15]", done && "pr-14")}>{trophy.title}</span>
+        <span className={cn("font-display text-lead leading-[1.15]", done && "pr-16")}>{trophy.title}</span>
         <span id={descriptionId} className={cn("text-body leading-[1.3]", done ? "text-ink-mute" : "text-mute")}>
           {trophy.description}
         </span>
         {done && (
-          <span className="flex flex-col gap-0.5 text-small leading-tight font-black text-ink-mute">
+          <span className="flex flex-col gap-1 text-caption leading-tight font-black text-ink-mute">
             <span>{date ? `Sbloccato il ${date}` : "Sbloccato"}</span>
             {rarity && <span>{rarity}</span>}
           </span>
         )}
         {state === "progress" && trophy.progress && (
           <span className="mt-1 flex flex-col gap-1">
-            <span className="flex justify-between gap-2 text-small font-black">
+            <span className="flex justify-between gap-2 text-caption font-black">
               <span>{trophy.progress.label}</span>
               <span>{counterText(trophy.progress)}</span>
             </span>
@@ -76,7 +76,7 @@ export function TrophyCard({ trophy, index, onOpen }: TrophyCardProps) {
       {done && (
         <span
           aria-hidden="true"
-          className="absolute top-2.5 right-2.5 rotate-6 animate-pop rounded-lg border-2 border-ink bg-sun px-[7px] py-1 font-display text-label leading-none text-ink anim-delay-500"
+          className="absolute top-2.5 right-2.5 rotate-6 animate-pop rounded-lg border-2 border-ink bg-sun px-2 py-1 font-display text-caption leading-none text-ink anim-delay-500"
         >
           FATTO
         </span>

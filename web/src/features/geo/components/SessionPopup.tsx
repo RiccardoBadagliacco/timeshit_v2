@@ -37,20 +37,20 @@ interface SessionDetailsProps {
 function SessionDetails({ session, config, now, action }: SessionDetailsProps) {
   const note = session.note?.trim();
   return (
-    <div className="flex flex-col gap-2.5">
-      <div className="flex items-center gap-2.5">
+    <div className="flex flex-col gap-2">
+      <div className="flex items-center gap-2">
         <PlayerAvatar player={session.author} size="md" />
-        <div className="flex min-w-0 flex-1 flex-col gap-0.5">
+        <div className="flex min-w-0 flex-1 flex-col gap-1">
           <p className="m-0 text-lead leading-[1.1] font-black break-words [overflow-wrap:anywhere]">{authorName(session)}</p>
-          <p className="m-0 text-small text-ink-mute">{feedWhen(session.local_date, session.occurred_at, now)}</p>
+          <p className="m-0 text-caption text-ink-mute">{feedWhen(session.local_date, session.occurred_at, now)}</p>
         </div>
         {action}
       </div>
-      <div className="flex flex-wrap items-center gap-1.5">
-        <p className="m-0 flex-none rounded-key border-2 border-ink bg-sun px-2 py-1.5 font-display text-small leading-none text-ink">
+      <div className="flex flex-wrap items-center gap-2">
+        <p className="m-0 flex-none rounded-key border-2 border-ink bg-sun px-2 py-2 font-display text-caption leading-none text-ink">
           +{session.xp} XP
         </p>
-        <ul aria-label="Dettagli" className="m-0 flex list-none flex-wrap gap-1.5 p-0">
+        <ul aria-label="Dettagli" className="m-0 flex list-none flex-wrap gap-2 p-0">
           {sessionChips(session, config).map(({ step, emoji, label }) => (
             <li key={step} className="rounded-pill bg-ink/10 px-2 py-1 text-label font-black text-ink">
               {emoji && <span aria-hidden="true">{emoji} </span>}
@@ -60,7 +60,7 @@ function SessionDetails({ session, config, now, action }: SessionDetailsProps) {
         </ul>
       </div>
       {session.tags.length > 0 && (
-        <ul aria-label="Tag" className="m-0 flex list-none flex-wrap gap-1.5 p-0">
+        <ul aria-label="Tag" className="m-0 flex list-none flex-wrap gap-2 p-0">
           {session.tags.map((tag, i) => (
             <li key={`${i}-${tag}`} className="rounded-pill bg-ink/10 px-2 py-1 text-label font-black text-ink-mute">
               {tagLabel(tag)}
@@ -69,7 +69,7 @@ function SessionDetails({ session, config, now, action }: SessionDetailsProps) {
         </ul>
       )}
       {note && (
-        <p className="m-0 rounded-chip bg-ink/15 px-2.5 py-2 text-body font-bold italic break-words [overflow-wrap:anywhere]">
+        <p className="m-0 rounded-chip bg-ink/15 px-3 py-2 text-body font-bold italic break-words [overflow-wrap:anywhere]">
           &ldquo;{note}&rdquo;
         </p>
       )}
@@ -103,11 +103,11 @@ export function SessionListPopup({ sessions, config, onClose }: SessionListPopup
   const now = useNow(CLOCK_STEP_MS);
   return (
     <div role="dialog" aria-label={clusterLabel(sessions.length)} tabIndex={-1} data-surface="cream" className={CARD}>
-      <div className="flex items-center gap-2.5">
+      <div className="flex items-center gap-2">
         <h2 className="m-0 min-w-0 flex-1 text-lead leading-[1.1] font-black">{clusterLabel(sessions.length)}</h2>
         <CloseButton onClose={onClose} />
       </div>
-      <ul aria-label="Sedute" className="m-0 mt-2.5 flex list-none flex-col gap-2.5 p-0">
+      <ul aria-label="Sedute" className="m-0 mt-3 flex list-none flex-col gap-2 p-0">
         {sessions.map((session) => (
           <li key={session.id} className="rounded-chip border-2 border-ink/20 p-2">
             <SessionDetails session={session} config={config} now={now} />

@@ -34,7 +34,7 @@ export function InstallRow() {
   if (telegram !== null) {
     if (homeScreen.status === null) return null;
     return (
-      <ul aria-label="App" className="m-0 flex list-none flex-col gap-2.5 p-0">
+      <ul aria-label="App" className="m-0 flex list-none flex-col gap-2 p-0">
         <li>
           {homeScreen.status === "added" ? (
             <SheetRow icon="check" title="Già nella schermata Home" trailing={null} disabled onSelect={DONE} />
@@ -54,7 +54,7 @@ export function InstallRow() {
 
   return (
     <>
-      <ul aria-label="App" className="m-0 flex list-none flex-col gap-2.5 p-0">
+      <ul aria-label="App" className="m-0 flex list-none flex-col gap-2 p-0">
         <li>
           {installed ? (
             <SheetRow

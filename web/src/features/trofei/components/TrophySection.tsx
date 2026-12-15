@@ -14,8 +14,8 @@ export function TrophySection({ group, onOpen }: TrophySectionProps) {
   const headingId = useId();
   return (
     <section aria-labelledby={headingId} className="flex flex-col gap-3">
-      <div className="flex items-center justify-between gap-2.5">
-        <h2 id={headingId} className="m-0 font-display text-sub leading-tight">
+      <div className="flex items-center justify-between gap-2">
+        <h2 id={headingId} className="m-0 font-display text-title leading-tight">
           {group.label}
         </h2>
         <span aria-hidden="true" className="text-body font-black text-mute">

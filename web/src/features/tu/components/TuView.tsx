@@ -40,7 +40,7 @@ export function TuView() {
     if (me.isPending) {
       return (
         <SkeletonRegion as="span" label="Caricamento trofei" className="block">
-          <Skeleton shape="line" className="my-[2.5px] h-[11px] w-36" />
+          <Skeleton shape="line" className="my-1 h-[11px] w-36" />
         </SkeletonRegion>
       );
     }
@@ -57,8 +57,8 @@ export function TuView() {
         }
       />
       {summary}
-      <Card tone="cream" className="flex flex-col gap-2.5 p-3">
-        <ul aria-label="Le tue pagine" className="m-0 flex list-none flex-col gap-2.5 p-0">
+      <Card tone="cream" className="flex flex-col gap-2 p-3">
+        <ul aria-label="Le tue pagine" className="m-0 flex list-none flex-col gap-2 p-0">
           {visibleRows(isAdmin).map((row) => (
             <li key={row.id}>
               <SheetRow href={withSeason(row.href, season)} icon={row.icon} title={row.title} description={description(row)} />

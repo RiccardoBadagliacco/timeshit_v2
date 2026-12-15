@@ -61,8 +61,8 @@ export function DayDetail({ season, month, date }: DayDetailProps) {
 
   return (
     <section aria-label={`Dettaglio di ${title}`} className="flex flex-col gap-3">
-      <div className="flex min-h-[35px] items-center justify-between gap-2.5">
-        <h2 className="m-0 font-display text-sub leading-tight">{title}</h2>
+      <div className="flex min-h-[35px] items-center justify-between gap-2">
+        <h2 className="m-0 font-display text-title leading-tight">{title}</h2>
         {entries.length > 0 && (
           <Chip tone="sun" tilt="right" size="md">
             +<AnimatedNumber value={xp} durationMs={500} /> XP

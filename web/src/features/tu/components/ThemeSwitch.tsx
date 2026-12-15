@@ -32,7 +32,7 @@ export function ThemeSwitch() {
                 value={id}
                 checked={checked}
                 onChange={() => setPreference(id)}
-                className="sr-only"
+                className="sr-only text-input"
               />
               {label}
             </label>

@@ -25,7 +25,7 @@ export function PlayersSection({ players, index }: PlayersSectionProps) {
       <ol aria-label="Giocatori per numero di log" className="m-0 flex list-none flex-col gap-3 p-0">
         {players.map((player, position) => (
           <li key={player.user.handle} className="grid grid-cols-[22px_32px_minmax(0,1fr)] items-start gap-x-2 gap-y-1">
-            <span aria-hidden="true" className="pt-1.5 text-center font-display text-lead leading-none text-mute">
+            <span aria-hidden="true" className="pt-2 text-center font-display text-lead leading-none text-mute">
               {position + 1}
             </span>
             <PlayerAvatar player={player.user} />

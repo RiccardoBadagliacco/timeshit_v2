@@ -20,10 +20,10 @@ interface WrappedStatProps {
 // Lives inside a <dl>: the term (hidden label) and its two descriptions are announced together.
 export function WrappedStat({ label, value, caption, tone = "cream", className }: WrappedStatProps) {
   return (
-    <div className={cn("flex min-w-0 flex-col gap-0.5 rounded-tile border-2 border-ink p-3 text-ink", TONES[tone], className)}>
+    <div className={cn("flex min-w-0 flex-col gap-1 rounded-tile border-2 border-ink p-3 text-ink", TONES[tone], className)}>
       <dt className="sr-only">{label}</dt>
-      <dd className="m-0 font-display text-stat leading-none break-words">{value}</dd>
-      <dd className="m-0 text-small leading-tight font-black">{caption}</dd>
+      <dd className="m-0 font-display text-title leading-none break-words">{value}</dd>
+      <dd className="m-0 text-caption leading-tight font-black">{caption}</dd>
     </div>
   );
 }

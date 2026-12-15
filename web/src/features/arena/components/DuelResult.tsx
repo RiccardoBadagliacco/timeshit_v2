@@ -26,20 +26,20 @@ export function DuelResult({ duel }: DuelResultProps) {
   ] as const;
   return (
     <div className="flex flex-col gap-3">
-      <p className="m-0 animate-pop-in text-center font-display text-season-big leading-none">
+      <p className="m-0 animate-pop-in text-center font-display text-heading leading-none">
         <span className="sr-only">Punteggio: tu {score.me}, {name} {score.opponent}</span>
         <span aria-hidden="true">
           {score.me} – {score.opponent}
         </span>
       </p>
-      <div className="flex items-center gap-2.5">
+      <div className="flex items-center gap-2">
         <DuelSide name="Tu" rank={me.rank} kg={formatKg(me.kg)} tone="cream" />
-        <span aria-hidden="true" className="font-display text-handle">
+        <span aria-hidden="true" className="font-display text-lead">
           VS
         </span>
         <DuelSide name={name} rank={opponent.rank} kg={formatKg(opponent.kg)} tone="sun" />
       </div>
-      <ul aria-label="Categorie" className="m-0 flex list-none flex-col gap-2.5 p-0">
+      <ul aria-label="Categorie" className="m-0 flex list-none flex-col gap-2 p-0">
         {categories.map((category, index) => (
           <DuelCategory
             key={category.key}

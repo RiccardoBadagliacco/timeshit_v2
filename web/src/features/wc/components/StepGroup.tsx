@@ -24,8 +24,8 @@ interface StepGroupProps {
 export function StepGroup({ step, number, choices, value, disabled, headingRef, onPick }: StepGroupProps) {
   const headingId = `wc-step-${step}`;
   return (
-    <section aria-labelledby={headingId} className="flex flex-col gap-2.5">
-      <h2 id={headingId} ref={headingRef} tabIndex={-1} className="m-0 font-display text-name leading-tight">
+    <section aria-labelledby={headingId} className="flex flex-col gap-2">
+      <h2 id={headingId} ref={headingRef} tabIndex={-1} className="m-0 font-display text-title leading-tight">
         <span className="text-accent">{number}</span> {STEP_TITLES[step]}
       </h2>
       <div role="radiogroup" aria-labelledby={headingId} aria-required="true" className={cn("grid gap-2", COLUMNS[step])}>

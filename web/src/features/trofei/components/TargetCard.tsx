@@ -19,9 +19,9 @@ export function TargetCard({ target, onOpen }: TargetCardProps) {
       className="press press-drop-6 flex min-h-11 w-full cursor-pointer items-center gap-3 rounded-entry border-3 border-ink bg-sky p-3 text-left text-ink shadow-sky"
     >
       <TrophyGlyph emoji={target.emoji} tone="cream" />
-      <span className="flex min-w-0 flex-1 flex-col gap-1.5">
+      <span className="flex min-w-0 flex-1 flex-col gap-2">
         <span className="font-display text-lead leading-[1.15]">{target.title}</span>
-        <span className="flex justify-between gap-2 text-small font-black">
+        <span className="flex justify-between gap-2 text-caption font-black">
           <span>{progress.label}</span>
           <span>{counterText(progress)}</span>
         </span>

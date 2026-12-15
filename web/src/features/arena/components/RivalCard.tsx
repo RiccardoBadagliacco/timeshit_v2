@@ -24,15 +24,15 @@ export function RivalCard({ rival, chaser, me, onDuel }: RivalCardProps) {
       aria-labelledby={headingId}
       className="flex animate-slide-up flex-col gap-3 rounded-card border-3 border-ink bg-sky p-4 text-ink shadow-sky stagger-2"
     >
-      <div className="flex items-center justify-between gap-2.5">
+      <div className="flex items-center justify-between gap-2">
         <h2 id={headingId} className="m-0 font-display text-title leading-none">
           {defending ? "Difendi il trono" : "Operazione sorpasso"}
         </h2>
-        <span className="rounded-count bg-ink px-2 py-1.5 text-label font-black tracking-label text-sun">DUELLO</span>
+        <span className="rounded-count bg-ink px-2 py-2 text-label font-black tracking-label text-sun">DUELLO</span>
       </div>
-      <div className="flex items-center gap-2.5">
+      <div className="flex items-center gap-2">
         <DuelSide name="Tu" rank={me.rank} kg={formatKg(me.kg)} tone="cream" />
-        <span aria-hidden="true" className="font-display text-handle">
+        <span aria-hidden="true" className="font-display text-lead">
           VS
         </span>
         <DuelSide name={name} rank={rival.rank} kg={formatKg(rival.kg)} tone="sun" />

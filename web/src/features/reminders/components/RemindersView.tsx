@@ -24,7 +24,7 @@ export function RemindersView() {
           </>
         }
       >
-        {data && <p className="m-0 text-lead leading-[1.35] text-mute">{subtitleText(data.peak_window)}</p>}
+        {data && <p className="m-0 text-body leading-[1.35] text-mute">{subtitleText(data.peak_window)}</p>}
         {!data && !reminders.isError && (
           <span aria-hidden="true" className="flex h-[40.5px] flex-col justify-center gap-2">
             <Skeleton shape="line" className="h-3 w-full" />

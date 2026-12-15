@@ -5,7 +5,7 @@ import { SkeletonRegion } from "@/components/ui/SkeletonRegion";
 export function ChallengeSkeleton() {
   return (
     <SkeletonRegion label="Caricamento sfida">
-      <Skeleton radius="hud" className="h-[214.5px]" />
+      <Skeleton radius="hud" className="h-[236.5px]" />
     </SkeletonRegion>
   );
 }

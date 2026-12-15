@@ -17,16 +17,16 @@ export function TeamBox({ team, highlighted, winner }: TeamBoxProps) {
       aria-label={`${name}, ${pointsText(team.score)}${winner ? ", vincitrice" : ""}`}
       data-winner={winner ? "true" : undefined}
       className={cn(
-        "flex min-w-0 flex-1 flex-col gap-0.5 rounded-key border-2 border-ink p-2.5",
+        "flex min-w-0 flex-1 flex-col gap-1 rounded-key border-2 border-ink p-3",
         highlighted ? "bg-sun" : "bg-cream",
       )}
     >
-      <p aria-hidden="true" className="m-0 text-small font-black break-words">
+      <p aria-hidden="true" className="m-0 text-caption font-black break-words">
         {name}
       </p>
       <div aria-hidden="true" className="flex items-center justify-between gap-1">
-        <p className="m-0 font-display text-stat leading-none">{team.score}</p>
-        {winner && <p className="m-0 rounded-md bg-ink px-1.5 py-1 text-micro leading-none font-black tracking-label text-sun">VINCE</p>}
+        <p className="m-0 font-display text-heading leading-none">{team.score}</p>
+        {winner && <p className="m-0 rounded-md bg-ink px-2 py-1 text-caption leading-none font-black tracking-label text-sun">VINCE</p>}
       </div>
     </div>
   );

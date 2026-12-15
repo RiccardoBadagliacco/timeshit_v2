@@ -23,7 +23,7 @@ export function Medal({ rank, size = 32 }: MedalProps) {
         <path d="M18.5 1.5h-5l-2.5 7.5h5z" className="fill-live" />
         <circle cx={12} cy={15} r={7.6} className={DISC[rank]} />
       </g>
-      <text x={12} y={15.5} textAnchor="middle" dominantBaseline="central" className="fill-ink font-display text-tiny">
+      <text x={12} y={15.5} textAnchor="middle" dominantBaseline="central" className="fill-ink font-display text-caption">
         {rank}
       </text>
     </svg>

@@ -19,11 +19,11 @@ interface TotalsSectionProps {
 
 export function TotalsSection({ season, totals, index }: TotalsSectionProps) {
   return (
-    <section aria-label="Riepilogo del gruppo" className={cn("flex animate-slide-up flex-col gap-2.5", stagger(index))}>
-      <div className="flex items-start justify-between gap-2.5 rounded-hud border-3 border-ink bg-sun px-4 pt-3.5 pb-4 text-ink shadow-sun">
-        <div className="flex flex-col gap-0.5">
+    <section aria-label="Riepilogo del gruppo" className={cn("flex animate-slide-up flex-col gap-2", stagger(index))}>
+      <div className="flex items-start justify-between gap-2 rounded-hud border-3 border-ink bg-sun px-4 pt-4 pb-4 text-ink shadow-sun">
+        <div className="flex flex-col gap-1">
           <p className="m-0 text-label leading-none font-black tracking-label">LOG NEL {season}</p>
-          <p className="m-0 font-display text-[52px] leading-[0.9]">
+          <p className="m-0 font-display text-stat leading-[0.9]">
             <AnimatedNumber value={totals.logs} format={formatInteger} />
           </p>
         </div>

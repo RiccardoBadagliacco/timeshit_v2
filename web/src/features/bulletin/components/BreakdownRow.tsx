@@ -36,9 +36,9 @@ export function BreakdownRow({ step, row, index }: BreakdownRowProps) {
           />
         </svg>
       </span>
-      <span className="truncate text-body font-black">{row.label}</span>
+      <span className="text-body leading-tight font-black break-words">{row.label}</span>
       <Bar width={row.width} tone={row.tone} />
-      <span className="text-right text-small font-black whitespace-nowrap">
+      <span className="text-right text-caption font-black whitespace-nowrap">
         {formatInteger(row.n)} <span className="text-mute">{row.percent}</span>
       </span>
     </li>

@@ -27,12 +27,12 @@ export function WhereSection({ places, index }: WhereSectionProps) {
     <section
       aria-labelledby={headingId}
       className={cn(
-        "flex animate-slide-up flex-col gap-2 rounded-link border-2 border-line bg-surface p-3.5",
+        "flex animate-slide-up flex-col gap-2 rounded-link border-2 border-line bg-surface p-4",
         stagger(index),
       )}
     >
       <div className="flex items-baseline justify-between gap-2">
-        <h2 id={headingId} className="m-0 font-display text-name leading-tight">
+        <h2 id={headingId} className="m-0 font-display text-title leading-tight">
           Dove
         </h2>
         <p className="m-0 text-label font-bold text-mute">{placesHeader(places)}</p>
@@ -63,7 +63,7 @@ export function WhereSection({ places, index }: WhereSectionProps) {
       )}
       {places.next_trophy && <TrophyHint trophy={places.next_trophy} />}
       <p className="m-0 text-label leading-[1.35] font-bold text-mute">{positionNote(places)}</p>
-      <p className="m-0 text-tiny font-bold text-dim">Città: © GeoNames, CC BY 4.0</p>
+      <p className="m-0 text-caption font-bold text-dim">Città: © GeoNames, CC BY 4.0</p>
     </section>
   );
 }

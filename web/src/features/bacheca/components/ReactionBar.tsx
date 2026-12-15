@@ -16,7 +16,7 @@ export function ReactionBar({ reactions, interactive, onCream, onToggle }: React
   );
   if (shown.length === 0) return null;
   return (
-    <div role="group" aria-label="Reazioni" className="flex flex-wrap gap-1.5">
+    <div role="group" aria-label="Reazioni" className="-my-1 flex flex-wrap gap-x-2">
       {shown.map(({ id, label, icon, count, mine }) => (
         <ReactionChip
           key={id}

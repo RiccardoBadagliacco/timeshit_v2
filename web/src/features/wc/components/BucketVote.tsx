@@ -17,11 +17,11 @@ export function BucketVote({ current, next, bucket }: BucketVoteProps) {
   return (
     <section
       aria-labelledby={headingId}
-      className="flex animate-slide-up flex-col gap-2.5 rounded-link border-2 border-line bg-surface p-3.5 stagger-3"
+      className="flex animate-slide-up flex-col gap-2 rounded-link border-2 border-line bg-surface p-4 stagger-3"
     >
       <div className="flex flex-col items-start gap-2">
         <Chip>Sondaggio in arrivo</Chip>
-        <h2 id={headingId} className="m-0 font-display text-name leading-tight">
+        <h2 id={headingId} className="m-0 font-display text-title leading-tight">
           Obiettivo del secchio {next}
         </h2>
       </div>
@@ -32,14 +32,14 @@ export function BucketVote({ current, next, bucket }: BucketVoteProps) {
         {GOAL_OPTIONS.map((kg) => (
           <li
             key={kg}
-            className="flex min-h-15 flex-col items-center justify-center gap-0.5 rounded-key border-2 border-dashed border-line text-mute"
+            className="flex min-h-15 flex-col items-center justify-center gap-1 rounded-key border-2 border-dashed border-line text-mute"
           >
-            <span className="font-display text-stat leading-none">{kg}</span>
+            <span className="font-display text-heading leading-none">{kg}</span>
             <span className="text-label font-black">kg</span>
           </li>
         ))}
       </ul>
-      <p className="m-0 text-small font-black text-mute">Si vota nel gruppo quando apre la stagione.</p>
+      <p className="m-0 text-caption font-black text-mute">Si vota nel gruppo quando apre la stagione.</p>
     </section>
   );
 }

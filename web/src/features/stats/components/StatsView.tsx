@@ -34,7 +34,7 @@ export function StatsView() {
   }
 
   return (
-    <div className="flex flex-col gap-3.5">
+    <div className="flex flex-col gap-3">
       <PageHeader
         subtitle={
           <>
@@ -42,7 +42,7 @@ export function StatsView() {
           </>
         }
       >
-        <p className="m-0 text-small font-black text-mute">
+        <p className="m-0 text-caption font-black text-mute">
           Stagione {season}
           {filled && data.as_of && ` · ${asOfText(data.as_of)}`}
         </p>
