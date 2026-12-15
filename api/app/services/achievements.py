@@ -68,6 +68,7 @@ def entry_facts(session: Session, user_id: int, season_id: int) -> list[EntryFac
             PoopEntry.lng,
             PoopEntry.xp_awarded,
             PoopEntry.weight_g,
+            PoopEntry.country_code,
         ).where(
             PoopEntry.user_id == user_id,
             PoopEntry.season_id == season_id,
@@ -87,6 +88,7 @@ def entry_facts(session: Session, user_id: int, season_id: int) -> list[EntryFac
             lng=r.lng,
             xp_awarded=r.xp_awarded,
             weight_g=r.weight_g,
+            country_code=r.country_code,
         )
         for r in rows
     ]

@@ -3,6 +3,8 @@
     uv run --env-file ../.env python -m scripts.port_legacy [--dry-run]
 
 Reads SOURCE_DATABASE_URL (read-only transaction) and writes DATABASE_URL in one transaction.
+After the commit it fills city and country of the entries that still lack them
+(`scripts.backfill_places`, places only: stats and unlocks are not touched).
 The target must already be at `alembic upgrade head`: migrations stay an explicit step, so the
 script refuses to run instead of migrating on its own.
 """
@@ -25,6 +27,7 @@ from app.db import make_engine
 from app.porting import port_legacy
 from app.porting.errors import describe_db_error
 from app.settings import get_settings
+from scripts.backfill_places import BackfillResult, backfill_places
 
 ALEMBIC_INI = Path(__file__).resolve().parents[1] / "alembic.ini"
 
@@ -49,6 +52,8 @@ def main(argv: list[str] | None = None) -> int:
         return 2
     source = make_engine(settings.SOURCE_DATABASE_URL)
     target = make_engine(settings.DATABASE_URL)
+    places: BackfillResult | None = None
+    places_error: str | None = None
     try:
         error = _check_migrated(target)
         if error:
@@ -60,6 +65,11 @@ def main(argv: list[str] | None = None) -> int:
                 session.rollback()
             else:
                 session.commit()
+        if not args.dry_run:
+            try:
+                places = backfill_places(target)
+            except SQLAlchemyError as exc:
+                places_error = describe_db_error(exc)
     except SQLAlchemyError as exc:
         # No traceback and no str(exc): driver messages quote the offending row values.
         print(f"database error, nothing committed: {describe_db_error(exc)}", file=sys.stderr)
@@ -70,6 +80,11 @@ def main(argv: list[str] | None = None) -> int:
 
     print("DRY RUN (rolled back)" if args.dry_run else "COMMITTED")
     print("\n".join(report.lines()))
+    if places is not None:
+        print(places.line(dry_run=False))
+    if places_error is not None:
+        print(f"porting committed, places backfill failed: {places_error}", file=sys.stderr)
+        return 2
     return 0
 
 

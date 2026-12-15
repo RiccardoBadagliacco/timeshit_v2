@@ -41,7 +41,7 @@ def test_place_and_overtake_hooks_run_in_order(svc_session, monkeypatch):
     ]
 
 
-def test_hooks_leave_the_entry_unresolved_for_now(svc_session):
+def test_hooks_leave_the_entry_unresolved_while_geo_city_is_empty(svc_session):
     created = svc.create_entry(svc_session, _user(svc_session), BODY, NOW)
     entry = created.entry
     assert (entry.city_id, entry.country_code, entry.geo_resolved_at) == (None, None, None)

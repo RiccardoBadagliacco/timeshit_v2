@@ -6,6 +6,7 @@ import pytest
 from pydantic import ValidationError
 
 from app.gamification.config import (
+    SEASON_GATED_CONDITION_TYPES,
     SEASONS_DIR,
     UNSUPPORTED_CONDITION_TYPES,
     AchievementDef,
@@ -82,26 +83,25 @@ def test_missing_season():
 @pytest.mark.parametrize("year", [2026, 2027])
 def test_every_condition_supported_or_flagged(year):
     cfg = load_season_config(year)
+    countries_on = year == 2027
     for a in cfg.achievements:
         t = a.condition.type
         if t in UNSUPPORTED_CONDITION_TYPES:
             assert a.supported is False, a.code
+        elif t in SEASON_GATED_CONDITION_TYPES:
+            assert a.supported is countries_on, a.code
         else:
             assert t in SUPPORTED_TYPES, a.code
             assert a.supported is True, a.code
     unsupported = {a.code for a in cfg.achievements if not a.supported}
-    assert unsupported == {
-        "geo_far_20km",
-        "geo_far_100km",
-        "geo_far_250km",
-        "geo_world",
-        "geo_world_8",
-    }
+    assert unsupported == {"geo_far_20km", "geo_far_100km", "geo_far_250km"} | (
+        set() if countries_on else {"geo_world", "geo_world_8"}
+    )
 
 
 def test_all_condition_types_present_in_2026(cfg26):
     types = {a.condition.type for a in cfg26.achievements}
-    assert types == SUPPORTED_TYPES | UNSUPPORTED_CONDITION_TYPES
+    assert types == SUPPORTED_TYPES | UNSUPPORTED_CONDITION_TYPES | SEASON_GATED_CONDITION_TYPES
 
 
 def test_2027_only_dates_differ(cfg26, cfg27):
@@ -116,6 +116,8 @@ def test_2027_only_dates_differ(cfg26, cfg27):
                     old.condition.date.month,
                     old.condition.date.day,
                 )
+        elif a.condition.type in SEASON_GATED_CONDITION_TYPES:
+            assert a.model_dump() == old.model_dump() | {"supported": True}
         else:
             assert a.model_dump() == old.model_dump()
     assert cfg27.achievement("holiday_pasqua").condition.date.isoformat() == "2027-03-28"
@@ -166,11 +168,26 @@ def _ach(**cond):
 
 def test_supported_flag_enforced():
     with pytest.raises(ValidationError):
-        AchievementDef.model_validate(_ach(type="countries", count=3))
-    with pytest.raises(ValidationError):
         AchievementDef.model_validate({**_ach(type="total_poops", count=1), "supported": False})
-    ok = AchievementDef.model_validate({**_ach(type="countries", count=3), "supported": False})
-    assert ok.supported is False
+    far = _ach(type="distance_from_home_km", km=20)
+    with pytest.raises(ValidationError):
+        AchievementDef.model_validate({**far, "supported": True})
+    assert AchievementDef.model_validate({**far, "supported": False}).supported is False
+
+
+def test_countries_are_enabled_per_season_and_must_say_so():
+    with pytest.raises(ValidationError, match="supported must be set"):
+        AchievementDef.model_validate(_ach(type="countries", count=3))
+    off = AchievementDef.model_validate({**_ach(type="countries", count=3), "supported": False})
+    on = AchievementDef.model_validate({**_ach(type="countries", count=3), "supported": True})
+    assert (off.supported, on.supported) == (False, True)
+
+
+def test_only_2027_enables_the_countries_trophies(cfg26, cfg27):
+    for cfg, expected in ((cfg26, False), (cfg27, True)):
+        ladder = [a for a in cfg.achievements if a.condition.type == "countries"]
+        assert [a.code for a in ladder] == ["geo_world", "geo_world_8"]
+        assert all(a.supported is expected for a in ladder)
 
 
 def test_unknown_condition_type_rejected():

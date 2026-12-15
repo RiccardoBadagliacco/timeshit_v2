@@ -16,6 +16,21 @@ TTL `MAP_CACHE_TTL_S` (7 giorni; scaduta ma con monte in errore si serve la copi
 (per atime) fino all'80%. Il gzip di monte e' passato com'e' (`Content-Encoding: gzip` se il client lo accetta, altrimenti decompresso). L'URL dei tile contiene la data del build:
 si legge dal TileJSON (`/planet`, in memoria 1 ora) e deve restare sull'host di OpenFreeMap. Niente sprite: lo stile non usa icone.
 
+## Citta' e Paesi (offline)
+
+Citta' e Paese di ogni log (Bollettino, trofei dei Paesi dal 2027) si risolvono sul nostro server da `geo_city`, la lista GeoNames
+`cities1000` (CC BY 4.0, "(c) GeoNames"): nessun servizio esterno, le coordinate non escono mai. Il file e' `data/geo/cities1000.tsv.gz`
+(fonte, data e licenza in `data/geo/README.md`); le migrazioni non caricano dati e nessun hook all'avvio lo fa, quindi dopo `alembic upgrade head`:
+
+```bash
+uv run --env-file ../.env python -m scripts.load_geo_cities     # upsert idempotente di geo_city (mai DELETE/TRUNCATE)
+uv run --env-file ../.env python -m scripts.backfill_places     # city_id/country_code dei log gia' salvati (--dry-run, --batch-size)
+```
+
+`create_entry` risolve il luogo da solo (`services/places.resolve_place`: citta' piu' vicina entro 30 km, una query sull'indice `(lat, lng)`);
+con `geo_city` vuota il log resta senza luogo e il backfill lo riempie dopo il caricamento. Il backfill tocca solo quelle 3 colonne (niente
+stats, XP o trofei: il 2026 resta congelato) ed e' chiamato in coda a `scripts.port_legacy`. Rigenerare il file (solo uno sviluppatore): `uv run python -m scripts.build_geo_cities`.
+
 ## Bot Telegram
 
 Il bot (`app/bot/`) fa due cose:

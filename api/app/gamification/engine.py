@@ -30,6 +30,7 @@ class EntryFact:
     xp_awarded: int
     weight_g: int
     id: int | None = None
+    country_code: str | None = None
 
     def __post_init__(self) -> None:
         if self.occurred_at.tzinfo is None or self.occurred_at.utcoffset() is None:
@@ -126,6 +127,7 @@ def make_entry(
     lng: float | None = None,
     xp_awarded: int | None = None,
     id: int | None = None,
+    country_code: str | None = None,
 ) -> EntryFact:
     return EntryFact(
         occurred_at=occurred_at,
@@ -143,6 +145,7 @@ def make_entry(
         ),
         weight_g=weight_of(cfg, size),
         id=id,
+        country_code=country_code,
     )
 
 
@@ -171,6 +174,7 @@ class _Replay:
             if a.condition.type == "unique_locations"
         }
         self.places: dict[int, set[tuple[float, float]]] = {p: set() for p in self.precisions}
+        self.countries: set[str] = set()
         self.gap = 0
         self.gap_max = 0
         self.delta: dt.timedelta | None = None
@@ -210,6 +214,8 @@ class _Replay:
         if e.lat is not None and e.lng is not None and e.location != HOME_LOCATION:
             for p, places in self.places.items():
                 places.add((round(e.lat, p), round(e.lng, p)))
+        if e.country_code:
+            self.countries.add(e.country_code)
 
         self.delta = e.occurred_at - prev.occurred_at if prev is not None else None
         self.prev = e
@@ -248,6 +254,8 @@ class _Replay:
                 return self.delta is not None and self.delta <= dt.timedelta(minutes=c.minutes)
             case "unique_consistency_in_day":
                 return len(self.day_cons) >= c.count
+            case "countries":
+                return len(self.countries) >= c.count
             case _:
                 return False
 
@@ -272,7 +280,7 @@ class _Replay:
             case "unique_consistency_in_day":
                 return self.day_cons_max, c.count
             case "countries":
-                return 0, c.count
+                return (len(self.countries) if ach.supported else 0), c.count
             case "distance_from_home_km":
                 return 0, int(c.km)
             case _:
