@@ -6,7 +6,7 @@ const CARDS = ["c0", "c1", "c2", "c3", "c4"] as const;
 // The height of a post without a note: header, one line of codes and the reactions.
 export function FeedSkeleton() {
   return (
-    <SkeletonRegion label="Caricamento bacheca" className="m-0 flex flex-col gap-2.5">
+    <SkeletonRegion label="Caricamento bacheca" className="m-0 flex flex-col gap-2">
       {CARDS.map((card) => (
         <Skeleton key={card} radius="entry" className="h-[143.5px]" />
       ))}

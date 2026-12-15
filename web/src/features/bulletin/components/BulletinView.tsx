@@ -34,7 +34,7 @@ export function BulletinView() {
   }
 
   return (
-    <div className="flex flex-col gap-3.5">
+    <div className="flex flex-col gap-3">
       <PageHeader
         subtitle={
           <>
@@ -42,7 +42,7 @@ export function BulletinView() {
           </>
         }
       >
-        <p className="m-0 text-small font-black text-mute">
+        <p className="m-0 text-caption font-black text-mute">
           Stagione {season}
           {filled && ` · ${periodText(data.period_from, data.period_to)} · ${daysText(data.days_in_period)}`}
         </p>

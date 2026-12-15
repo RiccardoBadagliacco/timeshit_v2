@@ -34,7 +34,7 @@ export function MilestoneLadder({ milestones, next }: MilestoneLadderProps) {
           <li
             key={step.kg}
             className={cn(
-              "flex h-[30px] animate-slide-up items-center justify-between gap-1.5 rounded-[10px] px-2.5 text-small font-black tracking-badge",
+              "flex h-[30px] animate-slide-up items-center justify-between gap-2 rounded-[10px] px-3 text-caption font-black tracking-badge",
               FACES[state],
               stagger(steps.length - index),
             )}

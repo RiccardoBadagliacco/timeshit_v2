@@ -10,7 +10,7 @@ interface BucketSectionProps {
 export function BucketSection({ bucket }: BucketSectionProps) {
   return (
     <section aria-label="Il secchio comune" className="flex flex-col gap-4">
-      <div className="flex items-stretch gap-3.5">
+      <div className="flex items-stretch gap-3">
         <BucketGraphic progress={bucket.progress} />
         <MilestoneLadder milestones={bucket.milestones} next={bucket.next_milestone} />
       </div>

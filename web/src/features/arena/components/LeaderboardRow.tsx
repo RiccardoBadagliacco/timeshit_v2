@@ -14,7 +14,7 @@ interface LeaderboardRowProps {
 
 export function LeaderboardRow({ row, index, onDuel }: LeaderboardRowProps) {
   const box = cn(
-    "flex min-h-[52px] w-full items-center gap-2.5 rounded-key px-3 py-1.5 text-left",
+    "flex min-h-[52px] w-full items-center gap-2 rounded-key px-3 py-2 text-left",
     row.is_me ? "border-3 border-ink bg-cream text-ink shadow-entry" : "border-2 border-line bg-surface text-fg",
   );
   const body = (
@@ -23,12 +23,12 @@ export function LeaderboardRow({ row, index, onDuel }: LeaderboardRowProps) {
         #{row.rank}
       </span>
       <PlayerAvatar player={row.user} />
-      <span aria-hidden="true" className="flex min-w-0 flex-1 flex-col gap-px">
+      <span aria-hidden="true" className="flex min-w-0 flex-1 flex-col gap-0.5">
         <span className="text-lead font-black break-all">
           {playerName(row.user)}
           {row.is_me && " (tu)"}
         </span>
-        <span className={cn("text-small", row.is_me ? "text-ink" : "text-mute")}>{rowMeta(row)}</span>
+        <span className={cn("text-caption", row.is_me ? "text-ink" : "text-mute")}>{rowMeta(row)}</span>
       </span>
       <span aria-hidden="true" className="flex-none font-display text-lead">
         {formatKg(row.kg)} kg

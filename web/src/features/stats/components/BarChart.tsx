@@ -30,12 +30,12 @@ export function BarChart({ inputs, description }: BarChartProps) {
             className={bar.top ? "fill-sun" : bar.empty ? "fill-line" : "fill-sky"}
           />
           {bar.value !== null && (
-            <text x={bar.centre} y={bar.y - VALUE_GAP} textAnchor="middle" fontSize={10} className="fill-cream font-black">
+            <text x={bar.centre} y={bar.y - VALUE_GAP} textAnchor="middle" fontSize={13} className="fill-cream font-black">
               {bar.value}
             </text>
           )}
           {bar.axis !== null && (
-            <text x={bar.centre} y={AXIS_Y} textAnchor="middle" fontSize={10} className="fill-mute font-black">
+            <text x={bar.centre} y={AXIS_Y} textAnchor="middle" fontSize={13} className="fill-mute font-black">
               {bar.axis}
             </text>
           )}

@@ -13,9 +13,9 @@ const formatHundredths = (value: number) => `${formatKg(value / 100)} kg`;
 
 export function BucketStats({ bucket }: BucketStatsProps) {
   return (
-    <div className="flex flex-col gap-2.5 rounded-link border-2 border-line bg-surface p-3.5">
-      <div className="flex items-center justify-between gap-2.5">
-        <p className="m-0 font-display text-hero leading-none">
+    <div className="flex flex-col gap-2 rounded-link border-2 border-line bg-surface p-4">
+      <div className="flex items-center justify-between gap-2">
+        <p className="m-0 font-display text-heading leading-none whitespace-nowrap">
           <span className="sr-only">Nel secchio: </span>
           <AnimatedNumber value={Math.round(bucket.total_kg * 100)} format={formatHundredths} />
         </p>
@@ -34,7 +34,7 @@ export function BucketStats({ bucket }: BucketStatsProps) {
         />
         <span className="text-body font-black">{formatRoundKg(bucket.target_kg)} kg</span>
       </div>
-      <p className="m-0 text-lead leading-snug text-mute">{bucketCopy(bucket)}</p>
+      <p className="m-0 text-body leading-snug text-mute">{bucketCopy(bucket)}</p>
     </div>
   );
 }
