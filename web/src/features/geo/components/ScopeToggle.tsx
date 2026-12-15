@@ -13,7 +13,7 @@ interface ScopeToggleProps {
 
 export function ScopeToggle({ value, onChange }: ScopeToggleProps) {
   return (
-    <div role="group" aria-label="Chi mostrare" className="absolute inset-x-3 bottom-4 z-10 grid grid-cols-2 gap-2.5">
+    <div role="group" aria-label="Chi mostrare" className="absolute inset-x-3 bottom-4 z-40 grid grid-cols-2 gap-2.5">
       {OPTIONS.map(({ scope, label }) => {
         const on = value === scope;
         return (

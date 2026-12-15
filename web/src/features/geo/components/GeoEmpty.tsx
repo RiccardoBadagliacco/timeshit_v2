@@ -31,8 +31,8 @@ export function GeoEmpty({ season, kind, scope }: GeoEmptyProps) {
     ) : (
       <EmptyState
         icon="mappa"
-        title={`Nessuna zona del gruppo nel ${season}`}
-        description="Servivano almeno due giocatori nella stessa zona per mostrarla."
+        title={`Nessuna seduta del gruppo nel ${season}`}
+        description="Quell'anno nessuna seduta aveva la posizione, o era a casa: le case restano fuori."
       />
     );
   }
@@ -43,7 +43,7 @@ export function GeoEmpty({ season, kind, scope }: GeoEmptyProps) {
       description={
         scope === "mine"
           ? "Aggiungi la posizione a una seduta e il tuo territorio compare qui."
-          : "Una zona compare quando almeno due giocatori ci hanno messo piede. Marca la tua."
+          : "Le sedute del gruppo con posizione compaiono qui, case escluse. Marca la tua."
       }
     >
       <Link href={withSeason("/wc/", season)} className={buttonStyles("primary", "md")}>

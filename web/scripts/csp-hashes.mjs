@@ -58,9 +58,13 @@ const common = [
   "object-src 'none'",
 ];
 
+// The map (MapLibre) needs nothing beyond this: its worker is the same-origin file /maplibre-gl-worker.js (copied to public/ by
+// scripts/copy-maplibre-worker.mjs), hence worker-src 'self' and no blob:; style, tiles and glyphs come from our own /api/maps
+// (connect-src 'self'); its controls are not used, so no data: image is requested; styles are set through the CSSOM.
 const appPolicy = policy([
   ...common,
   "connect-src 'self'",
+  "worker-src 'self'",
   `script-src 'self' https://telegram.org ${sorted("app")}`,
   `img-src 'self' ${avatarSources}`,
   `frame-ancestors ${TELEGRAM_FRAMES}`,

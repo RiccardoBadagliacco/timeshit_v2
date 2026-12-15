@@ -9,3 +9,4 @@ csp.generated.txt
 csp.generated.json
 /test-results/
 /playwright-report/
+/public/maplibre-gl-worker.js

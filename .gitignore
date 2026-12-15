@@ -13,3 +13,4 @@ out/
 *.sql.gz
 legacy_dumps/
 reports/
+api/var/

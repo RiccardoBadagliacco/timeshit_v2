@@ -1429,48 +1429,13 @@
         "title": "FeedOut",
         "type": "object"
       },
-      "GeoCellOut": {
-        "description": "Other players on the grid: the cell centre and how many entries fall in it, nothing else.",
-        "properties": {
-          "count": {
-            "title": "Count",
-            "type": "integer"
-          },
-          "lat": {
-            "title": "Lat",
-            "type": "number"
-          },
-          "lng": {
-            "title": "Lng",
-            "type": "number"
-          }
-        },
-        "required": [
-          "lat",
-          "lng",
-          "count"
-        ],
-        "title": "GeoCellOut",
-        "type": "object"
-      },
       "GeoOut": {
         "properties": {
-          "cell_size_m": {
-            "title": "Cell Size M",
-            "type": "integer"
-          },
-          "cells": {
-            "items": {
-              "$ref": "#/components/schemas/GeoCellOut"
-            },
-            "title": "Cells",
-            "type": "array"
-          },
-          "mine": {
+          "points": {
             "items": {
               "$ref": "#/components/schemas/GeoPointOut"
             },
-            "title": "Mine",
+            "title": "Points",
             "type": "array"
           },
           "scope": {
@@ -1489,16 +1454,21 @@
         "required": [
           "season",
           "scope",
-          "cell_size_m",
-          "mine",
-          "cells"
+          "points"
         ],
         "title": "GeoOut",
         "type": "object"
       },
       "GeoPointOut": {
-        "description": "One of the caller's own entries, at its exact position. Only its owner ever sees this.",
+        "description": "A session at its exact position. Carries no accuracy and no internal identifier.\n\n`note` is null for another player's private note; the caller's own is theirs to read.",
         "properties": {
+          "author": {
+            "$ref": "#/components/schemas/FeedAuthorOut"
+          },
+          "consistency": {
+            "title": "Consistency",
+            "type": "string"
+          },
           "id": {
             "format": "uuid",
             "title": "Id",
@@ -1520,14 +1490,52 @@
           "location": {
             "title": "Location",
             "type": "string"
+          },
+          "note": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Note"
+          },
+          "occurred_at": {
+            "format": "date-time",
+            "title": "Occurred At",
+            "type": "string"
+          },
+          "size": {
+            "title": "Size",
+            "type": "string"
+          },
+          "tags": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Tags",
+            "type": "array"
+          },
+          "xp": {
+            "title": "Xp",
+            "type": "integer"
           }
         },
         "required": [
           "id",
+          "author",
           "lat",
           "lng",
+          "occurred_at",
+          "local_date",
+          "consistency",
+          "size",
           "location",
-          "local_date"
+          "xp",
+          "note",
+          "tags"
         ],
         "title": "GeoPointOut",
         "type": "object"
@@ -3369,7 +3377,7 @@
     },
     "/geo": {
       "get": {
-        "description": "The caller's own entries at their exact position; with scope=all also the group's cells.\n\nOther players are never exact: a ~500 m grid, home-like places left out, thin cells dropped.",
+        "description": "Sessions at their exact position: the caller's own and, with scope=all, the group's.\n\nThe group's leave out home-like places and private notes; the caller's own are complete.",
         "operationId": "get_geo_geo_get",
         "parameters": [
           {

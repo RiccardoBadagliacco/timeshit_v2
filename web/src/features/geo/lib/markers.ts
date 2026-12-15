@@ -1,97 +1,118 @@
-import type { GeoCellOut, GeoOut, GeoPointOut } from "@/lib/api/types";
-import { formatDayMonth } from "@/lib/format";
-import { makeProjector, type Point } from "./projection";
+import type { GeoOut, GeoPointOut } from "@/lib/api/types";
+import { formatDayMonth, playerName } from "@/lib/format";
 import type { GeoScope } from "../types";
 
-/** Own logs that land within this many map units share one pin: a pin is 46 wide. */
-const PIN_MERGE = 26;
-/** Close cells merge into one bubble, so a wide area never turns into a heap of overlapping circles. */
-const BUBBLE_MERGE = 24;
+/** Sessions closer than this many screen pixels share one bubble: a marker is 44 wide. */
+const MERGE_RADIUS = 30;
+/** Coordinates this close (in degrees, about a centimetre) are the same place: zooming never pulls them apart. */
+const SAME_PLACE_DEG = 1e-7;
 
-export interface PinMarker extends Point {
+export type Session = GeoPointOut;
+
+export interface LngLat {
+  lng: number;
+  lat: number;
+}
+
+export interface Pixel {
+  x: number;
+  y: number;
+}
+
+export interface PointMarker extends LngLat {
+  kind: "point";
   key: string;
-  count: number;
+  session: Session;
   label: string;
 }
 
-export interface BubbleMarker extends Point {
+export interface ClusterMarker extends LngLat {
+  kind: "cluster";
   key: string;
-  count: number;
-  radius: number;
+  sessions: Session[];
+  /** The caller is one of the authors: the bubble takes the colour of their pins. */
+  hasMine: boolean;
   label: string;
 }
 
-export interface Markers {
-  pins: PinMarker[];
-  bubbles: BubbleMarker[];
+export type Marker = PointMarker | ClusterMarker;
+
+export type Projector = (place: LngLat) => Pixel;
+
+export const NO_SESSIONS: readonly Session[] = [];
+
+/** What the screen may draw for the chosen scope: everything the API sent, or only the caller's own sessions. */
+export function sessionsOf(geo: GeoOut | undefined, scope: GeoScope): readonly Session[] {
+  if (!geo) return NO_SESSIONS;
+  return scope === "mine" ? geo.points.filter((point) => point.author.is_me) : geo.points;
 }
 
-interface Weighted extends Point {
-  count: number;
+/** The map is a canvas: this is what a screen reader gets instead of the markers. */
+export function describeSessions(sessions: readonly Session[], scope: GeoScope): string {
+  const own = sessions.filter((session) => session.author.is_me).length;
+  const mine = `${own} ${own === 1 ? "tuo log" : "tuoi log"}`;
+  return scope === "mine" ? mine : `${mine}, ${sessions.length - own} del gruppo`;
 }
 
-interface Cluster<T extends Weighted> extends Weighted {
-  members: T[];
+export function authorName(session: Session): string {
+  return session.author.is_me ? `${playerName(session.author)} (tu)` : playerName(session.author);
 }
 
-// Greedy, in the given order: the first item opens a cluster and later ones join the first cluster whose
-// weighted centre is close enough. The centre is the weighted mean, so merging never sharpens a position.
-function merge<T extends Weighted>(items: readonly T[], radius: number): Cluster<T>[] {
-  const sums: Array<{ x: number; y: number; count: number; members: T[] }> = [];
-  for (const item of items) {
-    const near = sums.find((sum) => Math.hypot(sum.x / sum.count - item.x, sum.y / sum.count - item.y) < radius);
+/** "Seduta di @bob, 12 dic": what a screen reader says for a marker and the title of its popup. */
+export function sessionLabel(session: Session): string {
+  const day = formatDayMonth(session.local_date);
+  return session.author.is_me ? `Tua seduta, ${day}` : `Seduta di ${playerName(session.author)}, ${day}`;
+}
+
+export function clusterLabel(count: number): string {
+  return `${count} sedute in questa zona`;
+}
+
+/** True when every session sits on the very same spot, so no zoom level could tell them apart. */
+export function sameSpot(sessions: readonly Session[]): boolean {
+  const [first] = sessions;
+  return !first || sessions.every((s) => Math.abs(s.lng - first.lng) < SAME_PLACE_DEG && Math.abs(s.lat - first.lat) < SAME_PLACE_DEG);
+}
+
+interface Group {
+  x: number;
+  y: number;
+  members: Session[];
+}
+
+// Greedy, in the API's order (newest first): a session joins the first group whose centre is within the radius on screen,
+// otherwise it opens its own. A group of one is drawn exactly where its session is.
+function group(sessions: readonly Session[], project: Projector): Group[] {
+  const groups: Group[] = [];
+  for (const session of sessions) {
+    const at = project(session);
+    const near = groups.find((g) => Math.hypot(g.x / g.members.length - at.x, g.y / g.members.length - at.y) < MERGE_RADIUS);
     if (near) {
-      near.x += item.x * item.count;
-      near.y += item.y * item.count;
-      near.count += item.count;
-      near.members.push(item);
+      near.x += at.x;
+      near.y += at.y;
+      near.members.push(session);
     } else {
-      sums.push({ x: item.x * item.count, y: item.y * item.count, count: item.count, members: [item] });
+      groups.push({ x: at.x, y: at.y, members: [session] });
     }
   }
-  return sums.map((sum) => ({ x: sum.x / sum.count, y: sum.y / sum.count, count: sum.count, members: sum.members }));
+  return groups;
 }
 
-export function bubbleRadius(count: number): number {
-  return Math.min(Math.max(14 + 3.5 * Math.sqrt(count), 18), 30);
-}
-
-function pinLabel(count: number, only: GeoPointOut | undefined): string {
-  if (count > 1) return `${count} tuoi log in questa zona`;
-  return only ? `Un tuo log, ${formatDayMonth(only.local_date)}` : "Un tuo log";
-}
-
-/**
- * Projects the caller's exact points and, in the group scope only, the others' grid cells onto the map.
- * Others are only ever bubbles: nothing here can place a player more precisely than the API's cell.
- */
-export function buildMarkers(geo: GeoOut | undefined, scope: GeoScope): Markers {
-  if (!geo) return { pins: [], bubbles: [] };
-  const cells: readonly GeoCellOut[] = scope === "all" && geo.scope === "all" ? geo.cells : [];
-  const project = makeProjector([...geo.mine, ...cells]);
-
-  const own = geo.mine.map((point) => ({ ...project(point), count: 1, point }));
-  const pins = merge(own, PIN_MERGE).map(
-    (cluster, index): PinMarker => ({
-      key: `pin-${index}`,
-      x: cluster.x,
-      y: cluster.y,
-      count: cluster.count,
-      label: pinLabel(cluster.count, cluster.members[0]?.point),
-    }),
-  );
-
-  const group = cells.map((cell) => ({ ...project(cell), count: cell.count })).sort((a, b) => b.count - a.count);
-  const bubbles = merge(group, BUBBLE_MERGE).map(
-    (cluster, index): BubbleMarker => ({
-      key: `bubble-${index}`,
-      x: cluster.x,
-      y: cluster.y,
-      count: cluster.count,
-      radius: bubbleRadius(cluster.count),
-      label: `${cluster.count} log del gruppo in questa zona`,
-    }),
-  );
-
-  return { pins, bubbles };
+export function buildMarkers(sessions: readonly Session[], project: Projector): Marker[] {
+  return group(sessions, project).map((g): Marker => {
+    const [first] = g.members;
+    if (g.members.length === 1 && first) {
+      return { kind: "point", key: `pt-${first.id}`, lng: first.lng, lat: first.lat, session: first, label: sessionLabel(first) };
+    }
+    const count = g.members.length;
+    return {
+      kind: "cluster",
+      key: `cl-${first?.id}-${count}`,
+      lng: g.members.reduce((sum, s) => sum + s.lng, 0) / count,
+      lat: g.members.reduce((sum, s) => sum + s.lat, 0) / count,
+      sessions: g.members,
+      hasMine: g.members.some((s) => s.author.is_me),
+      label: clusterLabel(count),
+    };
+  });
 }

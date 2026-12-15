@@ -19,8 +19,9 @@ from tests.api.social.support import (
     ROME,
     add_reaction,
     feed,
+    integers_outside,
     keys_of,
-    raw,
+    raw_without_uuids,
     react,
     seed,
     set_member,
@@ -48,25 +49,6 @@ ALLOWED_INTEGER_KEYS = {"xp", "count", "season"}
 
 def hour(n: int) -> dt.datetime:
     return NOW - dt.timedelta(hours=n)
-
-
-def integers_outside(value: object, allowed: set[str]) -> list[tuple[str, int]]:
-    found: list[tuple[str, int]] = []
-
-    def walk(node: object, key: str) -> None:
-        if isinstance(node, bool):
-            return
-        if isinstance(node, int) and key not in allowed:
-            found.append((key, node))
-        elif isinstance(node, dict):
-            for k, v in node.items():
-                walk(v, k)
-        elif isinstance(node, list):
-            for v in node:
-                walk(v, key)
-
-    walk(value, "")
-    return found
 
 
 def ids(body) -> list[str]:
@@ -162,7 +144,7 @@ def test_the_feed_never_carries_coordinates_private_notes_or_internal_ids(alice,
         ),
     ]
     body = feed(alice)
-    serialized = raw(body)
+    serialized = raw_without_uuids(body)
     assert len(body["items"]) == 3
     for needle in ("segreto-di-bob-xyz", "segreto-di-alice-xyz", "4217", "4218", "4219"):
         assert needle not in serialized

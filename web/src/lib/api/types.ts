@@ -31,7 +31,6 @@ export type WrappedOut = components["schemas"]["WrappedOut"];
 export type CountOut = components["schemas"]["CountOut"];
 export type GeoOut = components["schemas"]["GeoOut"];
 export type GeoPointOut = components["schemas"]["GeoPointOut"];
-export type GeoCellOut = components["schemas"]["GeoCellOut"];
 export type FeedOut = components["schemas"]["FeedOut"];
 export type FeedItemOut = components["schemas"]["FeedItemOut"];
 export type FeedAuthorOut = components["schemas"]["FeedAuthorOut"];

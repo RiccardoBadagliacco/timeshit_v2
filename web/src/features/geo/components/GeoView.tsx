@@ -2,9 +2,10 @@
 
 import { useMemo, useState } from "react";
 import { ErrorState } from "@/components/ui/ErrorState";
+import { useConfig } from "@/features/config/hooks/useConfig";
 import { useSeason } from "@/features/season/hooks/useSeason";
 import { useGeo } from "../hooks/useGeo";
-import { buildMarkers } from "../lib/markers";
+import { sessionsOf } from "../lib/markers";
 import type { GeoScope } from "../types";
 import { GeoEmpty } from "./GeoEmpty";
 import { GeoMap } from "./GeoMap";
@@ -14,8 +15,11 @@ export function GeoView() {
   const { season, kind, isArchive } = useSeason();
   const [scope, setScope] = useState<GeoScope>("all");
   const { data, isPending, isError, isPlaceholderData, refetch } = useGeo(season, scope);
-  const markers = useMemo(() => buildMarkers(data, scope), [data, scope]);
-  const drawn = markers.pins.length + markers.bubbles.length;
+  const config = useConfig(season);
+  const sessions = useMemo(() => sessionsOf(data, scope), [data, scope]);
+  const empty = sessions.length === 0;
+  // The camera frames the data once per season and scope, when that very data is in: not on every refetch, not on a placeholder.
+  const fitKey = data && !isPlaceholderData && data.season === season && data.scope === scope ? `${season}:${scope}` : null;
 
   let overlay = null;
   if (isError && !data) {
@@ -24,9 +28,9 @@ export function GeoView() {
         <ErrorState title="Mappa non disponibile" description="Non riusciamo a caricare i tuoi log." onRetry={() => void refetch()} />
       </div>
     );
-  } else if (isPending || (isPlaceholderData && drawn === 0)) {
+  } else if (isPending || (isPlaceholderData && empty)) {
     overlay = <GeoSkeleton />;
-  } else if (drawn === 0) {
+  } else if (empty) {
     overlay = (
       <div className="absolute inset-x-3 top-14 z-10">
         <GeoEmpty season={season} kind={kind} scope={scope} />
@@ -42,8 +46,9 @@ export function GeoView() {
       <GeoMap
         scope={scope}
         onScope={setScope}
-        markers={markers}
-        cellSizeM={data?.cell_size_m ?? null}
+        sessions={sessions}
+        config={config.data}
+        fitKey={fitKey}
         archiveYear={isArchive ? season : null}
         overlay={overlay}
       />

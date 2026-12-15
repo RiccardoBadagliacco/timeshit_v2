@@ -270,9 +270,9 @@ export interface paths {
         };
         /**
          * Get Geo
-         * @description The caller's own entries at their exact position; with scope=all also the group's cells.
+         * @description Sessions at their exact position: the caller's own and, with scope=all, the group's.
          *
-         *     Other players are never exact: a ~500 m grid, home-like places left out, thin cells dropped.
+         *     The group's leave out home-like places and private notes; the caller's own are complete.
          */
         get: operations["get_geo_geo_get"];
         put?: never;
@@ -897,26 +897,10 @@ export interface components {
             /** Season */
             season: number;
         };
-        /**
-         * GeoCellOut
-         * @description Other players on the grid: the cell centre and how many entries fall in it, nothing else.
-         */
-        GeoCellOut: {
-            /** Count */
-            count: number;
-            /** Lat */
-            lat: number;
-            /** Lng */
-            lng: number;
-        };
         /** GeoOut */
         GeoOut: {
-            /** Cell Size M */
-            cell_size_m: number;
-            /** Cells */
-            cells: components["schemas"]["GeoCellOut"][];
-            /** Mine */
-            mine: components["schemas"]["GeoPointOut"][];
+            /** Points */
+            points: components["schemas"]["GeoPointOut"][];
             /**
              * Scope
              * @enum {string}
@@ -927,9 +911,14 @@ export interface components {
         };
         /**
          * GeoPointOut
-         * @description One of the caller's own entries, at its exact position. Only its owner ever sees this.
+         * @description A session at its exact position. Carries no accuracy and no internal identifier.
+         *
+         *     `note` is null for another player's private note; the caller's own is theirs to read.
          */
         GeoPointOut: {
+            author: components["schemas"]["FeedAuthorOut"];
+            /** Consistency */
+            consistency: string;
             /**
              * Id
              * Format: uuid
@@ -946,6 +935,19 @@ export interface components {
             local_date: string;
             /** Location */
             location: string;
+            /** Note */
+            note: string | null;
+            /**
+             * Occurred At
+             * Format: date-time
+             */
+            occurred_at: string;
+            /** Size */
+            size: string;
+            /** Tags */
+            tags: string[];
+            /** Xp */
+            xp: number;
         };
         /**
          * GroupOut
