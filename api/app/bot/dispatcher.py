@@ -4,7 +4,9 @@ A row is claimed with FOR UPDATE SKIP LOCKED and leased by pushing next_attempt_
 database lock is held while Telegram is called and a worker that dies mid-send only delays the row
 by the lease. sent_at is written once Telegram accepted the message. A crash between the two
 repeats the announcement, never loses it. attempts counts tries started (the claim bumps it), so a
-row that kills its worker every time is parked as failed too.
+row that kills its worker every time is parked as failed too. Every write after the claim matches
+the attempts number it claimed, so a worker whose lease ran out cannot touch a row that another
+worker has claimed since.
 """
 
 import asyncio
@@ -18,8 +20,9 @@ from typing import Any
 from aiogram import Bot
 from aiogram.enums import ParseMode
 from aiogram.exceptions import TelegramBadRequest, TelegramRetryAfter
-from sqlalchemy import delete, exists, or_, select, update
+from sqlalchemy import delete, exists, or_, select, tuple_, update
 from sqlalchemy.dialects.postgresql import insert as pg_insert
+from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.orm import Session
 
 from app.bot import formatting
@@ -34,6 +37,10 @@ ENTRY_DELETED = "entry_deleted"
 ACHIEVEMENT_UNLOCKED = "achievement_unlocked"
 
 MAX_RETRY_AFTER_S = 3600.0
+# Every Telegram call is cut off after this long; the bot's HTTP session uses the same value.
+REQUEST_TIMEOUT_S = 20
+# Lease that must remain, on top of a request, for a send to start: clock slack and a slow commit.
+LEASE_MARGIN_S = 10.0
 # The retraction of an announcement that is already gone is a success, not something to retry.
 _GONE_MARKERS = ("message to delete not found", "message can't be deleted")
 
@@ -48,6 +55,8 @@ class DispatcherConfig:
     backoff_base_s: float = 10.0
     backoff_max_s: float = 900.0
     defer_s: float = 5.0
+    mark_sent_attempts: int = 3
+    mark_sent_backoff_s: float = 0.2
 
     def backoff_s(self, attempts: int) -> float:
         return min(self.backoff_max_s, self.backoff_base_s * 2 ** max(0, attempts - 1))
@@ -134,18 +143,21 @@ class OutboxDispatcher:
 
     async def run_once(self) -> int:
         batch = await asyncio.to_thread(self._claim)
+        needed = timedelta(seconds=REQUEST_TIMEOUT_S + LEASE_MARGIN_S)
         for position, row in enumerate(batch):
-            if row.lease_until is not None and self._clock() >= row.lease_until:
-                # Slow sends ahead of it ate the lease: another worker may own this row by now.
-                continue
+            if row.lease_until is not None and row.lease_until - self._clock() < needed:
+                # Slow sends ahead of it ate the lease: the send could outlive it and another
+                # worker may claim the row meanwhile. The batch shares a lease, so the rest go back.
+                await asyncio.to_thread(self._release, batch[position:], 0.0)
+                break
             try:
                 await self._deliver(row)
             except TelegramRetryAfter as exc:
                 delay = min(float(exc.retry_after), MAX_RETRY_AFTER_S)
                 logger.warning("outbox id=%s kind=%s rate limited by telegram", row.id, row.kind)
-                await asyncio.to_thread(self._fail, row, delay)
-                # Telegram's limit is per chat, so the rest of the batch would only be refused too.
-                await asyncio.to_thread(self._release, batch[position + 1 :], delay)
+                # Not a failure of the row, so the attempt does not count. Telegram's limit is per
+                # chat, so the rest of the batch would only be refused too.
+                await asyncio.to_thread(self._release, batch[position:], delay)
                 break
             except Exception as exc:
                 logger.warning(
@@ -155,7 +167,7 @@ class OutboxDispatcher:
                     row.attempts,
                     type(exc).__name__,
                 )
-                await asyncio.to_thread(self._fail, row, None)
+                await asyncio.to_thread(self._fail, row)
         return len(batch)
 
     async def _deliver(self, row: Claimed) -> None:
@@ -169,17 +181,41 @@ class OutboxDispatcher:
                 plan.text,
                 parse_mode=ParseMode.HTML,
             )
-            await asyncio.to_thread(self._mark_sent, row, plan, sent.message_id)
+            await self._record(row, plan, sent.message_id)
         elif isinstance(plan, Retract):
             try:
                 await self._bot.delete_message(plan.chat_id, plan.message_id)
             except TelegramBadRequest as exc:
                 if not any(marker in exc.message.lower() for marker in _GONE_MARKERS):
                     raise
-            await asyncio.to_thread(self._mark_sent, row, plan, None)
+            await self._record(row, plan, None)
         else:
-            await asyncio.to_thread(self._mark_sent, row, plan, None)
+            await self._record(row, plan, None)
         logger.info("outbox id=%s kind=%s done", row.id, row.kind)
+
+    async def _record(self, row: Claimed, plan: Plan, message_id: int | None) -> None:
+        """Retries a database blip: the message is out, and a failed write would send it again."""
+        attempts = max(1, self._cfg.mark_sent_attempts)
+        for attempt in range(1, attempts + 1):
+            try:
+                await asyncio.to_thread(self._mark_sent, row, plan, message_id)
+                return
+            except SQLAlchemyError as exc:
+                if attempt == attempts:
+                    logger.error(
+                        "outbox id=%s kind=%s delivered but not recorded: %s",
+                        row.id,
+                        row.kind,
+                        type(exc).__name__,
+                    )
+                    raise
+                logger.warning(
+                    "outbox id=%s kind=%s recording failed (%s), retrying",
+                    row.id,
+                    row.kind,
+                    type(exc).__name__,
+                )
+                await asyncio.sleep(self._cfg.mark_sent_backoff_s * 2 ** (attempt - 1))
 
     def _claim(self) -> list[Claimed]:
         now = self._clock()
@@ -212,11 +248,17 @@ class OutboxDispatcher:
 
     def _mark_sent(self, row: Claimed, plan: Plan, message_id: int | None) -> None:
         with self._sessions() as session:
-            session.execute(
+            owned = session.execute(
                 update(Outbox)
-                .where(Outbox.id == row.id, Outbox.sent_at.is_(None))
+                .where(
+                    Outbox.id == row.id, Outbox.sent_at.is_(None), Outbox.attempts == row.attempts
+                )
                 .values(sent_at=self._clock(), next_attempt_at=None)
-            )
+            ).rowcount
+            if not owned:
+                logger.warning(
+                    "outbox id=%s kind=%s delivered by a worker that lost it", row.id, row.kind
+                )
             if isinstance(plan, Send) and plan.entry_id is not None and message_id is not None:
                 session.execute(
                     pg_insert(BotMessage)
@@ -237,21 +279,23 @@ class OutboxDispatcher:
                 )
             session.commit()
 
-    def _fail(self, row: Claimed, retry_after_s: float | None) -> None:
+    def _fail(self, row: Claimed) -> None:
         now = self._clock()
         give_up = row.attempts >= self._cfg.max_attempts
-        delay = retry_after_s if retry_after_s is not None else self._cfg.backoff_s(row.attempts)
+        delay = self._cfg.backoff_s(row.attempts)
         with self._sessions() as session:
-            session.execute(
+            owned = session.execute(
                 update(Outbox)
-                .where(Outbox.id == row.id, Outbox.sent_at.is_(None))
+                .where(
+                    Outbox.id == row.id, Outbox.sent_at.is_(None), Outbox.attempts == row.attempts
+                )
                 .values(
                     failed_at=now if give_up else None,
                     next_attempt_at=None if give_up else now + timedelta(seconds=delay),
                 )
-            )
+            ).rowcount
             session.commit()
-        if give_up:
+        if give_up and owned:
             logger.error(
                 "outbox id=%s kind=%s given up after %s attempts", row.id, row.kind, row.attempts
             )
@@ -264,7 +308,10 @@ class OutboxDispatcher:
         with self._sessions() as session:
             session.execute(
                 update(Outbox)
-                .where(Outbox.id.in_([r.id for r in rows]), Outbox.sent_at.is_(None))
+                .where(
+                    tuple_(Outbox.id, Outbox.attempts).in_([(r.id, r.attempts) for r in rows]),
+                    Outbox.sent_at.is_(None),
+                )
                 .values(next_attempt_at=retry_at, attempts=Outbox.attempts - 1)
             )
             session.commit()
@@ -343,6 +390,13 @@ class OutboxDispatcher:
 
     def _plan_achievement(self, session: Session, row: Claimed) -> Plan:
         payload = row.payload
+        entry_id = _int(payload.get("entry_id"))
+        if entry_id is not None:
+            earned_by = session.execute(
+                select(PoopEntry.deleted_at).where(PoopEntry.id == entry_id)
+            ).one_or_none()
+            if earned_by is None or earned_by.deleted_at is not None:
+                return Nothing()
         cfg = _season_config(payload.get("season_year"))
         code = _str(payload.get("code"))
         secret = payload.get("hidden") is True

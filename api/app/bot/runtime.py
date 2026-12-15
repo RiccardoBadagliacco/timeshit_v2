@@ -10,7 +10,7 @@ from aiogram.client.session.aiohttp import AiohttpSession
 from aiogram.enums import ParseMode
 
 from app.auth.membership import TelegramMembershipChecker
-from app.bot.dispatcher import DispatcherConfig, OutboxDispatcher
+from app.bot.dispatcher import REQUEST_TIMEOUT_S, DispatcherConfig, OutboxDispatcher
 from app.bot.handlers import UPDATE_TYPES, BotContext, build_dispatcher
 from app.db import get_sessionmaker
 from app.settings import Settings
@@ -22,10 +22,6 @@ Mode = Literal["polling", "webhook", "dispatch"]
 
 class ConfigurationError(RuntimeError):
     pass
-
-
-# Well under the outbox lease, so a hung Telegram cannot outlive the claim on a row.
-REQUEST_TIMEOUT_S = 20
 
 
 def make_bot(token: str) -> Bot:

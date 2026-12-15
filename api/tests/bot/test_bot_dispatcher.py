@@ -7,9 +7,17 @@ from aiogram.enums import ParseMode
 from aiogram.exceptions import TelegramBadRequest, TelegramNetworkError, TelegramRetryAfter
 from aiogram.methods import DeleteMessage, SendMessage
 from sqlalchemy import func, select, text
+from sqlalchemy.exc import OperationalError
 from sqlalchemy.orm import Session
 
-from app.bot.dispatcher import Claimed, DispatcherConfig, OutboxDispatcher, Wait
+from app.bot.dispatcher import (
+    LEASE_MARGIN_S,
+    REQUEST_TIMEOUT_S,
+    Claimed,
+    DispatcherConfig,
+    OutboxDispatcher,
+    Wait,
+)
 from app.models import BotMessage, Outbox
 from tests.bot.conftest import GROUP_ID, NOW, FakeBot, add_entry, add_user, remove_entry
 
@@ -212,6 +220,53 @@ def test_real_unlock_flows_through_from_the_service(sessions, fake_bot, make_dis
     texts = [m.text for m in fake_bot.sent]
     assert any("flushato" in t for t in texts)
     assert any("ha sbloccato" in t and "Prima Cacca" in t for t in texts)
+
+
+def unlock_for(sessions: Sessions, entry_id: int | None, user_id: int) -> int:
+    with sessions() as session:
+        session.execute(text("DELETE FROM outbox"))
+        session.commit()
+    payload = {
+        "user_id": user_id,
+        "season_year": 2027,
+        "code": "first",
+        "title": "Prima Cacca",
+        "emoji": "🥇",
+        "entry_id": entry_id,
+    }
+    return add_outbox(sessions, "achievement_unlocked", payload)
+
+
+def test_a_trophy_earned_by_a_deleted_entry_is_not_announced(sessions, fake_bot, make_dispatcher):
+    user_id = add_user(sessions)
+    entry_id = add_entry(sessions, user_id)
+    remove_entry(sessions, user_id, entry_id)
+    outbox_id = unlock_for(sessions, entry_id, user_id)
+
+    run(make_dispatcher(fake_bot).run_once())
+
+    assert fake_bot.sent == []
+    final = row(sessions, outbox_id)
+    assert final.sent_at is not None and final.failed_at is None
+
+
+def test_a_trophy_earned_by_a_missing_entry_is_not_announced(sessions, fake_bot, make_dispatcher):
+    user_id = add_user(sessions)
+    outbox_id = unlock_for(sessions, 987_654, user_id)
+    run(make_dispatcher(fake_bot).run_once())
+    assert fake_bot.sent == [] and row(sessions, outbox_id).sent_at is not None
+
+
+@pytest.mark.parametrize("with_entry", [True, False])
+def test_a_trophy_of_a_live_entry_or_of_no_entry_is_announced(
+    sessions, fake_bot, make_dispatcher, with_entry
+):
+    user_id = add_user(sessions)
+    entry_id = add_entry(sessions, user_id) if with_entry else None
+    unlock_for(sessions, entry_id, user_id)
+    run(make_dispatcher(fake_bot).run_once())
+    [message] = fake_bot.sent
+    assert "Prima Cacca" in message.text
 
 
 def test_a_sent_row_is_never_sent_again(sessions, fake_bot, make_dispatcher, clock):
@@ -430,7 +485,7 @@ def test_telegram_429_is_retried_no_sooner_than_retry_after(
     assert len(fake_bot.sent) == 1 and row(sessions, outbox_id).sent_at is not None
 
 
-def test_a_429_pauses_the_rest_of_the_batch_without_spending_their_attempts(
+def test_a_429_pauses_the_whole_batch_without_spending_any_attempt(
     sessions, fake_bot, make_dispatcher, clock
 ):
     ids = [
@@ -445,7 +500,7 @@ def test_a_429_pauses_the_rest_of_the_batch_without_spending_their_attempts(
 
     states = [row(sessions, i) for i in ids]
     assert fake_bot.calls == 1
-    assert [s.attempts for s in states] == [1, 0, 0]
+    assert [s.attempts for s in states] == [0, 0, 0]
     assert all(s.next_attempt_at == clock.now + dt.timedelta(seconds=30) for s in states)
 
 
@@ -475,14 +530,31 @@ def test_a_row_is_parked_as_failed_after_n_attempts_and_kept(
     assert "given up" in loud_logs.text
 
 
-def test_a_429_counts_toward_the_limit_too(sessions, fake_bot, make_dispatcher, clock):
+def test_a_429_never_counts_toward_the_limit(sessions, fake_bot, make_dispatcher, clock):
     outbox_id = add_outbox(sessions, "achievement_unlocked", {"user_id": 0, "code": "first"})
     fake_bot.send_errors.extend(retry_after(5) for _ in range(5))
     dispatcher = make_dispatcher(fake_bot, max_attempts=2)
-    for _ in range(4):
+    for _ in range(5):
         run(dispatcher.run_once())
-        clock.advance(10)
-    assert row(sessions, outbox_id).failed_at is not None and fake_bot.calls == 2
+        state = row(sessions, outbox_id)
+        assert state.failed_at is None and state.attempts == 0
+        assert state.next_attempt_at == clock.now + dt.timedelta(seconds=5)
+        clock.advance(5)
+    assert fake_bot.calls == 5
+    run(dispatcher.run_once())
+    final = row(sessions, outbox_id)
+    assert final.sent_at is not None and final.attempts == 1 and len(fake_bot.sent) == 1
+
+
+def test_a_429_does_not_hide_the_attempts_that_did_fail(sessions, fake_bot, make_dispatcher, clock):
+    outbox_id = add_outbox(sessions, "achievement_unlocked", {"user_id": 0, "code": "first"})
+    fake_bot.send_errors.extend([network_error(), retry_after(5), network_error()])
+    dispatcher = make_dispatcher(fake_bot, max_attempts=2)
+    for _ in range(3):
+        run(dispatcher.run_once())
+        clock.advance(10_000)
+    state = row(sessions, outbox_id)
+    assert fake_bot.calls == 3 and state.failed_at is not None and state.attempts == 2
 
 
 def test_a_row_that_keeps_killing_its_worker_is_parked_without_another_send(
@@ -534,6 +606,173 @@ def test_rows_whose_lease_ran_out_mid_batch_are_left_for_the_next_claim(
     for _ in range(3):
         run(dispatcher.run_once())
     assert len(bot.sent) == 3
+
+
+def slow_bot(clock, seconds: float) -> FakeBot:
+    class SlowBot(FakeBot):
+        async def send_message(self, chat_id, text, **kwargs):
+            clock.advance(seconds)
+            return await super().send_message(chat_id, text, **kwargs)
+
+    return SlowBot()
+
+
+def add_trophies(sessions: Sessions, count: int) -> list[int]:
+    return [
+        add_outbox(
+            sessions, "achievement_unlocked", {"user_id": 0, "code": "first", "title": f"T{i}"}
+        )
+        for i in range(count)
+    ]
+
+
+def test_a_send_never_starts_without_the_request_timeout_and_a_margin_of_lease(
+    sessions, make_dispatcher, clock
+):
+    needed = REQUEST_TIMEOUT_S + LEASE_MARGIN_S
+    ids = add_trophies(sessions, 2)
+    # After the first send, 120 - 100 = 20 s of lease are left: less than a request may take.
+    bot = slow_bot(clock, 120 - needed + 10)
+    dispatcher = make_dispatcher(bot, lease_s=120)
+
+    run(dispatcher.run_once())
+
+    first, second = (row(sessions, i) for i in ids)
+    assert len(bot.sent) == 1 and first.sent_at is not None
+    assert second.sent_at is None and second.attempts == 0
+    assert second.next_attempt_at is not None and second.next_attempt_at <= clock.now
+
+    run(dispatcher.run_once())
+    assert len(bot.sent) == 2 and row(sessions, ids[1]).sent_at is not None
+
+
+def test_a_send_with_exactly_the_needed_lease_left_goes_ahead(sessions, make_dispatcher, clock):
+    needed = REQUEST_TIMEOUT_S + LEASE_MARGIN_S
+    ids = add_trophies(sessions, 2)
+    bot = slow_bot(clock, 120 - needed)
+    run(make_dispatcher(bot, lease_s=120).run_once())
+    assert len(bot.sent) == 2 and all(row(sessions, i).sent_at for i in ids)
+
+
+def stale_and_owner(sessions, make_dispatcher, fake_bot, clock):
+    """Worker A claims a row and stalls; B claims it after the lease ran out and now owns it."""
+    outbox_id = add_outbox(sessions, "achievement_unlocked", {"user_id": 0, "code": "first"})
+    worker_a, worker_b = make_dispatcher(fake_bot), make_dispatcher(fake_bot)
+    [stale] = worker_a._claim()
+    clock.advance(130)
+    [owner] = worker_b._claim()
+    assert (stale.attempts, owner.attempts) == (1, 2)
+    return outbox_id, worker_a, worker_b, stale, owner
+
+
+def test_a_stale_worker_cannot_mark_a_row_it_no_longer_owns_as_sent(
+    sessions, make_dispatcher, fake_bot, clock, loud_logs
+):
+    outbox_id, worker_a, worker_b, stale, owner = stale_and_owner(
+        sessions, make_dispatcher, fake_bot, clock
+    )
+    before = row(sessions, outbox_id)
+
+    worker_a._mark_sent(stale, Wait(), None)
+
+    after = row(sessions, outbox_id)
+    assert after.sent_at is None and after.next_attempt_at == before.next_attempt_at
+    assert f"outbox id={outbox_id} kind=achievement_unlocked" in loud_logs.text
+    worker_b._mark_sent(owner, Wait(), None)
+    assert row(sessions, outbox_id).sent_at is not None
+
+
+def test_a_stale_worker_cannot_fail_or_release_a_row_it_no_longer_owns(
+    sessions, make_dispatcher, fake_bot, clock
+):
+    outbox_id, worker_a, _, stale, _ = stale_and_owner(sessions, make_dispatcher, fake_bot, clock)
+    before = row(sessions, outbox_id)
+
+    worker_a._fail(stale)
+    worker_a._release([stale], 500)
+
+    after = row(sessions, outbox_id)
+    assert (after.attempts, after.next_attempt_at, after.failed_at) == (
+        before.attempts,
+        before.next_attempt_at,
+        None,
+    )
+
+
+def test_a_stale_worker_at_the_attempt_limit_cannot_park_a_row_another_worker_owns(
+    sessions, make_dispatcher, fake_bot, clock
+):
+    outbox_id = add_outbox(sessions, "achievement_unlocked", {"user_id": 0, "code": "first"})
+    worker_a = make_dispatcher(fake_bot, max_attempts=1)
+    [stale] = worker_a._claim()
+    clock.advance(130)
+    make_dispatcher(fake_bot, max_attempts=5)._claim()
+
+    worker_a._fail(stale)
+
+    state = row(sessions, outbox_id)
+    assert state.failed_at is None and state.attempts == 2
+
+
+def flaky_mark_sent(dispatcher: OutboxDispatcher, failures: int) -> list[int]:
+    calls: list[int] = []
+    original = dispatcher._mark_sent
+
+    def flaky(*args):
+        calls.append(1)
+        if len(calls) <= failures:
+            raise OperationalError("UPDATE outbox", {}, Exception("connection lost"))
+        return original(*args)
+
+    dispatcher._mark_sent = flaky
+    return calls
+
+
+def test_a_db_blip_after_a_successful_send_does_not_cause_a_resend(
+    sessions, fake_bot, make_dispatcher, clock
+):
+    outbox_id = add_outbox(sessions, "achievement_unlocked", {"user_id": 0, "code": "first"})
+    dispatcher = make_dispatcher(fake_bot, mark_sent_backoff_s=0)
+    calls = flaky_mark_sent(dispatcher, failures=2)
+
+    run(dispatcher.run_once())
+
+    assert len(calls) == 3 and fake_bot.calls == 1
+    final = row(sessions, outbox_id)
+    assert final.sent_at is not None and final.attempts == 1
+    clock.advance(10_000)
+    assert run(dispatcher.run_once()) == 0 and fake_bot.calls == 1
+
+
+def test_when_the_db_stays_down_the_row_falls_back_to_a_retry(
+    sessions, fake_bot, make_dispatcher, clock, loud_logs
+):
+    outbox_id = add_outbox(sessions, "achievement_unlocked", {"user_id": 0, "code": "first"})
+    dispatcher = make_dispatcher(fake_bot, mark_sent_backoff_s=0)
+    calls = flaky_mark_sent(dispatcher, failures=3)
+
+    run(dispatcher.run_once())
+
+    assert len(calls) == 3 and fake_bot.calls == 1
+    state = row(sessions, outbox_id)
+    assert state.sent_at is None and state.next_attempt_at == clock.now + dt.timedelta(seconds=10)
+    assert "connection lost" not in loud_logs.text
+
+
+def test_the_mark_sent_retries_wait_a_growing_delay(
+    sessions, fake_bot, make_dispatcher, monkeypatch
+):
+    add_outbox(sessions, "achievement_unlocked", {"user_id": 0, "code": "first"})
+    dispatcher = make_dispatcher(fake_bot, mark_sent_backoff_s=0.5)
+    flaky_mark_sent(dispatcher, failures=2)
+    pauses: list[float] = []
+
+    async def fake_sleep(seconds: float) -> None:
+        pauses.append(seconds)
+
+    monkeypatch.setattr(asyncio, "sleep", fake_sleep)
+    run(dispatcher.run_once())
+    assert pauses == [0.5, 1.0]
 
 
 def test_claiming_skips_rows_another_worker_is_locking(sessions, make_dispatcher, fake_bot):

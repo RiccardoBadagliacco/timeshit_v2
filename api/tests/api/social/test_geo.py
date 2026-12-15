@@ -7,10 +7,17 @@ from fastapi.testclient import TestClient
 from sqlalchemy import func, select
 
 from app.db import get_session
+from app.gamification.config import available_seasons, load_season_config
 from app.main import create_app
 from app.models import PoopEntry
 from app.routes.deps_time import get_now
-from app.services.geo import CELL_LAT_DEG, CELL_SIZE_M, cell_center, lng_step_deg
+from app.services.geo import (
+    CELL_LAT_DEG,
+    CELL_SIZE_M,
+    PRIVATE_LOCATIONS,
+    cell_center,
+    lng_step_deg,
+)
 from tests.api.social.support import (
     ALICE_TG,
     MILAN,
@@ -298,3 +305,13 @@ def test_nothing_is_modified_by_reading(alice, bob, carol, db):
     before = db.scalar(select(func.count()).select_from(PoopEntry))
     geo(alice, "?scope=all")
     assert db.scalar(select(func.count()).select_from(PoopEntry)) == before
+
+
+@pytest.mark.parametrize("year", available_seasons())
+def test_every_home_like_location_of_every_season_is_private(year):
+    # The season configs carry no "home" flag, so the guard is by code and by label: a renamed
+    # casa/ospite, or a new location that says "casa", breaks this instead of leaking to the map.
+    locations = load_season_config(year).location
+    assert set(PRIVATE_LOCATIONS) <= set(locations)
+    home_like = {code for code, cat in locations.items() if "casa" in cat.label.lower()}
+    assert home_like <= set(PRIVATE_LOCATIONS)

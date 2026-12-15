@@ -284,6 +284,13 @@ def test_a_cursor_that_points_nowhere_is_an_empty_page(alice, bob, db):
     assert body["items"] == [] and body["next_cursor"] is None
 
 
+def test_a_cursor_from_another_season_is_an_empty_page(alice, bob, db):
+    current = seed(db, bob, at=hour(1))
+    old = seed(db, bob, at=OLD, year=2026)
+    assert feed(alice, f"?season=2027&cursor={encode_cursor(old.public_id)}")["items"] == []
+    assert feed(alice, f"?season=2026&cursor={encode_cursor(current.public_id)}")["items"] == []
+
+
 def test_reactions_are_summarised_per_viewer(alice, bob, carol, db):
     entry = seed(db, bob, at=hour(1))
     other = seed(db, bob, at=hour(2))

@@ -90,7 +90,7 @@ async def _login(message: Message, ctx: BotContext) -> None:
         await message.answer(texts.FAILED)
         return
     if isinstance(result, LoginThrottled):
-        logger.info("login link throttled user_id=%s", user.id)
+        logger.info("login link throttled")
         await message.answer(texts.throttled(result.retry_after_s))
         return
     await message.answer(
@@ -98,11 +98,12 @@ async def _login(message: Message, ctx: BotContext) -> None:
         reply_markup=texts.login_keyboard(ctx.origin, result.token),
         protect_content=True,
     )
-    logger.info("login link issued user_id=%s", user.id)
+    logger.info("login link issued")
 
 
-async def _help(message: Message) -> None:
-    await message.answer(texts.HELP)
+async def _help(message: Message, ctx: BotContext) -> None:
+    if await _require_member(message, ctx) is not None:
+        await message.answer(texts.HELP)
 
 
 def build_router() -> Router:

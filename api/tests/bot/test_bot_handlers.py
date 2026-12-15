@@ -225,11 +225,39 @@ def test_a_database_failure_answers_politely_and_issues_nothing(sessions, loud_l
     assert "RuntimeError" in loud_logs.text and "hunter2" not in loud_logs.text
 
 
-def test_logs_hold_ids_only_never_the_token_or_the_link(member, loud_logs):
+def test_logs_never_hold_the_token_or_the_link(member, loud_logs):
     [reply] = member.send("/login")
     token = link_token(reply)
     assert token not in loud_logs.text and "magic" not in loud_logs.text
-    assert f"user_id={ME}" in loud_logs.text
+
+
+def telegram_id_leaks(caplog: pytest.LogCaptureFixture, telegram_id: int) -> list[str]:
+    needle = str(telegram_id)
+    return [
+        r.getMessage()
+        for r in caplog.records
+        if needle in r.getMessage() or any(needle in str(a) for a in (r.args or ()))
+    ]
+
+
+@pytest.mark.parametrize("scenario", ["issued", "throttled", "failed", "non_member", "unverified"])
+def test_the_telegram_id_never_reaches_a_log_record(sessions, loud_logs, scenario):
+    telegram_id = 987_654_321
+    if scenario == "failed":
+
+        def broken() -> Session:
+            raise RuntimeError("db down")
+
+        harness = Harness(broken, True)
+    else:
+        harness = Harness(sessions, {"non_member": False, "unverified": None}.get(scenario, True))
+    sends = 4 if scenario == "throttled" else 1
+    for _ in range(sends):
+        harness.send("/login", user_id=telegram_id)
+    harness.send("/help", user_id=telegram_id)
+    if scenario in {"issued", "throttled", "failed"}:
+        assert loud_logs.records
+    assert telegram_id_leaks(loud_logs, telegram_id) == []
 
 
 @pytest.mark.parametrize("text", ["ciao", "/foo", "/help", "/login_please", "💩"])
@@ -237,6 +265,18 @@ def test_anything_else_gets_the_help_message(member, text):
     [reply] = member.send(text)
     assert reply.text == texts.HELP and reply.reply_markup is None
     assert "/login" in reply.text and "/app" in reply.text
+
+
+@pytest.mark.parametrize("text", ["ciao", "/foo", "/help", "/login_please", "💩"])
+@pytest.mark.parametrize(
+    ("verdict", "expected"), [(False, texts.RESERVED), (None, texts.UNVERIFIED)]
+)
+def test_the_catch_all_gives_help_to_members_only(sessions, text, verdict, expected):
+    harness = Harness(sessions, verdict)
+    [reply] = harness.send(text)
+    assert reply.text == expected and reply.reply_markup is None
+    assert reply.text != texts.HELP and "/login" not in reply.text
+    assert users(sessions) == 0 and tokens(sessions) == 0
 
 
 @pytest.mark.parametrize(

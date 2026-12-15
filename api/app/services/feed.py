@@ -82,12 +82,13 @@ def decode_cursor(cursor: str) -> uuid.UUID:
     return uuid.UUID(bytes=raw)
 
 
-def _after(cursor: uuid.UUID):
+def _after(cursor: uuid.UUID, season_id: int):
     # The position of the cursor entry is read in the same statement, so the cursor carries
     # no internal id. Soft-deleted entries keep their row, so a page served earlier still resumes.
+    # The season scope makes a cursor taken from another season point nowhere.
     anchor = (
         select(PoopEntry.occurred_at, PoopEntry.id)
-        .where(PoopEntry.public_id == cursor)
+        .where(PoopEntry.public_id == cursor, PoopEntry.season_id == season_id)
         .scalar_subquery()
     )
     return tuple_(PoopEntry.occurred_at, PoopEntry.id) < anchor
@@ -135,7 +136,7 @@ def list_feed(
         .limit(limit + 1)
     )
     if cursor is not None:
-        query = query.where(_after(cursor))
+        query = query.where(_after(cursor, season_id))
     rows = session.execute(query).all()
     page, has_more = rows[:limit], len(rows) > limit
     entries = [
