@@ -18,6 +18,7 @@ export const queryKeys = {
   allGeo: (season: number) => ["season", season, "geo"] as const,
   feed: (season: number) => ["season", season, "feed"] as const,
   bulletin: (season: number) => ["season", season, "bulletin"] as const,
+  wall: (season: number) => ["season", season, "wall"] as const,
   reminders: () => ["reminders"] as const,
   challenge: (season: number) => ["season", season, "challenge"] as const,
   challengeWeeks: (season: number) => ["season", season, "challenge", "weeks"] as const,
