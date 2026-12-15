@@ -9,12 +9,6 @@ READS = [
     "/bulletin?season=2026",
     "/reminders",
 ]
-NOT_IMPLEMENTED_READS = [
-    "/challenge",
-    "/challenge?season=2026",
-    "/challenge/weeks",
-    "/challenge/weeks?season=2026",
-]
 WRITES = [
     ("PUT", "/reminders", REMINDERS_BODY),
     ("DELETE", "/water/last", None),
@@ -35,13 +29,6 @@ def test_reads_need_authentication(client, url):
 @pytest.mark.parametrize(("method", "url", "body"), WRITES)
 def test_writes_need_authentication(client, method, url, body):
     assert _call(client, method, url, body).status_code == 401
-
-
-@pytest.mark.parametrize("url", NOT_IMPLEMENTED_READS)
-def test_reads_are_not_implemented_yet(client, auth, url):
-    response = client.get(url, headers=auth())
-    assert response.status_code == 501
-    assert response.json() == {"detail": "not_implemented"}
 
 
 def test_unknown_season_param_is_validated(client, auth):
