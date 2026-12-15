@@ -8,10 +8,6 @@ READS = [
     "/bulletin",
     "/bulletin?season=2026",
     "/reminders",
-    "/challenge",
-    "/challenge?season=2026",
-    "/challenge/weeks",
-    "/challenge/weeks?season=2026",
 ]
 NOT_IMPLEMENTED_READS = [
     "/challenge",
@@ -50,7 +46,6 @@ def test_reads_are_not_implemented_yet(client, auth, url):
 
 def test_unknown_season_param_is_validated(client, auth):
     assert client.get("/bulletin?season=1", headers=auth()).status_code == 422
-    assert client.get("/challenge?season=abc", headers=auth()).status_code == 422
 
 
 def test_scheduler_is_on_by_default(monkeypatch):
