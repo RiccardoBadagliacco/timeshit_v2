@@ -15,7 +15,7 @@ export function NavTab({ item, href, active }: NavTabProps) {
       href={href}
       aria-current={active ? "page" : undefined}
       className={cn(
-        "press relative flex flex-col items-center justify-center gap-[3px] rounded-tile no-underline",
+        "press relative flex flex-col items-center justify-center gap-1 rounded-tile no-underline",
         active ? "text-ink" : "text-idle",
       )}
     >

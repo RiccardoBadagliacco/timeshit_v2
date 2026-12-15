@@ -31,7 +31,7 @@ export function Nav() {
   return (
     <nav
       aria-label="Sezioni"
-      className="relative box-border grid h-[72px] w-full grid-cols-5 gap-0.5 rounded-card border-2 border-line bg-surface p-1.5 shadow-hud"
+      className="relative box-border grid h-[72px] w-full grid-cols-5 gap-1 rounded-card border-2 border-line bg-surface p-2 shadow-hud"
     >
       <span
         aria-hidden="true"

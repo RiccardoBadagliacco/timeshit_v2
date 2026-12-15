@@ -12,7 +12,7 @@ interface EmptyStateProps {
 
 export function EmptyState({ icon, title, description, children }: EmptyStateProps) {
   return (
-    <Card className="flex flex-col items-center gap-3 px-5 py-8 text-center">
+    <Card className="flex flex-col items-center gap-3 px-4 py-8 text-center">
       <div
         aria-hidden="true"
         className="flex size-14 animate-pop-in -rotate-4 items-center justify-center rounded-tile border-3 border-ink bg-sun text-ink"

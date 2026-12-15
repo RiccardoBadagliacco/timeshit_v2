@@ -15,7 +15,7 @@ interface LoaderProps {
 // For waits with no layout to mimic (redirects, sign-in); content that has a shape uses Skeleton instead.
 export function Loader({ label, className }: LoaderProps) {
   return (
-    <div role="status" aria-busy="true" className={cn("flex items-center justify-center gap-2.5 py-8", className)}>
+    <div role="status" aria-busy="true" className={cn("flex items-center justify-center gap-2 py-8", className)}>
       <span className="sr-only">{label}</span>
       {DOTS.map((dot) => (
         <span key={dot} aria-hidden="true" className={cn("size-4 rounded-pill border-3 border-ink motion-safe:animate-bounce", dot)} />

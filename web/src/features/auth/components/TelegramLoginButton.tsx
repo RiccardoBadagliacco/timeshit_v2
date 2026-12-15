@@ -67,7 +67,7 @@ export function TelegramLoginButton({ botId, onAuth }: TelegramLoginButtonProps)
       <Button className="w-full" onClick={() => login.auth({ bot_id: botId, request_access: false }, onAuth)}>
         Accedi con Telegram
       </Button>
-      <p className="m-0 text-center text-small text-mute">Si apre una finestra di Telegram: se non compare, consenti i popup.</p>
+      <p className="m-0 text-center text-caption text-mute">Si apre una finestra di Telegram: se non compare, consenti i popup.</p>
     </div>
   );
 }

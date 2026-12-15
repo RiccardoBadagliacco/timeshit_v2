@@ -15,12 +15,12 @@ export function PrimaryNavTab({ item, href, active }: PrimaryNavTabProps) {
     <Link
       href={href}
       aria-current={active ? "page" : undefined}
-      className="group press relative flex flex-col items-center justify-end gap-[3px] rounded-tile pb-0.5 text-ink no-underline"
+      className="group press relative flex flex-col items-center justify-end gap-1 rounded-tile text-ink no-underline"
     >
       <span
         aria-hidden="true"
         className={cn(
-          "absolute -top-6 left-1/2 flex size-[60px] -translate-x-1/2 items-center justify-center rounded-pill border-3 border-ink bg-sun",
+          "absolute -top-7 left-1/2 flex size-[60px] -translate-x-1/2 items-center justify-center rounded-pill border-3 border-ink bg-sun",
           active ? "shadow-select" : "shadow-sun",
         )}
       >

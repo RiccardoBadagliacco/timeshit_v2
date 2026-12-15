@@ -16,9 +16,9 @@ export function SuccessToast({ title, description, onClose }: SuccessToastProps)
       <span aria-hidden="true" className="flex size-11 shrink-0 -rotate-4 items-center justify-center rounded-tile border-3 border-ink bg-sun">
         <Icon name="check" size={22} strokeWidth={2.6} className="motion-safe:animate-pop" />
       </span>
-      <div className="flex min-w-0 flex-1 flex-col gap-0.5">
+      <div className="flex min-w-0 flex-1 flex-col gap-1">
         <p className="m-0 font-display text-lead leading-tight">{title}</p>
-        {description && <p className="m-0 text-small font-bold text-ink-mute">{description}</p>}
+        {description && <p className="m-0 text-caption font-bold text-ink-mute">{description}</p>}
       </div>
       <ToastCloseButton onClose={onClose} />
     </div>

@@ -41,21 +41,21 @@ export function PageHeader({ subtitle, trailing, children }: PageHeaderProps) {
           href={parentHref}
           onClick={back}
           aria-label={`Torna a ${parent.title}`}
-          className="press flex min-h-11 items-center gap-1 self-start rounded-key pr-2 font-display text-handle leading-none text-mute no-underline"
+          className="press flex min-h-11 items-center gap-1 self-start rounded-key pr-2 font-display text-lead leading-none text-mute no-underline"
         >
           <Icon name="chevron-left" size={20} strokeWidth={3} />
           {parent.title}
         </Link>
       )}
       <header className="flex flex-col gap-1">
-        <div className="flex items-end justify-between gap-2.5">
-          <div className="flex min-w-0 flex-col gap-0.5">
+        <div className="flex items-end justify-between gap-2">
+          <div className="flex min-w-0 flex-col gap-1">
             {segmented && <p className="m-0 text-label leading-none font-black tracking-label text-mute uppercase">{info.section.label}</p>}
             <h1 className="m-0 font-display text-heading leading-[1.05]">{info?.page.title}</h1>
           </div>
           {trailing}
         </div>
-        {subtitle && <p className="m-0 font-display text-sub leading-tight text-fg">{subtitle}</p>}
+        {subtitle && <p className="m-0 font-display text-title leading-tight text-fg">{subtitle}</p>}
         {children}
       </header>
     </div>
