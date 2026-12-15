@@ -27,7 +27,7 @@ export function WrappedView() {
       <PageHeader
         subtitle={
           <>
-            Poop Wrapped <span className="text-sun">{season}</span>
+            Poop Wrapped <span className="text-accent">{season}</span>
           </>
         }
       />

@@ -34,7 +34,7 @@ function refresh(): void {
 }
 
 if (typeof window !== "undefined") {
-  // Without preventDefault Chromium shows its own mini-infobar: the "Installa app" row replaces it.
+  // Without preventDefault Chromium shows its own mini-infobar: the "Installa l'app" row replaces it.
   window.addEventListener("beforeinstallprompt", (event) => {
     event.preventDefault();
     deferred = event;

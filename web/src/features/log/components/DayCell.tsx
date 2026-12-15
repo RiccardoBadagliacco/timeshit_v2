@@ -15,7 +15,7 @@ interface DayCellProps {
 }
 
 export function DayCell({ day, label, count, wave, isToday, isFuture, selected, onSelect }: DayCellProps) {
-  let tone = "border-bg-dot bg-bg text-cream";
+  let tone = "border-bg-dot bg-bg text-fg";
   if (isToday) tone = "border-ink bg-sky text-ink";
   else if (count > 0) tone = "border-ink bg-sun text-ink";
   else if (isFuture) tone = "border-bg-dot bg-bg text-dim";

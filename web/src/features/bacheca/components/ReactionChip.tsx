@@ -28,7 +28,7 @@ export function ReactionChip({ label, icon, count, mine, onCream, interactive, o
           ? "border-ink bg-sun text-ink"
           : onCream
             ? "border-ink bg-transparent text-ink"
-            : "border-line bg-transparent text-cream",
+            : "border-line bg-transparent text-fg",
       )}
     >
       <Icon name={icon} size={16} strokeWidth={2.5} />

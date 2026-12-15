@@ -6,7 +6,7 @@ import { cn } from "@/lib/cn";
 type ResetListTone = "dark" | "light";
 
 const TONES: Record<ResetListTone, { box: string; title: string }> = {
-  dark: { box: "border-2 border-line bg-surface text-cream", title: "text-mute" },
+  dark: { box: "border-2 border-line bg-surface text-fg", title: "text-mute" },
   light: { box: "border-3 border-ink bg-cream text-ink shadow-entry", title: "text-ink-mute" },
 };
 

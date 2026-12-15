@@ -15,7 +15,7 @@ export function CountryTile({ code, n, first }: CountryTileProps) {
     <li
       className={cn(
         "flex min-w-0 flex-col items-center gap-1.5 rounded-key px-1 py-2.5 text-center",
-        first ? "border-3 border-ink bg-sun text-ink" : "border-2 border-line bg-surface text-cream",
+        first ? "border-3 border-ink bg-sun text-ink" : "border-2 border-line bg-surface text-fg",
       )}
     >
       <span aria-hidden="true" className="flex h-9 w-[54px] -rotate-4 items-center justify-center text-[34px] leading-none">

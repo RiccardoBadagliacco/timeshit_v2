@@ -6,7 +6,7 @@ import type { IconName } from "./iconPaths";
 
 type SheetRowAction =
   | { href: string; onNavigate?: () => void; onSelect?: never }
-  | { onSelect: () => void; href?: never; onNavigate?: never };
+  | { onSelect: () => void; disabled?: boolean; href?: never; onNavigate?: never };
 
 type SheetRowProps = SheetRowAction & {
   icon: IconName;
@@ -48,7 +48,13 @@ export function SheetRow({ icon, title, description, active = false, trailing = 
     );
   }
   return (
-    <button type="button" onClick={action.onSelect} aria-current={active ? "true" : undefined} className={cn(className, "cursor-pointer")}>
+    <button
+      type="button"
+      onClick={action.onSelect}
+      disabled={action.disabled}
+      aria-current={active ? "true" : undefined}
+      className={cn(className, action.disabled ? "cursor-default" : "cursor-pointer")}
+    >
       {content}
     </button>
   );

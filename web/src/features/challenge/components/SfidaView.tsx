@@ -44,7 +44,7 @@ export function SfidaView() {
       <PageHeader
         subtitle={
           <>
-            Squadre a <span className="text-sun">confronto</span>
+            Squadre a <span className="text-accent">confronto</span>
           </>
         }
         trailing={isArchive && <ArchiveBadge season={season} />}

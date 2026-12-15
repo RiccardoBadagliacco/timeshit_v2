@@ -26,7 +26,7 @@ export function StepGroup({ step, number, choices, value, disabled, headingRef, 
   return (
     <section aria-labelledby={headingId} className="flex flex-col gap-2.5">
       <h2 id={headingId} ref={headingRef} tabIndex={-1} className="m-0 font-display text-name leading-tight">
-        <span className="text-sun">{number}</span> {STEP_TITLES[step]}
+        <span className="text-accent">{number}</span> {STEP_TITLES[step]}
       </h2>
       <div role="radiogroup" aria-labelledby={headingId} aria-required="true" className={cn("grid gap-2", COLUMNS[step])}>
         {choices.map((choice, index) => (

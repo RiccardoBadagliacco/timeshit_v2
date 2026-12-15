@@ -15,7 +15,7 @@ interface WhereSectionProps {
   index: number;
 }
 
-const SUBHEAD = "m-0 mt-1 text-label font-black tracking-label text-sun uppercase";
+const SUBHEAD = "m-0 mt-1 text-label font-black tracking-label text-accent uppercase";
 
 export function WhereSection({ places, index }: WhereSectionProps) {
   const headingId = useId();

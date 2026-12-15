@@ -20,7 +20,7 @@ export function RemindersView() {
       <PageHeader
         subtitle={
           <>
-            Cosa ti dice <span className="text-sun">il bot</span>
+            Cosa ti dice <span className="text-accent">il bot</span>
           </>
         }
       >

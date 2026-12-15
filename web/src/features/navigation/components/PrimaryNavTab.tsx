@@ -26,7 +26,7 @@ export function PrimaryNavTab({ item, href, active }: PrimaryNavTabProps) {
       >
         <Icon name={item.icon} size={30} className={active ? "animate-pop" : undefined} />
       </span>
-      <span className={cn("text-label leading-none font-black tracking-nav", active ? "text-sun" : "text-idle")}>{item.label}</span>
+      <span className={cn("text-label leading-none font-black tracking-nav", active ? "text-accent" : "text-idle")}>{item.label}</span>
     </Link>
   );
 }

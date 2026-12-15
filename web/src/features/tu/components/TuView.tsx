@@ -14,6 +14,7 @@ import { useMe } from "@/features/profile/hooks/useMe";
 import { useSeason } from "@/features/season/hooks/useSeason";
 import { withSeason } from "@/features/season/lib/seasonResolution";
 import { ProfileSummary } from "./ProfileSummary";
+import { ThemeSwitch } from "./ThemeSwitch";
 
 // Admin-only rows (7b.3: Wall of WC) are declared in TU_CHILDREN with adminOnly and shown once the profile says so.
 function visibleRows(isAdmin: boolean): readonly NavChild[] {
@@ -51,7 +52,7 @@ export function TuView() {
       <PageHeader
         subtitle={
           <>
-            Il tuo angolo <span className="text-sun">del trono</span>
+            Il tuo angolo <span className="text-accent">del trono</span>
           </>
         }
       />
@@ -64,6 +65,7 @@ export function TuView() {
             </li>
           ))}
         </ul>
+        <ThemeSwitch />
         <InstallRow />
         <LogoutRow />
       </Card>

@@ -31,7 +31,7 @@ export function TrofeiView() {
       <PageHeader
         subtitle={
           <>
-            I trofei <span className="text-sun">del trono</span>
+            I trofei <span className="text-accent">del trono</span>
           </>
         }
       />

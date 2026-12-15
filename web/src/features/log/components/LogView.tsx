@@ -16,7 +16,7 @@ export function LogView() {
       <PageHeader
         subtitle={
           <>
-            Il registro <span className="text-sun">delle sedute</span>
+            Il registro <span className="text-accent">delle sedute</span>
           </>
         }
       />

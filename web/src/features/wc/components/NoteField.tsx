@@ -21,7 +21,7 @@ export function NoteField({ note, notePrivate, disabled, onNote, onPrivate }: No
           onChange={(event) => onNote(event.target.value)}
           placeholder="Es. il kebab di ieri sera si è fatto sentire"
           aria-describedby="wc-note-visibility"
-          className="min-h-11 w-full rounded-chip border-2 border-line bg-bg px-3 text-lead font-bold text-cream placeholder:text-dim disabled:opacity-60"
+          className="min-h-11 w-full rounded-chip border-2 border-line bg-bg px-3 text-lead font-bold text-fg placeholder:text-dim disabled:opacity-60"
         />
       </label>
       <label className="flex min-h-11 cursor-pointer items-center gap-2.5 text-body font-black has-[:disabled]:cursor-not-allowed">

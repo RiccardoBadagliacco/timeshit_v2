@@ -38,7 +38,7 @@ export function BulletinView() {
       <PageHeader
         subtitle={
           <>
-            Bollettino <span className="text-sun">intestinale</span>
+            Bollettino <span className="text-accent">intestinale</span>
           </>
         }
       >

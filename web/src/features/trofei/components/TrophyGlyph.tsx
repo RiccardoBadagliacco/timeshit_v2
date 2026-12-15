@@ -6,7 +6,7 @@ export type GlyphSize = "md" | "lg";
 const TONES: Record<GlyphTone, string> = {
   sun: "bg-sun",
   sky: "bg-sky",
-  mute: "bg-mute",
+  mute: "bg-lilac",
   cream: "bg-cream",
 };
 

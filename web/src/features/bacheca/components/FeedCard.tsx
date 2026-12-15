@@ -32,7 +32,7 @@ export function FeedCard({ item, config, now, index, latest, interactive, onTogg
         data-surface={me ? "cream" : undefined}
         className={cn(
           "flex flex-col gap-2.5 rounded-entry p-3",
-          me ? "border-3 border-ink bg-cream text-ink shadow-entry" : "border-2 border-line bg-surface text-cream",
+          me ? "border-3 border-ink bg-cream text-ink shadow-entry" : "border-2 border-line bg-surface text-fg",
         )}
       >
         <div className="flex items-center gap-2.5">
