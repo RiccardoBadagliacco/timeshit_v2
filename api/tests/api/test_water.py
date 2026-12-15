@@ -189,9 +189,12 @@ def test_client_supplied_identity_and_time_are_ignored(alice, bob, db):
     assert rows(db, bob.user_id) == []
     (row,) = rows(db, alice.user_id)
     assert row.occurred_at == ORIGIN_NOW
-    assert alice.client.get(
-        f"/water/today?user_id={bob.user_id}", headers=alice.headers
-    ).json()["consumed_ml"] == 100
+    assert (
+        alice.client.get(f"/water/today?user_id={bob.user_id}", headers=alice.headers).json()[
+            "consumed_ml"
+        ]
+        == 100
+    )
 
 
 def test_no_current_season_means_409_on_write_and_404_on_read(alice, db, clock):
@@ -294,3 +297,86 @@ def test_idempotency_entry_expires_after_ten_minutes(alice, api_app, db):
     ticks["t"] += 2
     drink(alice, {"amount_ml": 250}, key=key)
     assert len(rows(db, alice.user_id)) == 2
+
+
+def undo(actor: Actor):
+    return actor.client.delete("/water/last", headers=actor.headers)
+
+
+def test_undo_removes_the_latest_drink_and_returns_the_day(alice, db):
+    drink(alice, {"amount_ml": 250})
+    drink(alice, {"amount_ml": 500})
+    response = undo(alice)
+    assert response.status_code == 200
+    assert response.headers["cache-control"] == "no-store"
+    assert response.json() == {"consumed_ml": 250, "goal_ml": 2000, "glasses": 1}
+    assert [r.amount_ml for r in rows(db, alice.user_id)] == [250]
+    assert alice.get("/water/today").json() == response.json()
+
+
+def test_undo_walks_back_one_drink_at_a_time_until_nothing_is_left(alice):
+    for _ in range(3):
+        drink(alice)
+    assert [undo(alice).json()["glasses"] for _ in range(3)] == [2, 1, 0]
+    gone = undo(alice)
+    assert (gone.status_code, gone.json()) == (404, {"detail": "nothing_to_undo"})
+
+
+def test_undo_picks_the_latest_by_time_not_by_insertion(alice, db, clock):
+    clock.now = dt.datetime(2027, 3, 10, 12, 0, tzinfo=UTC)
+    drink(alice, {"amount_ml": 300})
+    clock.now = dt.datetime(2027, 3, 10, 8, 0, tzinfo=UTC)
+    drink(alice, {"amount_ml": 100})
+    clock.now = dt.datetime(2027, 3, 10, 15, 0, tzinfo=UTC)
+    assert undo(alice).json()["consumed_ml"] == 100
+    assert [r.amount_ml for r in rows(db, alice.user_id)] == [100]
+
+
+def test_undo_only_touches_today_in_rome(alice, db, clock):
+    clock.now = dt.datetime(2027, 3, 9, 22, 59, tzinfo=UTC)
+    drink(alice, {"amount_ml": 400})
+    clock.now = dt.datetime(2027, 3, 9, 23, 0, tzinfo=UTC)
+    gone = undo(alice)
+    assert (gone.status_code, gone.json()) == (404, {"detail": "nothing_to_undo"})
+    assert [r.amount_ml for r in rows(db, alice.user_id)] == [400]
+
+
+def test_undo_never_touches_another_users_drinks(alice, bob, db):
+    drink(bob, {"amount_ml": 250})
+    assert undo(alice).status_code == 404
+    drink(alice, {"amount_ml": 500})
+    assert undo(alice).json()["consumed_ml"] == 0
+    assert [r.amount_ml for r in rows(db, bob.user_id)] == [250]
+    assert bob.get("/water/today").json()["consumed_ml"] == 250
+
+
+def test_undo_without_a_running_season_is_409(alice, db, clock):
+    drink(alice, {"amount_ml": 250})
+    clock.now = dt.datetime(2030, 6, 1, tzinfo=UTC)
+    closed = undo(alice)
+    assert (closed.status_code, closed.json()) == (409, {"detail": "season_closed"})
+    assert len(rows(db, alice.user_id)) == 1
+
+
+def test_undo_needs_authentication_and_csrf_and_is_rate_limited(api_app, db, alice):
+    assert TestClient(api_app).delete("/water/last").status_code == 401
+
+    web = TestClient(api_app, base_url="https://testserver")
+    login = web.post("/auth/telegram-widget", json=make_widget_data(), headers={"Origin": ORIGIN})
+    assert login.status_code == 200
+    web.post("/water", json={"amount_ml": 250}, headers=_csrf(web))
+    assert web.delete("/water/last", headers={"Origin": ORIGIN}).status_code == 403
+    forged = {"Origin": ORIGIN, "X-CSRF-Token": "nope"}
+    assert web.delete("/water/last", headers=forged).status_code == 403
+    assert db.scalar(select(func.count()).select_from(WaterLog)) == 1
+    assert web.delete("/water/last", headers=_csrf(web)).status_code == 200
+
+    api_app.state.write_limiter = TokenBucketLimiter(capacity=1, per_seconds=3600)
+    drink(alice)
+    limited = undo(alice)
+    assert limited.status_code == 429
+    assert int(limited.headers["retry-after"]) >= 1
+
+
+def _csrf(web: TestClient) -> dict[str, str]:
+    return {"Origin": ORIGIN, "X-CSRF-Token": web.cookies.get(CSRF_COOKIE)}
