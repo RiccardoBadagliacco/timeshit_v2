@@ -27,3 +27,5 @@ export type PlayerOut = components["schemas"]["PlayerOut"];
 export type DuelOut = components["schemas"]["DuelOut"];
 export type DuelSideOut = components["schemas"]["DuelSideOut"];
 export type DuelWinsOut = components["schemas"]["DuelWinsOut"];
+export type WrappedOut = components["schemas"]["WrappedOut"];
+export type CountOut = components["schemas"]["CountOut"];

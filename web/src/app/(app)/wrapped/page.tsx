@@ -1,8 +1,8 @@
 import type { Metadata } from "next";
-import { ComingSoonPage } from "@/features/placeholder/components/ComingSoonPage";
+import { WrappedView } from "@/features/wrapped/components/WrappedView";
 
-export const metadata: Metadata = { title: "Wrapped" };
+export const metadata: Metadata = { title: "Poop Wrapped" };
 
 export default function WrappedPage() {
-  return <ComingSoonPage title="Wrapped" icon="wrapped" />;
+  return <WrappedView />;
 }

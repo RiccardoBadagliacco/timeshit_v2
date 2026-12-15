@@ -13,4 +13,5 @@ export const queryKeys = {
   waterToday: (season: number) => ["season", season, "water", "today"] as const,
   arena: (season: number) => ["season", season, "arena"] as const,
   duel: (season: number, opponent: string) => ["season", season, "arena", "duel", opponent] as const,
+  wrapped: (season: number) => ["season", season, "wrapped"] as const,
 };
