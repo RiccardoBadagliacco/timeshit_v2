@@ -14,4 +14,7 @@ export const queryKeys = {
   arena: (season: number) => ["season", season, "arena"] as const,
   duel: (season: number, opponent: string) => ["season", season, "arena", "duel", opponent] as const,
   wrapped: (season: number) => ["season", season, "wrapped"] as const,
+  geo: (season: number, scope: "mine" | "all") => ["season", season, "geo", scope] as const,
+  allGeo: (season: number) => ["season", season, "geo"] as const,
+  feed: (season: number) => ["season", season, "feed"] as const,
 };

@@ -1,0 +1,62 @@
+# Timeshit API
+
+FastAPI + SQLAlchemy 2 + Alembic. Comandi di sviluppo (test, lint, migrazioni): vedi il [README](../README.md) nella root.
+
+## Mappa (proxy dei tile)
+
+`GET /maps/style.json`, `/maps/tiles/{z}/{x}/{y}.pbf` e `/maps/fonts/{fontstack}/{range}.pbf` servono la mappa della Mini App: l'API scarica da OpenFreeMap
+(dati OSM, nessuna chiave), mette in cache e rigira, cosi' il telefono parla solo con la nostra origine e nessun terzo vede IP o zone guardate.
+Solo membri (stessa sessione degli altri GET), limite per utente (`MAP_RATE_PER_MIN`), z 0-14, font da allowlist (`Noto Sans Regular|Bold|Italic`),
+nessun header/cookie/query del client verso monte (solo `User-Agent: Timeshit-tileproxy/1.0`). Errori di monte: 502 generico `map_unavailable`.
+Fuori dallo schema OpenAPI (si legge con `fetch`, non col client tipizzato). Lo stile (`app/services/map_style.py`) punta all'origine pubblica
+`WEBAPP_ORIGIN` + `MAP_PUBLIC_PREFIX` (default `/api`, Caddy lo toglie prima dell'API); in dev senza `WEBAPP_ORIGIN` vale `http://localhost:3000`.
+
+Cache su disco (`MAP_CACHE_DIR`, default `var/map-cache`, creata alla prima scrittura): chiave = path validato, scrittura atomica (file temporaneo + `rename`),
+TTL `MAP_CACHE_TTL_S` (7 giorni; scaduta ma con monte in errore si serve la copia vecchia), tetto `MAP_CACHE_MAX_MB`: sopra il tetto si buttano gli scaduti e poi i meno usati
+(per atime) fino all'80%. Il gzip di monte e' passato com'e' (`Content-Encoding: gzip` se il client lo accetta, altrimenti decompresso). L'URL dei tile contiene la data del build:
+si legge dal TileJSON (`/planet`, in memoria 1 ora) e deve restare sull'host di OpenFreeMap. Niente sprite: lo stile non usa icone.
+
+## Bot Telegram
+
+Il bot (`app/bot/`) fa due cose:
+
+- **Chat privata**: `/start` e `/app` aprono la Mini App, `/login` manda il link per entrare dal browser
+  (single-use, scade in 5 minuti, al massimo 3 ogni 10 minuti), qualsiasi altra cosa riceve un aiuto.
+  Chi non e' nel gruppo non riceve token ne' bottoni. Nei gruppi il bot non risponde mai.
+- **Gruppo**: pubblica gli eventi dell'outbox (`entry_created`, `achievement_unlocked`) e cancella l'annuncio
+  quando l'entry viene eliminata (`entry_deleted`). Un messaggio che non parte viene ritentato con backoff,
+  dopo `BOT_OUTBOX_MAX_ATTEMPTS` tentativi la riga resta in `outbox` con `failed_at` valorizzato (mai cancellata).
+
+### Prova in locale (polling, bot `@timeshit_dev_bot`)
+
+1. Il token del bot di sviluppo va solo in `.env` (mai nel repo): `TELEGRAM_BOT_TOKEN=...`.
+2. Crea un gruppo di test, aggiungi `@timeshit_dev_bot` **come amministratore** (`getChatMember` funziona per gli
+   altri utenti solo cosi') e metti il suo id (negativo) in `TELEGRAM_GROUP_CHAT_ID`.
+3. `WEBAPP_ORIGIN` deve essere un URL https raggiungibile da Telegram (es. un tunnel verso `localhost:3000`):
+   Telegram rifiuta `http://localhost` nei bottoni della Mini App e dei link.
+4. Con Postgres acceso e migrazioni applicate:
+
+```bash
+cd api
+uv run --env-file ../.env python -m app.bot            # ENV=dev: polling + dispatcher dell'outbox
+uv run --env-file ../.env uvicorn app.main:app --reload   # l'API, in un altro terminale
+```
+
+Variabili lette dal bot: `ENV`, `DATABASE_URL`, `TELEGRAM_BOT_TOKEN`, `TELEGRAM_GROUP_CHAT_ID`, `WEBAPP_ORIGIN`,
+`TELEGRAM_WEBHOOK_SECRET`, `TELEGRAM_WEBHOOK_URL`, `BOT_OUTBOX_MAX_ATTEMPTS`, `BOT_OUTBOX_BATCH_SIZE`,
+`BOT_OUTBOX_POLL_INTERVAL_S` (default in `.env.example`).
+
+### Modalita'
+
+| Comando | Cosa fa |
+| --- | --- |
+| `python -m app.bot` | `polling` se `ENV=dev`, altrimenti `webhook` |
+| `python -m app.bot polling` | long polling (cancella un webhook rimasto) + dispatcher |
+| `python -m app.bot webhook` | registra il webhook (`setWebhook`) + dispatcher; gli update arrivano all'API |
+| `python -m app.bot dispatch` | solo il dispatcher dell'outbox |
+
+In produzione l'API monta `POST /telegram/webhook` solo se `TELEGRAM_WEBHOOK_SECRET` e' impostato; Telegram lo
+rimanda nell'header `X-Telegram-Bot-Api-Secret-Token`. Il dispatcher e' sicuro con piu' processi in parallelo
+(`FOR UPDATE SKIP LOCKED`).
+
+Per rimettere in coda una riga fallita: `UPDATE outbox SET failed_at = NULL, attempts = 0 WHERE id = ...;`

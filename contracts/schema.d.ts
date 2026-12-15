@@ -226,6 +226,63 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/feed": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Feed */
+        get: operations["get_feed_feed_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/feed/{entry_public_id}/reactions/{emoji}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Add Reaction */
+        put: operations["add_reaction_feed__entry_public_id__reactions__emoji__put"];
+        post?: never;
+        /** Remove Reaction */
+        delete: operations["remove_reaction_feed__entry_public_id__reactions__emoji__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/geo": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Geo
+         * @description Sessions at their exact position: the caller's own and, with scope=all, the group's.
+         *
+         *     The group's leave out home-like places and private notes; the caller's own are complete.
+         */
+        get: operations["get_geo_geo_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/health": {
         parameters: {
             query?: never;
@@ -777,6 +834,121 @@ export interface components {
             shape: components["schemas"]["CountOut"] | null;
             size: components["schemas"]["CountOut"] | null;
         };
+        /** FeedAuthorOut */
+        FeedAuthorOut: {
+            /** First Name */
+            first_name: string | null;
+            /**
+             * Handle
+             * Format: uuid
+             */
+            handle: string;
+            /** Is Me */
+            is_me: boolean;
+            /** Photo Url */
+            photo_url: string | null;
+            /** Username */
+            username: string | null;
+        };
+        /**
+         * FeedItemOut
+         * @description A group post. Carries no coordinates, no private note and no internal identifier.
+         */
+        FeedItemOut: {
+            author: components["schemas"]["FeedAuthorOut"];
+            /** Consistency */
+            consistency: string;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Local Date
+             * Format: date
+             */
+            local_date: string;
+            /** Location */
+            location: string;
+            /** Note */
+            note: string | null;
+            /**
+             * Occurred At
+             * Format: date-time
+             */
+            occurred_at: string;
+            /** Reactions */
+            reactions: components["schemas"]["ReactionOut"][];
+            /** Shape */
+            shape: string | null;
+            /** Size */
+            size: string;
+            /** Tags */
+            tags: string[];
+            /** Xp */
+            xp: number;
+        };
+        /** FeedOut */
+        FeedOut: {
+            /** Items */
+            items: components["schemas"]["FeedItemOut"][];
+            /** Next Cursor */
+            next_cursor: string | null;
+            /** Season */
+            season: number;
+        };
+        /** GeoOut */
+        GeoOut: {
+            /** Points */
+            points: components["schemas"]["GeoPointOut"][];
+            /**
+             * Scope
+             * @enum {string}
+             */
+            scope: "mine" | "all";
+            /** Season */
+            season: number;
+        };
+        /**
+         * GeoPointOut
+         * @description A session at its exact position. Carries no accuracy and no internal identifier.
+         *
+         *     `note` is null for another player's private note; the caller's own is theirs to read.
+         */
+        GeoPointOut: {
+            author: components["schemas"]["FeedAuthorOut"];
+            /** Consistency */
+            consistency: string;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Lat */
+            lat: number;
+            /** Lng */
+            lng: number;
+            /**
+             * Local Date
+             * Format: date
+             */
+            local_date: string;
+            /** Location */
+            location: string;
+            /** Note */
+            note: string | null;
+            /**
+             * Occurred At
+             * Format: date-time
+             */
+            occurred_at: string;
+            /** Size */
+            size: string;
+            /** Tags */
+            tags: string[];
+            /** Xp */
+            xp: number;
+        };
         /**
          * GroupOut
          * @description Aggregates over the season's active players: no individual data.
@@ -932,6 +1104,28 @@ export interface components {
             xp_for_next: number;
             /** Xp In Level */
             xp_in_level: number;
+        };
+        /** ReactionOut */
+        ReactionOut: {
+            /** Count */
+            count: number;
+            /**
+             * Emoji
+             * @enum {string}
+             */
+            emoji: "flush" | "rispetto" | "naso";
+            /** Mine */
+            mine: boolean;
+        };
+        /** ReactionsOut */
+        ReactionsOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Reactions */
+            reactions: components["schemas"]["ReactionOut"][];
         };
         /**
          * RivalOut
@@ -1536,6 +1730,135 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_feed_feed_get: {
+        parameters: {
+            query?: {
+                season?: number | null;
+                cursor?: string | null;
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FeedOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    add_reaction_feed__entry_public_id__reactions__emoji__put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                entry_public_id: string;
+                emoji: "flush" | "rispetto" | "naso";
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReactionsOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    remove_reaction_feed__entry_public_id__reactions__emoji__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                entry_public_id: string;
+                emoji: "flush" | "rispetto" | "naso";
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReactionsOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_geo_geo_get: {
+        parameters: {
+            query?: {
+                season?: number | null;
+                scope?: "mine" | "all";
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GeoOut"];
+                };
             };
             /** @description Validation Error */
             422: {

@@ -69,7 +69,7 @@ Il sito e' installabile (nessun service worker: Chrome non lo richiede piu' per 
   Il prompt catturato e' monouso: dopo un rifiuto su Android la riga mostra le istruzioni. `Sheet` ignora i `close` dei dialog figli (React li fa risalire).
 
 ## Comandi
-`npm run dev` (proxy `/api` verso 127.0.0.1:8000), `lint`, `typecheck`, `build` (export + `csp.generated.txt`), `e2e`.
+`npm run dev` (proxy `/api` verso 127.0.0.1:8000), `lint`, `typecheck`, `build` (export + `csp.generated.txt`), `e2e`. `dev` e `build` copiano prima il worker di MapLibre in `public/maplibre-gl-worker.js` (file generato, ignorato da git).
 
 ## Test e2e
 `npm run build && npm run e2e` (una tantum `npx playwright install chromium`). `e2e/static-server.mjs` serve `out/` come Caddy (`try_files`) con le stesse CSP
@@ -78,10 +78,23 @@ generate da `scripts/csp-hashes.mjs` (anche `.webmanifest` come `application/man
 I test del login con popup richiedono la build (e l'esecuzione) con `NEXT_PUBLIC_BOT_USERNAME` e `NEXT_PUBLIC_BOT_ID` impostati (la CI usa `pooplog_ci_bot` e `1`) e vengono saltati altrimenti;
 lo username deve avere 5-32 caratteri `[A-Za-z0-9_]`, l'id e' numerico.
 
+## Mappa (`/mappa`)
+Mappa vera (MapLibre) con stile scuro: stile, tile e glifi arrivano solo da `/api/maps/*` (l'API li scarica da OpenFreeMap, li mette in cache e li serve ai soli membri), quindi il telefono non parla
+con nessun altro host e nessuno vede quali zone guardiamo. `src/features/geo/lib/mapStyle.ts` scarica lo stile e, con `transformRequest`, aggiunge a ogni richiesta le credenziali della sessione
+(cookie in browser, `Authorization: tma ...` dentro Telegram). MapLibre e' caricato con `next/dynamic` (chunk a parte, nessun peso sulle altre pagine); il suo worker e' il file same-origin
+`/maplibre-gl-worker.js` (`setWorkerUrl`), per questo la CSP dell'app ha `worker-src 'self'` e nessun `blob:`. Non si usano i controlli di MapLibre (icone in `data:` URI vietate da `img-src`):
+attribuzione e tasto "ricentra" sono React.
+I segnaposto sono elementi DOM agganciati alla mappa (`Marker` + portali React): bottoni con nome accessibile ("Seduta di @x, 12 dic"). Ogni seduta e' un punto esatto (`lib/markers.ts`): le proprie sono
+pin col glifo sul sole, quelle degli altri un tondo con avatar o iniziale (le case altrui e le note private non arrivano nemmeno dall'API). Se a meno di ~30 px si fondono in una bolla col conteggio: un tap la apre
+con `fitBounds` sui suoi membri, e se nessuno zoom li separerebbe (stesse coordinate, o gia' al massimo) mostra una lista. Il tap su un punto apre un `Popup` MapLibre il cui contenuto e' React (`setDOMContent` +
+portale, `MapPopup.tsx`): focus dentro la scheda all'apertura, Esc / tap sulla mappa / bottone "Chiudi" la chiudono e il focus torna al segnaposto. L'inquadratura segue stagione e scelta IO/TUTTI (`fitBounds`, senza animazione con `prefers-reduced-motion`). La scheda occupa l'altezza della
+pagina (niente `cooperativeGestures`: un dito muove la mappa) e dentro Telegram si chiama `disableVerticalSwipes()` finche' la mappa e' montata, altrimenti trascinare verso il basso minimizza l'app.
+Nei test e2e `e2e/fixtures/maps.ts` risponde a `/api/maps/*` con uno stile minimo e tile vuoti; il progetto Playwright concede il WebGL software a Chromium (`--enable-unsafe-swiftshader`).
+
 ## Deploy (Caddy)
 `npm run build` scrive `csp.generated.txt`: snippet con tre matcher e tre CSP da incollare nel sito che serve `out/` (script-src con gli hash
 degli script inline di Next, `style-src 'self'`, `manifest-src 'self'`, `connect-src 'self'` salvo `/login`):
-- app (tutto tranne le due pagine sotto): `script-src` con `https://telegram.org`, `frame-ancestors` Telegram, `img-src` solo host delle foto profilo Telegram
+- app (tutto tranne le due pagine sotto): `script-src` con `https://telegram.org`, `worker-src 'self'` (il worker della mappa), `frame-ancestors` Telegram, `img-src` solo host delle foto profilo Telegram
   (lista unica in `src/lib/avatarHosts.json`, letta sia da `safeAvatarUrl` sia da `scripts/csp-hashes.mjs`);
 - `/login`: `script-src` con `https://telegram.org` (nessun `'unsafe-eval'`, nessun `frame-src`: il login e' un popup), `connect-src 'self' https://oauth.telegram.org`
   perche' alla chiusura del popup lo script di Telegram legge l'esito con una XHR a `oauth.telegram.org/auth/get`, `img-src 'self'`, `frame-ancestors 'none'`;

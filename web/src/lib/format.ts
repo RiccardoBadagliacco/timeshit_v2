@@ -42,3 +42,11 @@ export function goalShort(rival: RivalOut): string {
 export function rivalTitle(rival: RivalOut): string {
   return `${playerName(rival.user)}, #${rival.rank} in classifica`;
 }
+
+const DAY_MONTH = new Intl.DateTimeFormat("it-IT", { timeZone: "UTC", day: "numeric", month: "short" });
+
+/** "12 nov": the API's local_date (YYYY-MM-DD) as a short calendar day, with no time zone shifting it. */
+export function formatDayMonth(localDate: string): string {
+  const [year = 0, month = 1, day = 1] = localDate.split("-").map(Number);
+  return DAY_MONTH.format(Date.UTC(year, month - 1, day)).replace(".", "");
+}

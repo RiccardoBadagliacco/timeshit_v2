@@ -8,6 +8,7 @@ export const ICON_PATHS = {
   trofei: "M8 4h8v5a4 4 0 0 1-8 0zM8 6H5a3 3 0 0 0 3 4M16 6h3a3 3 0 0 1-3 4M12 13v4M8 20h8",
   mappa:
     "M12 21s-6-6-6-11a6 6 0 0 1 12 0c0 5-6 11-6 11zM12 12.5a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5z",
+  locate: "M12 16a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM12 2v3M12 19v3M2 12h3M19 12h3",
   bollettino: "M6 3h9l4 4v14H6zM14 3v5h5M9 12h6M9 16h6",
   promemoria: "M6 16V11a6 6 0 0 1 12 0v5l2 2H4zM10 21h4",
   wrapped:
@@ -30,6 +31,9 @@ export const ICON_PATHS = {
   share: "M8 10H5v11h14V10h-3M12 3v12M8 7l4-4 4 4",
   "plus-square": "M4 4h16v16H4zM12 8v8M8 12h8",
   "menu-dots": "M12 5.5v.01M12 12v.01M12 18.5v.01",
+  flush: "M7 4h6v6H7zM5 10h14c0 4-3 7-7 7s-7-3-7-7zM9 17l-1 4h8l-1-4",
+  rispetto: "M8 4h8v5a4 4 0 0 1-8 0zM12 13v4M8 20h8",
+  naso: "M9 4v9a3 3 0 1 0 6 0V4M6 20l3-4M18 20l-3-4",
   hourglass: "M6 3h12M6 21h12M7 3c0 5 5 6 5 9s-5 4-5 9M17 3c0 5-5 6-5 9s5 4 5 9",
 } as const;
 
