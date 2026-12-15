@@ -36,7 +36,7 @@ export function ShareButton({ text }: ShareButtonProps) {
       disabled={busy}
       onClick={() => void share()}
       className={cn(
-        "press press-drop-6 flex min-h-15 w-full animate-slide-up cursor-pointer items-center justify-center gap-2.5 rounded-entry border-3 border-ink bg-sky font-display text-sub text-ink shadow-sky disabled:cursor-not-allowed disabled:opacity-60",
+        "press press-drop-6 flex min-h-15 w-full animate-slide-up cursor-pointer items-center justify-center gap-2 rounded-entry border-3 border-ink bg-sky font-display text-title text-ink shadow-sky disabled:cursor-not-allowed disabled:opacity-60",
         stagger(5),
       )}
     >

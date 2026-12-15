@@ -17,7 +17,7 @@ export function StatusFilter({ value, counts, onChange }: StatusFilterProps) {
           <label
             key={id}
             className={cn(
-              "press relative flex min-h-11 cursor-pointer items-center justify-center gap-1.5 rounded-key text-lead font-black has-focus-visible:outline-3 has-focus-visible:outline-offset-2 has-focus-visible:outline-sun",
+              "press relative flex min-h-11 cursor-pointer items-center justify-center gap-2 rounded-key text-lead font-black has-focus-visible:outline-3 has-focus-visible:outline-offset-2 has-focus-visible:outline-sun",
               checked ? "border-3 border-ink bg-cream text-ink" : "border-2 border-line bg-surface text-fg",
             )}
           >
@@ -27,10 +27,10 @@ export function StatusFilter({ value, counts, onChange }: StatusFilterProps) {
               value={id}
               checked={checked}
               onChange={() => onChange(id)}
-              className="sr-only"
+              className="sr-only text-input"
             />
             {label}
-            <span className={cn("text-small", checked ? "text-ink-mute" : "text-mute")}>{counts[id]}</span>
+            <span className={cn("text-caption", checked ? "text-ink-mute" : "text-mute")}>{counts[id]}</span>
           </label>
         );
       })}

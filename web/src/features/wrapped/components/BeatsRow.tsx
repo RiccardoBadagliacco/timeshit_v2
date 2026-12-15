@@ -10,7 +10,7 @@ interface BeatsRowProps {
 export function BeatsRow({ label, percent }: BeatsRowProps) {
   const text = formatPercent(percent);
   return (
-    <li className="flex flex-col gap-1.5">
+    <li className="flex flex-col gap-2">
       <div className="flex items-baseline justify-between gap-2 text-body font-black">
         <span>{label}</span>
         <span aria-hidden="true" className="font-display text-lead">

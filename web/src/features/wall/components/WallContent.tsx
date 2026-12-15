@@ -16,7 +16,7 @@ export function WallContent({ data }: WallContentProps) {
   const firstIndexes = categories.map((_, at) => offset + 1 + categories.slice(0, at).reduce((sum, item) => sum + item.awards.length, 0));
   return (
     <>
-      <p className={cn("m-0 flex animate-slide-up flex-col gap-0.5 text-small font-black text-mute", stagger(0))}>
+      <p className={cn("m-0 flex animate-slide-up flex-col gap-1 text-caption font-black text-mute", stagger(0))}>
         <span>{totalsText(totals)}</span>
         {asOf && <span className="text-label font-bold text-dim">{asOfText(asOf)}</span>}
       </p>

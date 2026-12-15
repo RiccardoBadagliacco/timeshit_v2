@@ -44,7 +44,7 @@ export function PodiumRow({ award, place }: PodiumRowProps) {
   return (
     <li
       className={cn(
-        "flex items-start gap-2.5 rounded-key px-3 py-2",
+        "flex items-start gap-2 rounded-key px-3 py-2",
         first ? "border-3 border-ink bg-sun text-ink" : "border-2 border-line bg-bg",
       )}
     >
@@ -52,10 +52,10 @@ export function PodiumRow({ award, place }: PodiumRowProps) {
       <div className="flex min-w-0 flex-1 flex-col gap-2">
         {tied ? (
           <>
-            <p className="m-0 flex items-center justify-between gap-2.5">
+            <p className="m-0 flex items-center justify-between gap-2">
               <span
                 className={cn(
-                  "rounded-pill border-2 px-2 py-0.5 text-micro leading-none font-black tracking-label",
+                  "rounded-pill border-2 px-2 py-1 text-caption leading-none font-black tracking-label",
                   first ? "border-ink text-ink" : "border-line text-mute",
                 )}
               >
@@ -73,9 +73,9 @@ export function PodiumRow({ award, place }: PodiumRowProps) {
           </>
         ) : (
           place.entries[0] && (
-            <div className="flex items-start justify-between gap-2.5">
+            <div className="flex items-start justify-between gap-2">
               <PlayerLine entry={place.entries[0]} award={award} kind={kind} first={first} tied={false} />
-              <span className="flex-none pt-1.5 font-display text-lead leading-none">{display}</span>
+              <span className="flex-none pt-2 font-display text-lead leading-none">{display}</span>
             </div>
           )
         )}

@@ -18,7 +18,7 @@ export function RhythmSection({ data, index }: RhythmSectionProps) {
   const { busiest_day: day, busiest_hour: hour, busiest_month: month } = data;
   return (
     <section aria-labelledby={headingId} className={cn("flex animate-slide-up flex-col gap-3", stagger(index))}>
-      <h2 id={headingId} className="m-0 font-display text-sub leading-tight">
+      <h2 id={headingId} className="m-0 font-display text-title leading-tight">
         I tuoi ritmi
       </h2>
       <div className="grid grid-cols-2 gap-3">
