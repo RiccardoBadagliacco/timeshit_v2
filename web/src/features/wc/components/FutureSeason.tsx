@@ -1,10 +1,13 @@
 "use client";
 
+import { useEffect } from "react";
+import { useQueryClient } from "@tanstack/react-query";
 import { ErrorState } from "@/components/ui/ErrorState";
 import { useMe } from "@/features/profile/hooks/useMe";
 import type { SeasonOut } from "@/lib/api/types";
+import { queryKeys } from "@/lib/queryKeys";
 import { useNow } from "../hooks/useNow";
-import { keptItems, seasonHandover } from "../lib/seasonReset";
+import { keptItems } from "../lib/seasonReset";
 import { FutureArena } from "./FutureArena";
 import { ResetList } from "./ResetList";
 import { SeasonResetCard } from "./SeasonResetCard";
@@ -26,7 +29,16 @@ interface FutureSeasonProps {
 export function FutureSeason({ season, info, current, onGoCurrent }: FutureSeasonProps) {
   const now = useNow(CLOCK_STEP_MS);
   const me = useMe(current?.year ?? season);
+  const queryClient = useQueryClient();
   const startsAt = Date.parse(info.starts_at);
+  const started = startsAt <= now;
+
+  // Past the start the server flips the season to current: refetching on every tick also covers a device clock a few seconds ahead of it.
+  useEffect(() => {
+    if (!started) return;
+    void queryClient.invalidateQueries({ queryKey: queryKeys.seasons() });
+    void queryClient.invalidateQueries({ queryKey: queryKeys.me(season) });
+  }, [started, now, season, queryClient]);
 
   if (Number.isNaN(startsAt)) return <ErrorState compact title="Stagione non disponibile" />;
 
@@ -38,7 +50,7 @@ export function FutureSeason({ season, info, current, onGoCurrent }: FutureSeaso
         <ResetList title="SI AZZERA" items={RESET_ITEMS} tone="dark" />
         <ResetList title="RESTA TUO" items={keptItems(me.data)} tone="light" />
       </div>
-      {current && <FutureArena current={current.year} next={season} closingDay={seasonHandover(startsAt).closingDay} />}
+      {current && <FutureArena current={current.year} next={season} />}
       {current && (
         <button
           type="button"

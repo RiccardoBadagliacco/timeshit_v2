@@ -1,6 +1,7 @@
 import type { Page } from "@playwright/test";
 import { mockApi } from "./fixtures/api";
 import { mockArena } from "./fixtures/arena";
+import { SEASONS, type SeasonOut } from "./fixtures/data";
 import { expect, test } from "./fixtures/test";
 import { CSRF, mockWc } from "./fixtures/wc";
 
@@ -317,17 +318,21 @@ test("a season that has not started announces the reset and offers no log form",
 
   const frame = page.getByRole("link", { name: /Cornice di stagione/ });
   await expect(frame).toContainText("#4");
-  await expect(frame).toContainText("Il podio 2026 la porta per tutto il 2027. Ti mancano 3,70 kg al bronzo.");
+  await expect(frame).toContainText("Chi chiude sul podio 2026 si prende la gloria eterna nell'archivio. Ti mancano 3,70 kg al bronzo.");
+  await expect(frame).not.toContainText("la porta per tutto il 2027");
   await expect(frame).toHaveAttribute("href", "/arena/?season=2026");
 
   const goal = page.getByRole("region", { name: "Obiettivo del secchio 2027" });
+  await expect(goal).toContainText("Sondaggio in arrivo");
   await expect(goal).toContainText("Il 2026 chiude intorno ai 417 kg sui 1000 previsti.");
-  await expect(goal).toContainText("Il sondaggio chiude il 31 dicembre.");
-  const option = goal.getByRole("button", { name: /^500/ });
-  await expect(option).toHaveAttribute("aria-pressed", "false");
-  await option.click();
-  await expect(option).toHaveAttribute("aria-pressed", "true");
-  await expect(goal).toContainText("Hai votato 500 kg. Il sondaggio chiude il 31 dicembre.");
+  await expect(goal).toContainText("Si vota nel gruppo quando apre la stagione.");
+  await expect(goal.getByRole("listitem")).toHaveText(["400kg", "500kg", "600kg"]);
+  await expect(goal.getByRole("button")).toHaveCount(0);
+  await expect(goal.locator("[aria-pressed]")).toHaveCount(0);
+  await expect(goal).not.toContainText("Hai votato");
+  await goal.getByRole("listitem").nth(1).click();
+  await expect(goal).not.toContainText("Hai votato");
+  await expect(goal.locator("[aria-pressed]")).toHaveCount(0);
 
   await expect(page.getByRole("form", { name: "Registra una seduta" })).toHaveCount(0);
   await expect(flush(page)).toHaveCount(0);
@@ -342,6 +347,34 @@ test("a season that has not started announces the reset and offers no log form",
   await expect(page).toHaveURL(/season=2026/);
   await expect(page.getByRole("heading", { name: "Seduta a verbale!" })).toBeVisible();
   await expect(flush(page)).toBeVisible();
+});
+
+test("when the countdown reaches zero the seasons are fetched again and the screen goes live", async ({ page }) => {
+  const api = await mockApi(page);
+  const [next, running, past] = SEASONS as [SeasonOut, SeasonOut, SeasonOut];
+  let opened = false;
+  let seasonRequests = 0;
+  await page.route("**/api/seasons", (route) => {
+    seasonRequests += 1;
+    const body = opened ? [{ ...next, is_current: true, is_writable: true }, { ...running, is_current: false, is_writable: false }, past] : SEASONS;
+    return route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify(body) });
+  });
+  // 23:59:50 in Rome on the last day of 2026: the 2027 countdown has seconds left.
+  await page.clock.setFixedTime(new Date("2026-12-31T22:59:50Z"));
+  await page.goto("/wc/?season=2027");
+  const reset = page.getByRole("region", { name: "Il trono si azzera." });
+  await expect(reset).toBeVisible();
+  await expect(reset).toContainText("0MINUTI");
+  expect(seasonRequests).toBe(1);
+
+  opened = true;
+  await page.clock.setFixedTime(new Date("2027-01-01T00:00:05+01:00"));
+  await page.clock.fastForward(15_000);
+
+  await expect(page.getByRole("form", { name: "Registra una seduta" })).toBeVisible();
+  await expect(reset).toHaveCount(0);
+  expect(seasonRequests).toBe(2);
+  expect(api.requestsTo("GET", "/me").map((request) => request.query.season)).toContain("2027");
 });
 
 test("the reset card keeps the rest of the screen when the standings fail", async ({ page }) => {
@@ -366,7 +399,7 @@ test("the frame card says so when the caller is not ranked yet", async ({ page }
   await page.goto("/wc/?season=2027");
 
   await expect(page.getByRole("link", { name: /Cornice di stagione/ })).toContainText(
-    "Non sei in classifica nel 2026: la cornice va a chi sale sul podio.",
+    "Non sei in classifica nel 2026: la gloria eterna va a chi sale sul podio.",
   );
 });
 

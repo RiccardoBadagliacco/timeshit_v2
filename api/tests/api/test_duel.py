@@ -46,14 +46,13 @@ def test_duel_by_handle_on_the_mockup_scenario(client, auth, roster):
     assert_no_internals(body, telegram_ids=[u.telegram_id for u in roster.values()])
 
 
-@pytest.mark.parametrize("token", ["alfa", "ALFA", "@alfa", "@Alfa"])
-def test_duel_by_username_is_case_insensitive(client, auth, roster, token):
-    body = duel(client, auth, token).json()
-    assert body["opponent"]["user"]["username"] == "alfa"
-    assert body["opponent"]["rank"] == 1
+@pytest.mark.parametrize("token", ["alfa", "ALFA", "@alfa", "@Alfa", "bravo"])
+def test_a_username_is_not_an_opponent(client, auth, roster, token):
+    response = duel(client, auth, token)
+    assert (response.status_code, response.json()) == (404, NOT_FOUND)
 
 
-def test_users_without_a_username_are_reachable_by_handle_only(client, auth, roster):
+def test_users_without_a_username_are_reachable_by_handle(client, auth, roster):
     assert duel(client, auth, "Martina").status_code == 404
     assert duel(client, auth, roster["Gaia"].handle).status_code == 200
 
@@ -104,11 +103,6 @@ def test_every_reason_for_not_finding_the_opponent_looks_the_same(
     assert len(bodies) == 1
 
 
-def test_a_username_never_matches_a_former_member(client, auth, roster):
-    roster["Alfa"].is_member = False
-    assert duel(client, auth, "alfa").status_code == 404
-
-
 def test_duel_without_opponent_is_422(client, auth):
     assert client.get("/arena/duel", headers=auth()).status_code == 422
     assert client.get("/arena/duel?opponent=", headers=auth()).status_code == 422
@@ -120,7 +114,7 @@ def test_ties_are_reported_as_ties(client, auth, make_user, add_stats):
     twin = make_user(7_500_001, username="twin")
     add_stats(me, total=10, weight_g=1800, xp=100, streak_max=3)
     add_stats(twin, total=10, weight_g=1800, xp=100, streak_max=3)
-    body = duel(client, auth, "twin").json()
+    body = duel(client, auth, twin.handle).json()
     assert body["wins"] == {"kg": "tie", "entries": "tie", "xp": "tie", "streak_max": "tie"}
     assert (body["score"], body["gap_kg"], body["progress"]) == ({"me": 0, "opponent": 0}, 0.0, 1.0)
     assert (body["me"]["rank"], body["opponent"]["rank"]) == (1, 2)
@@ -130,7 +124,7 @@ def test_caller_without_entries_duels_from_zero(client, auth, make_user, add_sta
     make_user(TELEGRAM_ID, username="mario", first_name="Mario")
     champion = make_user(7_600_001, username="champ")
     add_stats(champion, total=7, weight_g=1260, xp=70, streak_max=2)
-    body = duel(client, auth, "champ").json()
+    body = duel(client, auth, champion.handle).json()
     me = body["me"]
     assert (me["rank"], me["kg"], me["entries"], me["xp"], me["streak_max"]) == (None, 0.0, 0, 0, 0)
     assert me["level"] == 1
@@ -147,11 +141,12 @@ def test_caller_without_entries_duels_from_zero(client, auth, make_user, add_sta
 
 def test_duel_on_an_archived_season(client, auth, clock, roster, make_user, add_stats):
     clock.now = JAN_2_2027
-    assert duel(client, auth, "alfa").status_code == 404
-    body = duel(client, auth, "alfa", "&season=2026").json()
+    alfa = roster["Alfa"].handle
+    assert duel(client, auth, alfa).status_code == 404
+    body = duel(client, auth, alfa, "&season=2026").json()
     assert (body["season"], body["opponent"]["rank"], body["me"]["rank"]) == (2026, 1, 4)
-    assert duel(client, auth, "alfa", "&season=2027").status_code == 404
-    assert duel(client, auth, "alfa", "&season=2031").json() == {"detail": "season_not_found"}
+    assert duel(client, auth, alfa, "&season=2027").status_code == 404
+    assert duel(client, auth, alfa, "&season=2031").json() == {"detail": "season_not_found"}
 
 
 def test_duel_ranks_match_the_arena_table(client, auth, roster):

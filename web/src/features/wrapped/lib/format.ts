@@ -1,16 +1,17 @@
-const KG = new Intl.NumberFormat("it-IT", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+import { formatKg } from "@/lib/format";
+
 const DECIMAL = new Intl.NumberFormat("it-IT", { maximumFractionDigits: 1 });
 const INTEGER = new Intl.NumberFormat("it-IT", { maximumFractionDigits: 0 });
 const DAY = new Intl.DateTimeFormat("it-IT", { timeZone: "UTC", day: "numeric", month: "short" });
 const MONTH = new Intl.DateTimeFormat("it-IT", { timeZone: "UTC", month: "long" });
 
-export function formatKg(kg: number): string {
-  return `${KG.format(kg)} kg`;
+export function kgText(kg: number): string {
+  return `${formatKg(kg)} kg`;
 }
 
 /** AnimatedNumber counts whole numbers, so weights travel through it as hundredths of a kg. */
 export function formatCentiKg(centiKg: number): string {
-  return formatKg(centiKg / 100);
+  return kgText(centiKg / 100);
 }
 
 export function toCentiKg(kg: number): number {

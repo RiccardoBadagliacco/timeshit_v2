@@ -32,11 +32,18 @@ test("the screen shows the shared bucket, the podium, the caller highlighted and
 
   const spots = podium(page).getByRole("listitem");
   await expect(spots).toHaveCount(3);
-  await expect(spots.nth(0).getByRole("button")).toHaveAccessibleName("1° posto, @G4lbanino, 92,02 kg");
+  // Drawn as 2-1-3: the DOM (and so the tab order) follows the screen from left to right.
+  await expect(spots.nth(0).getByRole("button")).toHaveAccessibleName("2° posto, @pecos93, 56,58 kg");
+  await expect(spots.nth(1).getByRole("button")).toHaveAccessibleName("1° posto, @G4lbanino, 92,02 kg");
   await expect(spots.nth(2).getByRole("button")).toHaveAccessibleName("3° posto, Martina, 54,72 kg");
-  const first = await spots.nth(0).boundingBox();
-  const second = await spots.nth(1).boundingBox();
+  const [second, first, third] = await Promise.all([0, 1, 2].map((index) => spots.nth(index).boundingBox()));
   expect(second!.x).toBeLessThan(first!.x);
+  expect(first!.x).toBeLessThan(third!.x);
+  await spots.nth(0).getByRole("button").focus();
+  await page.keyboard.press("Tab");
+  await expect(spots.nth(1).getByRole("button")).toBeFocused();
+  await page.keyboard.press("Tab");
+  await expect(spots.nth(2).getByRole("button")).toBeFocused();
 
   const rest = page.getByRole("list", { name: "Resto della classifica" });
   await expect(rest).toHaveAttribute("start", "4");
@@ -159,4 +166,36 @@ test("after a log the WC outcome shows the rival and the arena is fetched again"
   await expect(outcome.getByRole("progressbar", { name: "Intestino d'Acciaio: 268 su 365" })).toBeVisible();
   await expect.poll(() => arena.arenaCalls().length).toBe(2);
   expect(arena.arenaCalls().every((call) => call.query.season === "2026")).toBe(true);
+});
+
+test("while the arena is fetched again after a log the outcome shows a placeholder, not the old rival", async ({ page }) => {
+  await mockApi(page);
+  await mockWc(page);
+  const arena = await mockArena(page);
+  await page.goto("/arena/?season=2026");
+  await expect(page.getByRole("list", { name: "Podio" })).toBeVisible();
+
+  let release!: () => void;
+  const gate = new Promise<void>((resolve) => (release = resolve));
+  await page.route("**/api/arena**", async (route) => {
+    await gate;
+    await route.fallback();
+  });
+
+  await page.getByRole("link", { name: "WC" }).click();
+  await page.getByRole("button", { name: "RIPETI LA SEDUTA" }).click();
+  await page.getByRole("button", { name: "FLUSH IT!" }).click();
+
+  const outcome = page.getByRole("region", { name: "Flushata epica!" });
+  const placeholder = outcome.getByRole("status").filter({ hasText: "Aggiorno il rivale" });
+  await expect(placeholder).toBeVisible();
+  await expect(outcome).not.toContainText("Martina, #3 in classifica");
+  const holding = await placeholder.boundingBox();
+
+  release();
+  const rival = outcome.getByText("Nel mirino: Martina, #3 in classifica").locator("..");
+  await expect(rival).toBeVisible();
+  await expect(placeholder).toHaveCount(0);
+  expect((await rival.boundingBox())?.height).toBe(holding?.height);
+  expect(arena.arenaCalls()).toHaveLength(2);
 });

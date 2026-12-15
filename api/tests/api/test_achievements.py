@@ -309,6 +309,28 @@ def test_rarity_ignores_inactive_and_non_member_players(
     assert items["first"]["unlocked_by_pct"] == 100.0
 
 
+def test_rarity_of_an_archived_season_counts_former_members(
+    client, auth, clock, make_user, migrated_session
+):
+    me = make_user(4242)
+    former = make_user(5003)
+    former.is_member = False
+    season = season_by_year(migrated_session, 2026)
+    migrated_session.add_all(
+        UserSeasonStats(user_id=u.id, season_id=season.id, total=1) for u in (me, former)
+    )
+    grant(migrated_session, former, "first")
+    grant(migrated_session, me, "five")
+    clock.now = JAN_2_2027
+    archived = by_code(trophies(client, auth, query="?season=2026"))
+    assert archived["first"]["unlocked_by_pct"] == 50.0
+    assert archived["five"]["unlocked_by_pct"] == 50.0
+    clock.now = DEC_14_2026
+    running = by_code(trophies(client, auth, query="?season=2026"))
+    assert running["first"]["unlocked_by_pct"] == 0.0
+    assert running["five"]["unlocked_by_pct"] == 100.0
+
+
 def test_rarity_is_rounded_to_one_decimal(client, auth, make_user, migrated_session):
     season = season_by_year(migrated_session, 2026)
     users = [make_user(6000 + i) for i in range(3)]

@@ -1,5 +1,5 @@
-import { formatKg } from "@/features/arena/lib/format";
 import type { ArenaOut, MeOut } from "@/lib/api/types";
+import { formatKg } from "@/lib/format";
 
 const MINUTE_MS = 60_000;
 const HOUR_MS = 60 * MINUTE_MS;
@@ -61,11 +61,11 @@ export function keptItems(me: MeOut | undefined): string[] {
   return [me ? `Livello ${me.level} e XP` : "Livello e XP", trophyLine, "Il Diario"];
 }
 
-/** Rank badge and sentence of the "Cornice di stagione" card: the podium of the running season is the frame of the next one. */
-export function frameSummary(arena: ArenaOut, current: number, next: number): { badge: string; description: string } {
-  const frame = `Il podio ${current} la porta per tutto il ${next}.`;
+/** Rank badge and sentence of the "Cornice di stagione" card, about the running season's podium. */
+export function frameSummary(arena: ArenaOut, current: number): { badge: string; description: string } {
+  const frame = `Chi chiude sul podio ${current} si prende la gloria eterna nell'archivio.`;
   if (arena.rank === null) {
-    return { badge: "–", description: `Non sei in classifica nel ${current}: la cornice va a chi sale sul podio.` };
+    return { badge: "–", description: `Non sei in classifica nel ${current}: la gloria eterna va a chi sale sul podio.` };
   }
   const badge = `#${arena.rank}`;
   if (arena.podium_gap_kg === null) return { badge, description: `${frame} Sei sul podio: tieni la posizione.` };

@@ -1,6 +1,6 @@
 import { ProgressBar } from "@/components/ui/ProgressBar";
-import { goalShort, playerName, rivalTitle } from "@/features/arena/lib/format";
 import type { RivalOut } from "@/lib/api/types";
+import { goalShort, playerName, rivalTitle } from "@/lib/format";
 
 interface RivalBoxProps {
   rival: RivalOut;

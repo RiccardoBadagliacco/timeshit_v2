@@ -3,6 +3,7 @@
 import { useId } from "react";
 import type { LeaderboardRowOut } from "@/lib/api/types";
 import type { OpenDuel } from "../hooks/useDuelSheet";
+import { podiumInVisualOrder } from "../lib/podium";
 import { LeaderboardRow } from "./LeaderboardRow";
 import { PodiumSpot } from "./PodiumSpot";
 
@@ -15,7 +16,7 @@ interface LeaderboardProps {
 
 export function Leaderboard({ rows, onDuel }: LeaderboardProps) {
   const headingId = useId();
-  const podium = rows.filter((row) => row.rank <= PODIUM_SIZE);
+  const podium = podiumInVisualOrder(rows.filter((row) => row.rank <= PODIUM_SIZE));
   const rest = rows.filter((row) => row.rank > PODIUM_SIZE);
   return (
     <section aria-labelledby={headingId} className="flex flex-col gap-3">
@@ -25,11 +26,11 @@ export function Leaderboard({ rows, onDuel }: LeaderboardProps) {
         </h2>
         <p className="m-0 text-small text-mute">Tocca un giocatore per sfidarlo.</p>
       </div>
-      <ol aria-label="Podio" className="m-0 grid list-none grid-cols-3 items-end gap-2.5 p-0">
+      <ul aria-label="Podio" className="m-0 grid list-none grid-cols-3 items-end gap-2.5 p-0">
         {podium.map((row) => (
           <PodiumSpot key={row.user.handle} row={row} onDuel={onDuel} />
         ))}
-      </ol>
+      </ul>
       {rest.length > 0 && (
         <ol aria-label="Resto della classifica" start={PODIUM_SIZE + 1} className="m-0 flex list-none flex-col gap-2 p-0">
           {rest.map((row, index) => (

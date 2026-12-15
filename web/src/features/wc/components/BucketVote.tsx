@@ -1,6 +1,5 @@
-"use client";
-
-import { useId, useState } from "react";
+import { useId } from "react";
+import { Chip } from "@/components/ui/Chip";
 import type { ArenaBucketOut } from "@/lib/api/types";
 
 const GOAL_OPTIONS = [400, 500, 600] as const;
@@ -10,42 +9,37 @@ interface BucketVoteProps {
   current: number;
   next: number;
   bucket: ArenaBucketOut;
-  closingDay: string;
 }
 
-// The poll is local to this screen for now: there is no endpoint to send a vote to yet.
-export function BucketVote({ current, next, bucket, closingDay }: BucketVoteProps) {
+// A preview only: there is no endpoint to cast a vote yet, so the options are not controls and nothing is saved.
+export function BucketVote({ current, next, bucket }: BucketVoteProps) {
   const headingId = useId();
-  const [vote, setVote] = useState<number | null>(null);
   return (
     <section
       aria-labelledby={headingId}
       className="flex animate-slide-up flex-col gap-2.5 rounded-link border-2 border-line bg-surface p-3.5 stagger-3"
     >
-      <h2 id={headingId} className="m-0 font-display text-name leading-tight">
-        Obiettivo del secchio {next}
-      </h2>
+      <div className="flex flex-col items-start gap-2">
+        <Chip>Sondaggio in arrivo</Chip>
+        <h2 id={headingId} className="m-0 font-display text-name leading-tight">
+          Obiettivo del secchio {next}
+        </h2>
+      </div>
       <p className="m-0 text-body leading-[1.35] text-mute">
-        Il {current} chiude intorno ai {Math.round(bucket.total_kg)} kg sui {Math.round(bucket.target_kg)} previsti. Votate un
-        traguardo vero.
+        Il {current} chiude intorno ai {Math.round(bucket.total_kg)} kg sui {Math.round(bucket.target_kg)} previsti.
       </p>
-      <div role="group" aria-label="Vota l'obiettivo" className="grid grid-cols-3 gap-2">
+      <ul aria-label="Traguardi in lizza" className="m-0 grid list-none grid-cols-3 gap-2 p-0">
         {GOAL_OPTIONS.map((kg) => (
-          <button
+          <li
             key={kg}
-            type="button"
-            aria-pressed={vote === kg}
-            onClick={() => setVote(kg)}
-            className="press flex min-h-15 cursor-pointer flex-col items-center justify-center gap-0.5 rounded-key border-3 border-ink bg-cream text-ink shadow-trigger-idle aria-pressed:translate-y-px aria-pressed:bg-sun aria-pressed:shadow-active"
+            className="flex min-h-15 flex-col items-center justify-center gap-0.5 rounded-key border-2 border-dashed border-line text-mute"
           >
             <span className="font-display text-stat leading-none">{kg}</span>
             <span className="text-label font-black">kg</span>
-          </button>
+          </li>
         ))}
-      </div>
-      <p aria-live="polite" className="m-0 text-small font-black text-mute">
-        {vote === null ? "" : `Hai votato ${vote} kg. `}Il sondaggio chiude il {closingDay}.
-      </p>
+      </ul>
+      <p className="m-0 text-small font-black text-mute">Si vota nel gruppo quando apre la stagione.</p>
     </section>
   );
 }

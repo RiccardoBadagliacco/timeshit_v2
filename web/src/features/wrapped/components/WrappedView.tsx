@@ -8,7 +8,7 @@ import { WrappedEmpty } from "./WrappedEmpty";
 import { WrappedSkeleton } from "./WrappedSkeleton";
 
 export function WrappedView() {
-  const { season } = useSeason();
+  const { season, kind } = useSeason();
   const { data, isPending, isError, refetch } = useWrapped(season);
 
   if (data && data.total > 0) return <WrappedContent data={data} />;
@@ -23,7 +23,7 @@ export function WrappedView() {
         <span className="text-sun">{season}</span>
       </h1>
       {data ? (
-        <WrappedEmpty season={season} partial={data.partial} />
+        <WrappedEmpty season={season} kind={kind} />
       ) : (
         isError && (
           <ErrorState

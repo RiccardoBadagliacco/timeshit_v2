@@ -355,6 +355,23 @@ def test_top_trophy_is_the_rarest_one(client, auth, migrated_session, me, make_u
     assert (body["trophies_unlocked"], body["trophies_total"]) == (2, 68)
 
 
+def test_archived_season_rarity_counts_former_members(
+    client, auth, clock, migrated_session, me, make_user, add_stats
+):
+    former = make_user(7_900_002, username="former")
+    former.is_member = False
+    other = make_user(7_900_003, username="other")
+    for user in (me, former, other):
+        add_stats(user, total=5, weight_g=900, xp=50)
+    grant(migrated_session, me, "first")
+    grant(migrated_session, former, "first")
+    clock.now = JAN_2_2027
+    top = wrapped(client, auth, "?season=2026")["top_trophy"]
+    assert (top["code"], top["unlocked_by_pct"]) == ("first", 66.7)
+    clock.now = DEC_14_2026
+    assert wrapped(client, auth, "?season=2026")["top_trophy"]["unlocked_by_pct"] == 50.0
+
+
 def test_equally_rare_trophies_prefer_the_harder_one(
     client, auth, migrated_session, me, make_user, add_stats
 ):

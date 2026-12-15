@@ -141,22 +141,6 @@ def podium_gap_g(table: Sequence[Standing], me: Standing | None) -> int | None:
     return table[PODIUM_SIZE - 1].weight_g - me.weight_g
 
 
-def find_opponent(table: Sequence[Standing], token: str, me_id: int) -> Standing | None:
-    """Match a public handle, else a username (case-insensitive, optional leading @)."""
-    try:
-        handle: uuid.UUID | None = uuid.UUID(token)
-    except ValueError:
-        handle = None
-    username = token.removeprefix("@").casefold() or None
-    return next(
-        (
-            s
-            for s in table
-            if s.user_id != me_id
-            and (
-                s.handle == handle
-                or (username is not None and (s.username or "").casefold() == username)
-            )
-        ),
-        None,
-    )
+def find_opponent(table: Sequence[Standing], handle: uuid.UUID, me_id: int) -> Standing | None:
+    """The player holding this public handle, never the caller."""
+    return next((s for s in table if s.user_id != me_id and s.handle == handle), None)

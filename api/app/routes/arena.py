@@ -1,6 +1,7 @@
+import uuid
 from typing import Annotated
 
-from fastapi import APIRouter, HTTPException, Query, status
+from fastapi import APIRouter, Depends, HTTPException, Query, status
 
 from app.auth.deps import CurrentUser
 from app.gamification import SeasonConfig, level_from_xp
@@ -26,12 +27,22 @@ from app.services.arena import GRAMS_PER_KG, Standing, kg_of, ratio
 
 router = APIRouter(prefix="/arena", tags=["arena"])
 
-OpponentParam = Annotated[str, Query(min_length=1, max_length=64)]
-
 
 def opponent_not_found() -> HTTPException:
     # One answer for unknown, former member, no data this season and "yourself": no oracle.
     return HTTPException(status.HTTP_404_NOT_FOUND, detail="opponent_not_found")
+
+
+def _opponent_handle(opponent: Annotated[str, Query(min_length=1, max_length=64)]) -> uuid.UUID:
+    # Only the opaque handle names an opponent: anything else, usernames included, ends here
+    # with the generic 404 before the database is touched.
+    try:
+        return uuid.UUID(opponent)
+    except ValueError:
+        raise opponent_not_found() from None
+
+
+OpponentParam = Annotated[uuid.UUID, Depends(_opponent_handle)]
 
 
 def _player(s: Standing) -> PlayerOut:

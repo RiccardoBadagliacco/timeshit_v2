@@ -6,7 +6,7 @@ Next.js (App Router, TypeScript strict, Tailwind v4), static export in `out/`. T
 - `app/` solo route sottili: compongono feature component, niente fetch né logica. Server component di default.
 - `components/ui/` primitive del design system (Button, Card, Chip, ProgressBar, Sheet, Icon, Skeleton, Loader, EmptyState, ErrorState, AnimatedNumber, Confetti, Toast*).
 - `features/<dominio>/` `components/`, `hooks/` (react-query: `useMe(season)`, `useSeasons()`), `lib/` helper puri, `api.ts` fetcher.
-- `lib/` client API (`api/`), integrazione Telegram, `queryKeys.ts`, `queryClient.ts`, `storage/`, `env.ts`.
+- `lib/` client API (`api/`), integrazione Telegram, `queryKeys.ts`, `queryClient.ts`, `storage/`, `env.ts`, `format.ts` (formatter condivisi tra feature: kg, percentuali, nome giocatore, testi del rivale).
 - `e2e/` test Playwright (chromium, viewport 390px) contro la build statica con API mockata; `playwright.config.ts` alla radice.
 - `styles/globals.css` unica sede dei token (`@theme`): niente hex nei componenti.
 
@@ -43,7 +43,7 @@ Tutto il movimento e' CSS-first (nessuna libreria) e usa solo `transform`/`opaci
   - `AnimatedNumber` conteggio con requestAnimationFrame; ai lettori di schermo da' sempre il valore finale. Per numeri che cambiano dopo un salvataggio (XP, livello, KPI).
   - `ProgressBar` (`tone`, `size`; senza `label` e' decorativa): il riempimento entra da sinistra al mount e a ogni cambio di valore.
   - `Loader` pallini rimbalzanti per attese senza forma (login, redirect); dove c'e' un layout da imitare si usa `Skeleton`, mai `Loader`.
-  - `Skeleton` (`shape` `line|block|circle`, `radius` per i blocchi, `tone` `surface|line`; misure solo con classi fisse, mai `style`) e `SkeletonRegion` (`role="status"` `aria-busy="true"`
+  - `Skeleton` (`shape` `line|block|circle`, `radius` per i blocchi, `tone` `surface|line|cream`; misure solo con classi fisse, mai `style`) e `SkeletonRegion` (`role="status"` `aria-busy="true"`
     con etichetta `sr-only` "Caricamento..."; le forme sono `aria-hidden`). Lo scorrimento e' un gradiente `animate-shimmer` (solo `transform`) su `::after` e c'e' solo sotto `motion-safe:`:
     con `prefers-reduced-motion` le forme restano ferme. Gli scheletri stanno nella feature (`<X>Skeleton.tsx`), copiano altezze e griglia del contenuto vero (misurate, quindi niente salti
     quando arrivano i dati): se cambi un layout reale, aggiorna la sua versione scheletro.

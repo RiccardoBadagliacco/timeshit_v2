@@ -3,8 +3,8 @@
 import { EmptyState } from "@/components/ui/EmptyState";
 import { Sheet } from "@/components/ui/Sheet";
 import type { ArenaOut } from "@/lib/api/types";
+import { playerName } from "@/lib/format";
 import { useDuelSheet } from "../hooks/useDuelSheet";
-import { playerName } from "../lib/format";
 import { BucketSection } from "./BucketSection";
 import { DuelPanel } from "./DuelPanel";
 import { Leaderboard } from "./Leaderboard";

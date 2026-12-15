@@ -76,7 +76,11 @@ def get_wrapped(
 
     unlocks = achievements_svc.unlocks_of(session, user.id, row.id)
     held = {a.code for a in cfg.achievements} & unlocks.keys()
-    rarity = achievements_svc.rarity_of(session, row.id) if held else None
+    rarity = (
+        achievements_svc.rarity_of(session, row.id, members_only=row.ends_at > now)
+        if held
+        else None
+    )
     best = svc.top_trophy(cfg, held, rarity)
 
     xp = stats.xp if stats else 0

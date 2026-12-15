@@ -4,7 +4,7 @@ import { useId } from "react";
 import { Card } from "@/components/ui/Card";
 import { stagger } from "@/components/ui/stagger";
 import { cn } from "@/lib/cn";
-import { formatDecimal, formatInteger, formatKg, sessionsText } from "../lib/format";
+import { formatDecimal, formatInteger, kgText, sessionsText } from "../lib/format";
 import type { WrappedOut } from "../types";
 import { BeatsRow } from "./BeatsRow";
 import { ComparisonRow } from "./ComparisonRow";
@@ -36,9 +36,9 @@ export function GroupSection({ data, index }: GroupSectionProps) {
           <ul className="m-0 flex list-none flex-col gap-3.5 p-0">
             <ComparisonRow
               label="Chili"
-              mine={formatKg(data.kg)}
-              average={formatKg(group.avg_kg)}
-              delta={signed(kgGap, formatKg)}
+              mine={kgText(data.kg)}
+              average={kgText(group.avg_kg)}
+              delta={signed(kgGap, kgText)}
               above={kgGap >= 0}
             />
             <ComparisonRow
@@ -65,7 +65,7 @@ export function GroupSection({ data, index }: GroupSectionProps) {
         )}
         <p className="m-0 text-small leading-snug font-black text-mute">
           Il gruppo ({group.players === 1 ? "1 giocatore" : `${formatInteger(group.players)} giocatori`}) ha messo a verbale{" "}
-          {formatKg(group.total_kg)} in {sessionsText(group.total_entries)}.
+          {kgText(group.total_kg)} in {sessionsText(group.total_entries)}.
         </p>
       </Card>
     </section>

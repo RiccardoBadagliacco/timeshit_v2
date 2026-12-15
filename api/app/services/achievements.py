@@ -4,7 +4,7 @@ import datetime as dt
 from collections.abc import Collection
 from dataclasses import dataclass
 
-from sqlalchemy import func, select
+from sqlalchemy import func, select, true
 from sqlalchemy.orm import Session
 
 from app.gamification import EntryFact, SeasonConfig
@@ -92,8 +92,11 @@ def entry_facts(session: Session, user_id: int, season_id: int) -> list[EntryFac
     ]
 
 
-def rarity_of(session: Session, season_id: int) -> dict[str, float] | None:
-    """Percent of the season's active players (members with a live entry) holding each trophy.
+def rarity_of(session: Session, season_id: int, *, members_only: bool) -> dict[str, float] | None:
+    """Percent of the season's active players (with a live entry) holding each trophy.
+
+    `members_only` follows the standings: the running season counts current members, an archived
+    one counts everybody who played it.
 
     Both queries scan one season of a table that holds a few thousand rows at friend-group
     scale, so no extra index is kept for them. None when the season has no active player yet.
@@ -104,7 +107,7 @@ def rarity_of(session: Session, season_id: int) -> dict[str, float] | None:
         .where(
             UserSeasonStats.season_id == season_id,
             UserSeasonStats.total > 0,
-            AppUser.is_member.is_(True),
+            AppUser.is_member.is_(True) if members_only else true(),
         )
         .subquery()
     )

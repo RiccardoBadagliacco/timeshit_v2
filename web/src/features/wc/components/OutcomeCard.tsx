@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { AnimatedNumber } from "@/components/ui/AnimatedNumber";
 import { Confetti } from "@/components/ui/Confetti";
@@ -11,6 +11,7 @@ import { withSeason } from "@/features/season/lib/seasonResolution";
 import type { EntryCreated } from "@/lib/api/types";
 import { cn } from "@/lib/cn";
 import { RivalBox } from "./RivalBox";
+import { RivalBoxSkeleton } from "./RivalBoxSkeleton";
 
 interface OutcomeCardProps {
   created: EntryCreated;
@@ -22,7 +23,11 @@ export function OutcomeCard({ created, season, onAgain }: OutcomeCardProps) {
   const heading = useRef<HTMLHeadingElement>(null);
   const target = created.targets[0];
   const streak = created.progress.streak_cur;
-  const rival = useArena(created.entry.season).data?.rival ?? null;
+  const arena = useArena(created.entry.season);
+  const [loggedAt] = useState(() => Date.now());
+  const rival = arena.data?.rival ?? null;
+  // The log has just moved the standings: until the refetch lands the cached rival is the one from before it.
+  const rivalIsStale = arena.isFetching && arena.dataUpdatedAt <= loggedAt;
 
   useEffect(() => {
     heading.current?.focus();
@@ -93,7 +98,7 @@ export function OutcomeCard({ created, season, onAgain }: OutcomeCardProps) {
         </div>
       )}
 
-      {rival && <RivalBox rival={rival} />}
+      {rival && (rivalIsStale ? <RivalBoxSkeleton /> : <RivalBox rival={rival} />)}
 
       <div className="grid grid-cols-2 gap-2.5">
         <button

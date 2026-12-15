@@ -1215,8 +1215,8 @@ export interface operations {
     get_duel_arena_duel_get: {
         parameters: {
             query: {
-                opponent: string;
                 season?: number | null;
+                opponent: string;
             };
             header?: never;
             path?: never;

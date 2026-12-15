@@ -1,5 +1,5 @@
 import type { DuelOut } from "@/lib/api/types";
-import { formatKg, playerName } from "../lib/format";
+import { formatKg, playerName } from "@/lib/format";
 import { DuelCategory } from "./DuelCategory";
 import { DuelSide } from "./DuelSide";
 

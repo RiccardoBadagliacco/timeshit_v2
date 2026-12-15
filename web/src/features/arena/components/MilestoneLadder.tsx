@@ -1,7 +1,7 @@
 import { stagger } from "@/components/ui/stagger";
 import type { ArenaMilestoneOut } from "@/lib/api/types";
 import { cn } from "@/lib/cn";
-import { formatRoundKg } from "../lib/format";
+import { formatRoundKg } from "@/lib/format";
 
 type StepState = "done" | "next" | "todo";
 

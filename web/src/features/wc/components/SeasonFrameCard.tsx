@@ -7,11 +7,10 @@ interface SeasonFrameCardProps {
   arena: ArenaOut;
   /** The running season, whose podium becomes the frame. */
   current: number;
-  next: number;
 }
 
-export function SeasonFrameCard({ arena, current, next }: SeasonFrameCardProps) {
-  const { badge, description } = frameSummary(arena, current, next);
+export function SeasonFrameCard({ arena, current }: SeasonFrameCardProps) {
+  const { badge, description } = frameSummary(arena, current);
   return (
     <LinkCard
       href={withSeason("/arena/", current)}

@@ -2,7 +2,8 @@ import { AnimatedNumber } from "@/components/ui/AnimatedNumber";
 import { Chip } from "@/components/ui/Chip";
 import { ProgressBar } from "@/components/ui/ProgressBar";
 import type { ArenaBucketOut } from "@/lib/api/types";
-import { bucketCopy, formatKg, formatPercent, formatRoundKg } from "../lib/format";
+import { formatKg, formatPercent, formatRoundKg } from "@/lib/format";
+import { bucketCopy } from "../lib/format";
 
 interface BucketStatsProps {
   bucket: ArenaBucketOut;

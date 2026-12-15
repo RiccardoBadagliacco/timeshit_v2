@@ -127,11 +127,26 @@ test("the running season says it is a recap so far and does not celebrate", asyn
   await expect(page.getByRole("region", { name: "I tuoi preferiti" }).getByRole("listitem")).toHaveCount(3);
 });
 
-test("a season without sessions shows an empty state and no recap", async ({ page }) => {
+test("a season that has not started says so and offers no way to log", async ({ page }) => {
   await openWrapped(page, 2027);
 
   await expect(page.getByRole("heading", { level: 1, name: /Poop\s+Wrapped\s+2027/ })).toBeVisible();
-  await expect(page.getByText("Nessuna seduta nel 2027", { exact: true })).toBeVisible();
+  await expect(page.getByText("La stagione 2027 non è ancora iniziata", { exact: true })).toBeVisible();
+  await expect(page.getByText("Nessuna seduta", { exact: false })).toHaveCount(0);
+  await expect(page.getByText("Quell'anno il trono è rimasto vuoto")).toHaveCount(0);
+  await expect(page.getByRole("link", { name: "Vai al WC" })).toHaveCount(0);
+  await expect(recap(page)).toHaveCount(0);
+  await expect(shareButton(page)).toHaveCount(0);
+});
+
+test("a closed season without sessions shows an empty state and no recap", async ({ page }) => {
+  await stubShare(page);
+  await mockApi(page);
+  await mockWrapped(page, { bySeason: { 2025: emptyWrapped(2025, false) } });
+  await page.goto("/wrapped/?season=2025");
+
+  await expect(page.getByRole("heading", { level: 1, name: /Poop\s+Wrapped\s+2025/ })).toBeVisible();
+  await expect(page.getByText("Nessuna seduta registrata nel 2025", { exact: true })).toBeVisible();
   await expect(page.getByText("Quell'anno il trono è rimasto vuoto")).toBeVisible();
   await expect(page.getByRole("link", { name: "Vai al WC" })).toHaveCount(0);
   await expect(recap(page)).toHaveCount(0);

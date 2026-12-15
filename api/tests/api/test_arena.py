@@ -308,7 +308,9 @@ def test_unknown_season_is_404(client, auth):
     assert (response.status_code, response.json()) == (404, {"detail": "season_not_found"})
 
 
-@pytest.mark.parametrize("path", ["/arena", "/arena/duel?opponent=x&"])
+@pytest.mark.parametrize(
+    "path", ["/arena", "/arena/duel?opponent=00000000-0000-0000-0000-000000000000&"]
+)
 @pytest.mark.parametrize("value", ["1999", "2101", "x", ""])
 def test_out_of_range_season_is_422(client, auth, path, value):
     sep = "" if path.endswith("&") else "?"

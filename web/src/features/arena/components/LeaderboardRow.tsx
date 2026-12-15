@@ -1,8 +1,9 @@
 import { stagger } from "@/components/ui/stagger";
 import type { LeaderboardRowOut } from "@/lib/api/types";
 import { cn } from "@/lib/cn";
+import { formatKg, playerName } from "@/lib/format";
 import type { OpenDuel } from "../hooks/useDuelSheet";
-import { formatKg, playerName, rowLabel, rowMeta } from "../lib/format";
+import { rowLabel, rowMeta } from "../lib/format";
 import { PlayerAvatar } from "./PlayerAvatar";
 
 interface LeaderboardRowProps {

@@ -140,8 +140,12 @@ def test_duel_costs_the_same_two_queries(client, auth, populate, sql_log):
     assert client.get(f"/arena/duel?opponent={handle}", headers=auth()).status_code == 200
     assert len(_domain(sql_log)) == 2, [s for s, _ in _domain(sql_log)]
     sql_log.clear()
-    assert client.get("/arena/duel?opponent=nobody", headers=auth()).status_code == 404
+    unknown = "00000000-0000-0000-0000-000000000000"
+    assert client.get(f"/arena/duel?opponent={unknown}", headers=auth()).status_code == 404
     assert len(_domain(sql_log)) == 2
+    sql_log.clear()
+    assert client.get("/arena/duel?opponent=nobody", headers=auth()).status_code == 404
+    assert _domain(sql_log) == []
 
 
 def test_wrapped_query_count_does_not_grow_with_the_group(

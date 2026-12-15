@@ -3,8 +3,9 @@
 import { useId } from "react";
 import { ProgressBar } from "@/components/ui/ProgressBar";
 import type { LeaderboardRowOut, RivalOut } from "@/lib/api/types";
+import { formatKg, playerName } from "@/lib/format";
 import type { OpenDuel } from "../hooks/useDuelSheet";
-import { chaserSentence, formatKg, goalSentence, playerName } from "../lib/format";
+import { chaserSentence, goalSentence } from "../lib/format";
 import { DuelSide } from "./DuelSide";
 
 interface RivalCardProps {

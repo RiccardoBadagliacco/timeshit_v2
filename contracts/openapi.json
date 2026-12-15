@@ -2349,17 +2349,6 @@
         "parameters": [
           {
             "in": "query",
-            "name": "opponent",
-            "required": true,
-            "schema": {
-              "maxLength": 64,
-              "minLength": 1,
-              "title": "Opponent",
-              "type": "string"
-            }
-          },
-          {
-            "in": "query",
             "name": "season",
             "required": false,
             "schema": {
@@ -2374,6 +2363,17 @@
                 }
               ],
               "title": "Season"
+            }
+          },
+          {
+            "in": "query",
+            "name": "opponent",
+            "required": true,
+            "schema": {
+              "maxLength": 64,
+              "minLength": 1,
+              "title": "Opponent",
+              "type": "string"
             }
           }
         ],

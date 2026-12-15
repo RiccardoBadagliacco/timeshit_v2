@@ -1,14 +1,14 @@
 import type { LeaderboardRowOut } from "@/lib/api/types";
 import { cn } from "@/lib/cn";
+import { formatKg, playerName } from "@/lib/format";
 import type { OpenDuel } from "../hooks/useDuelSheet";
-import { formatKg, playerName, rowLabel, rowMeta } from "../lib/format";
+import { rowLabel, rowMeta } from "../lib/format";
 import { PlayerAvatar } from "./PlayerAvatar";
 
-// Visual order 2-1-3 with the winner tallest; the DOM (and so screen readers) keeps 1-2-3.
-const PLACES: Record<number, { order: string; height: string; rank: string; delay: string }> = {
-  1: { order: "order-2", height: "min-h-[204px]", rank: "text-season-big", delay: "stagger-3" },
-  2: { order: "order-1", height: "min-h-[168px]", rank: "text-stat", delay: "stagger-1" },
-  3: { order: "order-3", height: "min-h-[152px]", rank: "text-title", delay: "stagger-2" },
+const PLACES: Record<number, { height: string; rank: string; delay: string }> = {
+  1: { height: "min-h-[204px]", rank: "text-season-big", delay: "stagger-3" },
+  2: { height: "min-h-[168px]", rank: "text-stat", delay: "stagger-1" },
+  3: { height: "min-h-[152px]", rank: "text-title", delay: "stagger-2" },
 };
 
 interface PodiumSpotProps {
@@ -53,7 +53,7 @@ export function PodiumSpot({ row, onDuel }: PodiumSpotProps) {
     face,
   );
   return (
-    <li className={cn("animate-pop-in", place.order, place.delay)}>
+    <li className={cn("animate-pop-in", place.delay)}>
       {row.is_me ? (
         <div className={box}>
           {body}
