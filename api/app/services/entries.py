@@ -23,11 +23,13 @@ from app.models import Outbox, PoopEntry, Season, UserAchievement
 from app.models.entry import DELETED_BY_USER
 from app.schemas.entries import EntryCreate
 from app.services.achievements import TargetInfo, build_targets
+from app.services.places import resolve_place
 from app.services.recompute import (
     RecomputeResult,
     lock_user_for_write,
     recompute_user_season,
 )
+from app.services.reminders import enqueue_overtakes
 from app.services.season_catalog import ensure_season_catalog
 from app.services.seasons import SeasonNotFound, current_season, is_writable
 
@@ -226,10 +228,12 @@ def create_entry(
         xp_awarded=xp,
         weight_g=weight_of(cfg, data.size),
     )
+    resolve_place(session, entry)
     session.add(entry)
     session.flush()
 
     result = recompute_user_season(session, user_id, season, now)
+    enqueue_overtakes(session, entry, now)
     infos = _unlock_infos(cfg, result.new_unlocks)
 
     payload: dict[str, Any] = {

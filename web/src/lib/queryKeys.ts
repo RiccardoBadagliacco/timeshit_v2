@@ -1,5 +1,5 @@
 // Everything tied to a season starts with ["season", year] so a season switch can never serve
-// another season's data; only the catalogue of seasons itself is season-independent.
+// another season's data; only the catalogue of seasons and the reminder switches are not.
 export const queryKeys = {
   seasons: () => ["seasons"] as const,
   season: (season: number) => ["season", season] as const,
@@ -17,4 +17,8 @@ export const queryKeys = {
   geo: (season: number, scope: "mine" | "all") => ["season", season, "geo", scope] as const,
   allGeo: (season: number) => ["season", season, "geo"] as const,
   feed: (season: number) => ["season", season, "feed"] as const,
+  bulletin: (season: number) => ["season", season, "bulletin"] as const,
+  reminders: () => ["reminders"] as const,
+  challenge: (season: number) => ["season", season, "challenge"] as const,
+  challengeWeeks: (season: number) => ["season", season, "challenge", "weeks"] as const,
 };

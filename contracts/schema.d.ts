@@ -140,6 +140,57 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/bulletin": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Bulletin */
+        get: operations["get_bulletin_bulletin_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/challenge": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Challenge */
+        get: operations["get_challenge_challenge_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/challenge/weeks": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Challenge Weeks */
+        get: operations["get_challenge_weeks_challenge_weeks_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/config": {
         parameters: {
             query?: never;
@@ -334,6 +385,24 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/reminders": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Reminders */
+        get: operations["get_reminders_reminders_get"];
+        /** Put Reminders */
+        put: operations["put_reminders_reminders_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/seasons": {
         parameters: {
             query?: never;
@@ -380,6 +449,23 @@ export interface paths {
         /** Add Water */
         post: operations["add_water_water_post"];
         delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/water/last": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Undo Water */
+        delete: operations["undo_water_water_last_delete"];
         options?: never;
         head?: never;
         patch?: never;
@@ -563,6 +649,89 @@ export interface components {
             /** Target Kg */
             target_kg: number;
         };
+        /**
+         * BulletinCountOut
+         * @description Entries per code; a null code is 'non indicata' and comes last.
+         */
+        BulletinCountOut: {
+            /** Code */
+            code: string | null;
+            /** N */
+            n: number;
+        };
+        /**
+         * BulletinOut
+         * @description The caller's stats over one season, in Europe/Rome, live entries only.
+         */
+        BulletinOut: {
+            /** Consistency */
+            consistency: components["schemas"]["BulletinCountOut"][];
+            /** Days In Period */
+            days_in_period: number;
+            /** Hours */
+            hours: number[];
+            /** Peak Hour */
+            peak_hour: number | null;
+            peak_window: components["schemas"]["PeakWindowOut"] | null;
+            /**
+             * Period From
+             * Format: date
+             */
+            period_from: string;
+            /**
+             * Period To
+             * Format: date
+             */
+            period_to: string;
+            places: components["schemas"]["PlacesOut"];
+            regularity: components["schemas"]["RegularityOut"];
+            /** Season */
+            season: number;
+            /** Shape */
+            shape: components["schemas"]["BulletinCountOut"][];
+            /** Size */
+            size: components["schemas"]["BulletinCountOut"][];
+            streak: components["schemas"]["BulletinStreakOut"];
+            totals: components["schemas"]["BulletinTotalsOut"];
+            /**
+             * Weekdays
+             * @description Entries per weekday, Monday first.
+             */
+            weekdays: number[];
+        };
+        /** BulletinStreakOut */
+        BulletinStreakOut: {
+            /** Current */
+            current: number;
+            /**
+             * Last Gap
+             * @description Latest day of the window with no entry.
+             */
+            last_gap: string | null;
+            /** Record */
+            record: number;
+        };
+        /** BulletinTotalsOut */
+        BulletinTotalsOut: {
+            /** Active Days */
+            active_days: number;
+            /** Entries */
+            entries: number;
+            /** Max In Day */
+            max_in_day: number;
+            /** Max In Day Date */
+            max_in_day_date: string | null;
+            /** Per Day */
+            per_day: number;
+            /** Weight G */
+            weight_g: number;
+            /** Weight Per Entry G */
+            weight_per_entry_g: number;
+            /** Xp */
+            xp: number;
+            /** Xp Per Entry */
+            xp_per_entry: number;
+        };
         /** BusiestDayOut */
         BusiestDayOut: {
             /** Count */
@@ -597,6 +766,77 @@ export interface components {
             label: string;
             /** Xp */
             xp: number;
+        };
+        /**
+         * ChallengeOut
+         * @description One challenge week. `winner` is null until the week is closed.
+         */
+        ChallengeOut: {
+            /** Kind */
+            kind: string;
+            /** Rule */
+            rule: string;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "active" | "closed";
+            /** Teams */
+            teams: components["schemas"]["ChallengeTeamOut"][];
+            /** Title */
+            title: string;
+            /**
+             * Week End
+             * Format: date
+             */
+            week_end: string;
+            /**
+             * Week Start
+             * Format: date
+             */
+            week_start: string;
+            /** Winner */
+            winner: ("a" | "b" | "draw") | null;
+        };
+        /** ChallengeTeamOut */
+        ChallengeTeamOut: {
+            /**
+             * Key
+             * @enum {string}
+             */
+            key: "a" | "b";
+            /** Mine */
+            mine: boolean;
+            /** Name */
+            name: string;
+            /**
+             * Score
+             * @description Already scaled by big/small when the teams differ in size.
+             */
+            score: number;
+            /** Size */
+            size: number;
+        };
+        /** CityCountOut */
+        CityCountOut: {
+            /** Country Code */
+            country_code: string;
+            /**
+             * First Date
+             * Format: date
+             */
+            first_date: string;
+            /** Geoname Id */
+            geoname_id: number;
+            /**
+             * Last Date
+             * Format: date
+             */
+            last_date: string;
+            /** N */
+            n: number;
+            /** Name */
+            name: string;
         };
         /** ConfigOut */
         ConfigOut: {
@@ -640,6 +880,13 @@ export interface components {
             label: string;
             /** Target */
             target: number;
+        };
+        /** CountryCountOut */
+        CountryCountOut: {
+            /** Code */
+            code: string;
+            /** N */
+            n: number;
         };
         /** DayCount */
         DayCount: {
@@ -1064,6 +1311,52 @@ export interface components {
             /** Total */
             total: number;
         };
+        /** NextTrophyOut */
+        NextTrophyOut: {
+            /** Code */
+            code: string;
+            /** Have */
+            have: number;
+            /** Target */
+            target: number;
+            /** Title */
+            title: string;
+            /** Unlocked */
+            unlocked: boolean;
+        };
+        /**
+         * PeakWindowOut
+         * @description The 2-hour slot [start_hour, end_hour) holding most of the caller's entries.
+         */
+        PeakWindowOut: {
+            /** End Hour */
+            end_hour: number;
+            /**
+             * Pct
+             * @description Whole percent of the entries that fall in the slot, 0-100.
+             */
+            pct: number;
+            /** Start Hour */
+            start_hour: number;
+        };
+        /** PlacesOut */
+        PlacesOut: {
+            /** Cities */
+            cities: components["schemas"]["CityCountOut"][];
+            /** Cities Count */
+            cities_count: number;
+            /** Countries */
+            countries: components["schemas"]["CountryCountOut"][];
+            /** Countries Count */
+            countries_count: number;
+            next_trophy: components["schemas"]["NextTrophyOut"] | null;
+            /** Unresolved */
+            unresolved: number;
+            /** With Position */
+            with_position: number;
+            /** Without Position */
+            without_position: number;
+        };
         /**
          * PlayerOut
          * @description What other players may see of a player. `handle` is opaque and is what /arena/duel takes.
@@ -1126,6 +1419,84 @@ export interface components {
             id: string;
             /** Reactions */
             reactions: components["schemas"]["ReactionOut"][];
+        };
+        /**
+         * RegularityOut
+         * @description Score out of 100 over the window from the Monday of the current week to the period end.
+         */
+        RegularityOut: {
+            /** Active Days */
+            active_days: number;
+            /**
+             * Coverage
+             * @description Days with an entry over days_counted, 0-1.
+             */
+            coverage: number;
+            /** Days Counted */
+            days_counted: number;
+            /** Entries */
+            entries: number;
+            /**
+             * Normal
+             * @description Share of 'normale' among entries with a consistency.
+             */
+            normal: number | null;
+            /**
+             * Score
+             * @description Null while days_counted is 0 (the UI shows 'Ancora presto').
+             */
+            score: number | null;
+            /**
+             * Timing
+             * @description 1 minus the circular spread of first-entry times over 180 min.
+             */
+            timing: number;
+            /**
+             * Week From
+             * Format: date
+             */
+            week_from: string;
+            /**
+             * Week To
+             * Format: date
+             */
+            week_to: string;
+        };
+        /**
+         * RemindersIn
+         * @description Body of PUT /reminders: the four switches, all required (it replaces the preferences).
+         */
+        RemindersIn: {
+            /** Golden Hour */
+            golden_hour: boolean;
+            /** Overtake */
+            overtake: boolean;
+            /** Sunday Bulletin */
+            sunday_bulletin: boolean;
+            /** Water */
+            water: boolean;
+        };
+        /**
+         * RemindersOut
+         * @description `blocked` means Telegram refused a DM: the user has to send /start to the bot again.
+         */
+        RemindersOut: {
+            /** Active Season Live */
+            active_season_live: boolean;
+            /**
+             * Dm Status
+             * @enum {string}
+             */
+            dm_status: "ok" | "blocked";
+            /** Golden Hour */
+            golden_hour: boolean;
+            /** Overtake */
+            overtake: boolean;
+            peak_window: components["schemas"]["PeakWindowOut"] | null;
+            /** Sunday Bulletin */
+            sunday_bulletin: boolean;
+            /** Water */
+            water: boolean;
         };
         /**
          * RivalOut
@@ -1562,6 +1933,120 @@ export interface operations {
             };
         };
     };
+    get_bulletin_bulletin_get: {
+        parameters: {
+            query?: {
+                season?: number | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BulletinOut"];
+                };
+            };
+            /** @description season_not_found: unknown season or no config for it */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_challenge_challenge_get: {
+        parameters: {
+            query?: {
+                season?: number | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ChallengeOut"] | null;
+                };
+            };
+            /** @description season_not_found: unknown season or no config for it */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_challenge_weeks_challenge_weeks_get: {
+        parameters: {
+            query?: {
+                season?: number | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ChallengeOut"][];
+                };
+            };
+            /** @description season_not_found: unknown season or no config for it */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     get_config_config_get: {
         parameters: {
             query?: {
@@ -1946,6 +2431,73 @@ export interface operations {
             };
         };
     };
+    get_reminders_reminders_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RemindersOut"];
+                };
+            };
+        };
+    };
+    put_reminders_reminders_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RemindersIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RemindersOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Too many writes: wait for Retry-After */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description write_busy: retry after Retry-After */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
     get_seasons_seasons_get: {
         parameters: {
             query?: never;
@@ -2019,6 +2571,47 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["HTTPValidationError"];
                 };
+            };
+        };
+    };
+    undo_water_water_last_delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WaterToday"];
+                };
+            };
+            /** @description nothing_to_undo: no drink logged today */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description season_closed: no season is running */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description write_busy: retry after Retry-After */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
         };
     };

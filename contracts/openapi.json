@@ -439,6 +439,240 @@
         "title": "BucketOut",
         "type": "object"
       },
+      "BulletinCountOut": {
+        "description": "Entries per code; a null code is 'non indicata' and comes last.",
+        "properties": {
+          "code": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Code"
+          },
+          "n": {
+            "title": "N",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "code",
+          "n"
+        ],
+        "title": "BulletinCountOut",
+        "type": "object"
+      },
+      "BulletinOut": {
+        "description": "The caller's stats over one season, in Europe/Rome, live entries only.",
+        "properties": {
+          "consistency": {
+            "items": {
+              "$ref": "#/components/schemas/BulletinCountOut"
+            },
+            "title": "Consistency",
+            "type": "array"
+          },
+          "days_in_period": {
+            "title": "Days In Period",
+            "type": "integer"
+          },
+          "hours": {
+            "items": {
+              "type": "integer"
+            },
+            "maxItems": 24,
+            "minItems": 24,
+            "title": "Hours",
+            "type": "array"
+          },
+          "peak_hour": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Peak Hour"
+          },
+          "peak_window": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PeakWindowOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "period_from": {
+            "format": "date",
+            "title": "Period From",
+            "type": "string"
+          },
+          "period_to": {
+            "format": "date",
+            "title": "Period To",
+            "type": "string"
+          },
+          "places": {
+            "$ref": "#/components/schemas/PlacesOut"
+          },
+          "regularity": {
+            "$ref": "#/components/schemas/RegularityOut"
+          },
+          "season": {
+            "title": "Season",
+            "type": "integer"
+          },
+          "shape": {
+            "items": {
+              "$ref": "#/components/schemas/BulletinCountOut"
+            },
+            "title": "Shape",
+            "type": "array"
+          },
+          "size": {
+            "items": {
+              "$ref": "#/components/schemas/BulletinCountOut"
+            },
+            "title": "Size",
+            "type": "array"
+          },
+          "streak": {
+            "$ref": "#/components/schemas/BulletinStreakOut"
+          },
+          "totals": {
+            "$ref": "#/components/schemas/BulletinTotalsOut"
+          },
+          "weekdays": {
+            "description": "Entries per weekday, Monday first.",
+            "items": {
+              "type": "integer"
+            },
+            "maxItems": 7,
+            "minItems": 7,
+            "title": "Weekdays",
+            "type": "array"
+          }
+        },
+        "required": [
+          "season",
+          "period_from",
+          "period_to",
+          "days_in_period",
+          "regularity",
+          "streak",
+          "totals",
+          "consistency",
+          "size",
+          "shape",
+          "hours",
+          "weekdays",
+          "peak_hour",
+          "peak_window",
+          "places"
+        ],
+        "title": "BulletinOut",
+        "type": "object"
+      },
+      "BulletinStreakOut": {
+        "properties": {
+          "current": {
+            "title": "Current",
+            "type": "integer"
+          },
+          "last_gap": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Latest day of the window with no entry.",
+            "title": "Last Gap"
+          },
+          "record": {
+            "title": "Record",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "current",
+          "record",
+          "last_gap"
+        ],
+        "title": "BulletinStreakOut",
+        "type": "object"
+      },
+      "BulletinTotalsOut": {
+        "properties": {
+          "active_days": {
+            "title": "Active Days",
+            "type": "integer"
+          },
+          "entries": {
+            "title": "Entries",
+            "type": "integer"
+          },
+          "max_in_day": {
+            "title": "Max In Day",
+            "type": "integer"
+          },
+          "max_in_day_date": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Max In Day Date"
+          },
+          "per_day": {
+            "title": "Per Day",
+            "type": "number"
+          },
+          "weight_g": {
+            "title": "Weight G",
+            "type": "integer"
+          },
+          "weight_per_entry_g": {
+            "title": "Weight Per Entry G",
+            "type": "number"
+          },
+          "xp": {
+            "title": "Xp",
+            "type": "integer"
+          },
+          "xp_per_entry": {
+            "title": "Xp Per Entry",
+            "type": "number"
+          }
+        },
+        "required": [
+          "entries",
+          "active_days",
+          "per_day",
+          "weight_g",
+          "weight_per_entry_g",
+          "xp",
+          "xp_per_entry",
+          "max_in_day",
+          "max_in_day_date"
+        ],
+        "title": "BulletinTotalsOut",
+        "type": "object"
+      },
       "BusiestDayOut": {
         "properties": {
           "count": {
@@ -520,6 +754,156 @@
           "xp"
         ],
         "title": "CategoryOut",
+        "type": "object"
+      },
+      "ChallengeOut": {
+        "description": "One challenge week. `winner` is null until the week is closed.",
+        "properties": {
+          "kind": {
+            "title": "Kind",
+            "type": "string"
+          },
+          "rule": {
+            "title": "Rule",
+            "type": "string"
+          },
+          "status": {
+            "enum": [
+              "active",
+              "closed"
+            ],
+            "title": "Status",
+            "type": "string"
+          },
+          "teams": {
+            "items": {
+              "$ref": "#/components/schemas/ChallengeTeamOut"
+            },
+            "maxItems": 2,
+            "minItems": 2,
+            "title": "Teams",
+            "type": "array"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          },
+          "week_end": {
+            "format": "date",
+            "title": "Week End",
+            "type": "string"
+          },
+          "week_start": {
+            "format": "date",
+            "title": "Week Start",
+            "type": "string"
+          },
+          "winner": {
+            "anyOf": [
+              {
+                "enum": [
+                  "a",
+                  "b",
+                  "draw"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Winner"
+          }
+        },
+        "required": [
+          "week_start",
+          "week_end",
+          "kind",
+          "status",
+          "title",
+          "rule",
+          "teams",
+          "winner"
+        ],
+        "title": "ChallengeOut",
+        "type": "object"
+      },
+      "ChallengeTeamOut": {
+        "properties": {
+          "key": {
+            "enum": [
+              "a",
+              "b"
+            ],
+            "title": "Key",
+            "type": "string"
+          },
+          "mine": {
+            "title": "Mine",
+            "type": "boolean"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "score": {
+            "description": "Already scaled by big/small when the teams differ in size.",
+            "title": "Score",
+            "type": "integer"
+          },
+          "size": {
+            "title": "Size",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "key",
+          "name",
+          "score",
+          "size",
+          "mine"
+        ],
+        "title": "ChallengeTeamOut",
+        "type": "object"
+      },
+      "CityCountOut": {
+        "properties": {
+          "country_code": {
+            "title": "Country Code",
+            "type": "string"
+          },
+          "first_date": {
+            "format": "date",
+            "title": "First Date",
+            "type": "string"
+          },
+          "geoname_id": {
+            "title": "Geoname Id",
+            "type": "integer"
+          },
+          "last_date": {
+            "format": "date",
+            "title": "Last Date",
+            "type": "string"
+          },
+          "n": {
+            "title": "N",
+            "type": "integer"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          }
+        },
+        "required": [
+          "geoname_id",
+          "name",
+          "country_code",
+          "n",
+          "first_date",
+          "last_date"
+        ],
+        "title": "CityCountOut",
         "type": "object"
       },
       "ConfigOut": {
@@ -651,6 +1035,24 @@
           "label"
         ],
         "title": "CounterOut",
+        "type": "object"
+      },
+      "CountryCountOut": {
+        "properties": {
+          "code": {
+            "title": "Code",
+            "type": "string"
+          },
+          "n": {
+            "title": "N",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "code",
+          "n"
+        ],
+        "title": "CountryCountOut",
         "type": "object"
       },
       "DayCount": {
@@ -1854,6 +2256,124 @@
         "title": "MonthKpi",
         "type": "object"
       },
+      "NextTrophyOut": {
+        "properties": {
+          "code": {
+            "title": "Code",
+            "type": "string"
+          },
+          "have": {
+            "title": "Have",
+            "type": "integer"
+          },
+          "target": {
+            "title": "Target",
+            "type": "integer"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          },
+          "unlocked": {
+            "title": "Unlocked",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "code",
+          "title",
+          "have",
+          "target",
+          "unlocked"
+        ],
+        "title": "NextTrophyOut",
+        "type": "object"
+      },
+      "PeakWindowOut": {
+        "description": "The 2-hour slot [start_hour, end_hour) holding most of the caller's entries.",
+        "properties": {
+          "end_hour": {
+            "title": "End Hour",
+            "type": "integer"
+          },
+          "pct": {
+            "description": "Whole percent of the entries that fall in the slot, 0-100.",
+            "title": "Pct",
+            "type": "integer"
+          },
+          "start_hour": {
+            "title": "Start Hour",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "start_hour",
+          "end_hour",
+          "pct"
+        ],
+        "title": "PeakWindowOut",
+        "type": "object"
+      },
+      "PlacesOut": {
+        "properties": {
+          "cities": {
+            "items": {
+              "$ref": "#/components/schemas/CityCountOut"
+            },
+            "title": "Cities",
+            "type": "array"
+          },
+          "cities_count": {
+            "title": "Cities Count",
+            "type": "integer"
+          },
+          "countries": {
+            "items": {
+              "$ref": "#/components/schemas/CountryCountOut"
+            },
+            "title": "Countries",
+            "type": "array"
+          },
+          "countries_count": {
+            "title": "Countries Count",
+            "type": "integer"
+          },
+          "next_trophy": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/NextTrophyOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "unresolved": {
+            "title": "Unresolved",
+            "type": "integer"
+          },
+          "with_position": {
+            "title": "With Position",
+            "type": "integer"
+          },
+          "without_position": {
+            "title": "Without Position",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "with_position",
+          "without_position",
+          "unresolved",
+          "countries",
+          "cities",
+          "countries_count",
+          "cities_count",
+          "next_trophy"
+        ],
+        "title": "PlacesOut",
+        "type": "object"
+      },
       "PlayerOut": {
         "description": "What other players may see of a player. `handle` is opaque and is what /arena/duel takes.",
         "properties": {
@@ -2035,6 +2555,163 @@
           "reactions"
         ],
         "title": "ReactionsOut",
+        "type": "object"
+      },
+      "RegularityOut": {
+        "description": "Score out of 100 over the window from the Monday of the current week to the period end.",
+        "properties": {
+          "active_days": {
+            "title": "Active Days",
+            "type": "integer"
+          },
+          "coverage": {
+            "description": "Days with an entry over days_counted, 0-1.",
+            "title": "Coverage",
+            "type": "number"
+          },
+          "days_counted": {
+            "title": "Days Counted",
+            "type": "integer"
+          },
+          "entries": {
+            "title": "Entries",
+            "type": "integer"
+          },
+          "normal": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Share of 'normale' among entries with a consistency.",
+            "title": "Normal"
+          },
+          "score": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Null while days_counted is 0 (the UI shows 'Ancora presto').",
+            "title": "Score"
+          },
+          "timing": {
+            "description": "1 minus the circular spread of first-entry times over 180 min.",
+            "title": "Timing",
+            "type": "number"
+          },
+          "week_from": {
+            "format": "date",
+            "title": "Week From",
+            "type": "string"
+          },
+          "week_to": {
+            "format": "date",
+            "title": "Week To",
+            "type": "string"
+          }
+        },
+        "required": [
+          "score",
+          "week_from",
+          "week_to",
+          "entries",
+          "active_days",
+          "days_counted",
+          "coverage",
+          "timing",
+          "normal"
+        ],
+        "title": "RegularityOut",
+        "type": "object"
+      },
+      "RemindersIn": {
+        "description": "Body of PUT /reminders: the four switches, all required (it replaces the preferences).",
+        "properties": {
+          "golden_hour": {
+            "title": "Golden Hour",
+            "type": "boolean"
+          },
+          "overtake": {
+            "title": "Overtake",
+            "type": "boolean"
+          },
+          "sunday_bulletin": {
+            "title": "Sunday Bulletin",
+            "type": "boolean"
+          },
+          "water": {
+            "title": "Water",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "golden_hour",
+          "water",
+          "overtake",
+          "sunday_bulletin"
+        ],
+        "title": "RemindersIn",
+        "type": "object"
+      },
+      "RemindersOut": {
+        "description": "`blocked` means Telegram refused a DM: the user has to send /start to the bot again.",
+        "properties": {
+          "active_season_live": {
+            "title": "Active Season Live",
+            "type": "boolean"
+          },
+          "dm_status": {
+            "enum": [
+              "ok",
+              "blocked"
+            ],
+            "title": "Dm Status",
+            "type": "string"
+          },
+          "golden_hour": {
+            "title": "Golden Hour",
+            "type": "boolean"
+          },
+          "overtake": {
+            "title": "Overtake",
+            "type": "boolean"
+          },
+          "peak_window": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PeakWindowOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "sunday_bulletin": {
+            "title": "Sunday Bulletin",
+            "type": "boolean"
+          },
+          "water": {
+            "title": "Water",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "golden_hour",
+          "water",
+          "overtake",
+          "sunday_bulletin",
+          "dm_status",
+          "peak_window",
+          "active_season_live"
+        ],
+        "title": "RemindersOut",
         "type": "object"
       },
       "RivalOut": {
@@ -2876,6 +3553,180 @@
         "summary": "Telegram Widget Login"
       }
     },
+    "/bulletin": {
+      "get": {
+        "operationId": "get_bulletin_bulletin_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "season",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maximum": 2100,
+                  "minimum": 2000,
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Season"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BulletinOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "404": {
+            "description": "season_not_found: unknown season or no config for it"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Get Bulletin",
+        "tags": [
+          "bulletin"
+        ]
+      }
+    },
+    "/challenge": {
+      "get": {
+        "operationId": "get_challenge_challenge_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "season",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maximum": 2100,
+                  "minimum": 2000,
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Season"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "anyOf": [
+                    {
+                      "$ref": "#/components/schemas/ChallengeOut"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ],
+                  "title": "Response Get Challenge Challenge Get"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "404": {
+            "description": "season_not_found: unknown season or no config for it"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Get Challenge",
+        "tags": [
+          "challenge"
+        ]
+      }
+    },
+    "/challenge/weeks": {
+      "get": {
+        "operationId": "get_challenge_weeks_challenge_weeks_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "season",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maximum": 2100,
+                  "minimum": 2000,
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Season"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/ChallengeOut"
+                  },
+                  "title": "Response Get Challenge Weeks Challenge Weeks Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "404": {
+            "description": "season_not_found: unknown season or no config for it"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Get Challenge Weeks",
+        "tags": [
+          "challenge"
+        ]
+      }
+    },
     "/config": {
       "get": {
         "operationId": "get_config_config_get",
@@ -3534,6 +4385,72 @@
         "summary": "Whoami"
       }
     },
+    "/reminders": {
+      "get": {
+        "operationId": "get_reminders_reminders_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RemindersOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Get Reminders",
+        "tags": [
+          "reminders"
+        ]
+      },
+      "put": {
+        "operationId": "put_reminders_reminders_put",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RemindersIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RemindersOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          },
+          "429": {
+            "description": "Too many writes: wait for Retry-After"
+          },
+          "503": {
+            "description": "write_busy: retry after Retry-After"
+          }
+        },
+        "summary": "Put Reminders",
+        "tags": [
+          "reminders"
+        ]
+      }
+    },
     "/seasons": {
       "get": {
         "operationId": "get_seasons_seasons_get",
@@ -3644,6 +4561,36 @@
           }
         },
         "summary": "Add Water",
+        "tags": [
+          "water"
+        ]
+      }
+    },
+    "/water/last": {
+      "delete": {
+        "operationId": "undo_water_water_last_delete",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WaterToday"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "404": {
+            "description": "nothing_to_undo: no drink logged today"
+          },
+          "409": {
+            "description": "season_closed: no season is running"
+          },
+          "503": {
+            "description": "write_busy: retry after Retry-After"
+          }
+        },
+        "summary": "Undo Water",
         "tags": [
           "water"
         ]
