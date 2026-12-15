@@ -1,6 +1,6 @@
 import type { Locator, Page } from "@playwright/test";
-import { mockApi } from "./fixtures/api";
-import { emitTelegramEvent, pretendInsideTelegram, stubTelegramWebApp, telegramLog, type StubOptions } from "./fixtures/telegram";
+import { MAGIC_LINK_URL, mockApi, type ApiMockOptions } from "./fixtures/api";
+import { stubTelegramWebApp, telegramLog, type StubOptions } from "./fixtures/telegram";
 import { expect, test } from "./fixtures/test";
 import { detectPlatform } from "../src/features/install/lib/detectPlatform";
 
@@ -13,6 +13,24 @@ const MAC_UA =
 
 interface InstallWindow {
   __prompts: number;
+}
+
+// What a Home Screen launch reports to the page: display-mode: standalone.
+async function pretendStandalone(page: Page) {
+  await page.addInitScript(() => {
+    const original = window.matchMedia.bind(window);
+    window.matchMedia = (query: string) => {
+      const list = original(query);
+      if (!query.includes("display-mode: standalone")) return list;
+      return new Proxy(list, {
+        get(target, property) {
+          if (property === "matches") return true;
+          const value: unknown = Reflect.get(target, property, target);
+          return typeof value === "function" ? value.bind(target) : value;
+        },
+      });
+    };
+  });
 }
 
 async function openHome(page: Page) {
@@ -126,34 +144,8 @@ test.describe("installable in a plain browser", () => {
     await expectInstalled(tu);
   });
 
-  test("the row is hidden inside Telegram even when the browser could install", async ({ page }) => {
-    await mockApi(page);
-    await pretendInsideTelegram(page);
-    await page.goto("/wc/?season=2026");
-    await expect(page.getByRole("region", { name: "Il tuo profilo" })).toContainText("@test_user");
-    await fireBeforeInstallPrompt(page);
-
-    const tu = await openTu(page);
-    await expect(tu.getByRole("link", { name: /Trofei/ })).toBeVisible();
-    await expect(tu.getByRole("button", { name: /Installa l'app/ })).toHaveCount(0);
-    await expect(tu.getByRole("list", { name: "App" })).toHaveCount(0);
-  });
-
   test("an app launched in standalone display mode shows the done state instead of the install", async ({ page }) => {
-    await page.addInitScript(() => {
-      const original = window.matchMedia.bind(window);
-      window.matchMedia = (query: string) => {
-        const list = original(query);
-        if (!query.includes("display-mode: standalone")) return list;
-        return new Proxy(list, {
-          get(target, property) {
-            if (property === "matches") return true;
-            const value: unknown = Reflect.get(target, property, target);
-            return typeof value === "function" ? value.bind(target) : value;
-          },
-        });
-      };
-    });
+    await pretendStandalone(page);
     await openHome(page);
     await fireBeforeInstallPrompt(page);
 
@@ -258,62 +250,214 @@ test.describe("Android", () => {
   });
 });
 
-test.describe("Add to Home Screen inside Telegram", () => {
-  async function openTelegramTu(page: Page, options: StubOptions) {
-    await mockApi(page);
-    await stubTelegramWebApp(page, options);
-    await page.goto("/tu/?season=2026");
-    const tu = page.getByRole("main");
-    await expect(tu.getByRole("list", { name: "Le tue pagine" })).toBeVisible();
-    return tu;
-  }
+const TELEGRAM_ROW = /Installa l'app/;
 
-  test("with Bot API 8.0 the row asks Telegram to add the shortcut and turns into the done state on homeScreenAdded", async ({ page }) => {
-    const tu = await openTelegramTu(page, { version: "8.0", homeScreen: "missed" });
-    const row = tu.getByRole("button", { name: /Aggiungi alla schermata Home/ });
+async function openTelegramTu(page: Page, stub: StubOptions = {}, api: ApiMockOptions = {}) {
+  const mock = await mockApi(page, api);
+  await stubTelegramWebApp(page, stub);
+  await page.goto("/tu/?season=2026");
+  const tu = page.getByRole("main");
+  await expect(tu.getByRole("list", { name: "Le tue pagine" })).toBeVisible();
+  return { tu, mock };
+}
+
+test.describe("Install from inside Telegram", () => {
+  test("the row asks the API for a login link and opens it in the system browser", async ({ page }) => {
+    const { tu, mock } = await openTelegramTu(page);
+    const row = tu.getByRole("button", { name: TELEGRAM_ROW });
     await expect(row).toBeVisible();
-    await expect(row).toBeEnabled();
+    await expect(row).toContainText("Si apre nel browser, come un'app");
     expect((await row.boundingBox())?.height).toBeGreaterThanOrEqual(44);
-    await expect(tu.getByRole("button", { name: /Installa l'app/ })).toHaveCount(0);
+    await expect(tu.getByRole("button", { name: /Aggiungi alla schermata Home/ })).toHaveCount(0);
 
     await row.click();
-    expect((await telegramLog(page)).homeScreenAdds).toBe(1);
 
-    await emitTelegramEvent(page, "homeScreenAdded");
-    const done = tu.getByRole("button", { name: /Già nella schermata Home/ });
-    await expect(done).toBeVisible();
-    await expect(done).toBeDisabled();
-    await expect(row).toHaveCount(0);
+    await expect.poll(async () => (await telegramLog(page)).openLinks).toEqual([{ url: MAGIC_LINK_URL, options: undefined }]);
+    const [call] = mock.requestsTo("POST", "/auth/magic-link");
+    expect(call?.headers.authorization).toMatch(/^tma /);
+    expect(mock.requestsTo("POST", "/auth/magic-link")).toHaveLength(1);
+    await expect(row).toBeEnabled();
+    await expect(page.getByRole("dialog")).toHaveCount(0);
   });
 
-  test("an unknown status still offers the row, and homeScreenChecked updates it", async ({ page }) => {
-    const tu = await openTelegramTu(page, { version: "8.0", homeScreen: "unknown" });
-    await expect(tu.getByRole("button", { name: /Aggiungi alla schermata Home/ })).toBeVisible();
+  test("the row is busy while the link is being made", async ({ page }) => {
+    const { tu } = await openTelegramTu(page);
+    let release: () => void = () => undefined;
+    const gate = new Promise<void>((resolve) => (release = resolve));
+    let asked = 0;
+    await page.route("**/api/auth/magic-link", async (route) => {
+      asked += 1;
+      await gate;
+      await route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ url: MAGIC_LINK_URL }) });
+    });
 
-    await emitTelegramEvent(page, "homeScreenChecked", { status: "added" });
-    await expect(tu.getByRole("button", { name: /Già nella schermata Home/ })).toBeDisabled();
+    const row = tu.getByRole("button", { name: TELEGRAM_ROW });
+    await row.click();
+    await expect(row).toBeDisabled();
+    await expect(row).toContainText("Un attimo");
+    expect((await telegramLog(page)).openLinks).toEqual([]);
+
+    release();
+    await expect.poll(async () => (await telegramLog(page)).openLinks.length).toBe(1);
+    await expect(row).toBeEnabled();
+    expect(asked).toBe(1);
   });
 
-  test("a shortcut that is already there shows the done state right away", async ({ page }) => {
-    const tu = await openTelegramTu(page, { version: "8.0", homeScreen: "added" });
-    const done = tu.getByRole("button", { name: /Già nella schermata Home/ });
-    await expect(done).toBeVisible();
-    await expect(done).toBeDisabled();
-    await expect(tu.getByRole("button", { name: /Aggiungi alla schermata Home/ })).toHaveCount(0);
-    expect((await telegramLog(page)).homeScreenAdds).toBe(0);
+  test("a browser install prompt is not used inside Telegram: the row still goes through the link", async ({ page }) => {
+    const { tu } = await openTelegramTu(page);
+    await fireBeforeInstallPrompt(page);
+    await tu.getByRole("button", { name: TELEGRAM_ROW }).click();
+
+    await expect.poll(async () => (await telegramLog(page)).openLinks.length).toBe(1);
+    expect(await prompts(page)).toBe(0);
   });
 
-  test("a client that answers unsupported gets no row", async ({ page }) => {
-    const tu = await openTelegramTu(page, { version: "8.0", homeScreen: "unsupported" });
-    await expect(tu.getByRole("list", { name: "App" })).toHaveCount(0);
-    expect((await telegramLog(page)).homeScreenChecks).toBe(1);
+  test("Android on a recent client asks for Chrome", async ({ page }) => {
+    const { tu } = await openTelegramTu(page, { platform: "android", version: "7.10" });
+    await tu.getByRole("button", { name: TELEGRAM_ROW }).click();
+    await expect
+      .poll(async () => (await telegramLog(page)).openLinks)
+      .toEqual([{ url: MAGIC_LINK_URL, options: { try_browser: "chrome" } }]);
   });
 
-  test("before Bot API 8.0 the row is hidden and the missing methods are never called", async ({ page }) => {
-    const tu = await openTelegramTu(page, { version: "7.10" });
-    await expect(tu.getByRole("link", { name: /Trofei/ })).toBeVisible();
-    await expect(tu.getByRole("list", { name: "App" })).toHaveCount(0);
-    expect((await telegramLog(page)).homeScreenChecks).toBe(0);
+  for (const stub of [
+    { platform: "android", version: "7.5" },
+    { platform: "ios", version: "7.10" },
+  ]) {
+    test(`${stub.platform} on Bot API ${stub.version} passes no browser choice`, async ({ page }) => {
+      const { tu } = await openTelegramTu(page, stub);
+      await tu.getByRole("button", { name: TELEGRAM_ROW }).click();
+      await expect.poll(async () => (await telegramLog(page)).openLinks).toEqual([{ url: MAGIC_LINK_URL, options: undefined }]);
+    });
+  }
+
+  test("a throttled link says when to retry and opens nothing", async ({ page }) => {
+    const { tu } = await openTelegramTu(page, {}, { magicLink: "throttled" });
+    const row = tu.getByRole("button", { name: TELEGRAM_ROW });
+    await row.click();
+
+    const toast = page.locator("[role='status'][aria-live='polite']");
+    await expect(toast).toContainText("Troppi tentativi");
+    await expect(toast).toContainText("Riprova tra 5 minuti.");
+    await expect(row).toBeEnabled();
+    expect((await telegramLog(page)).openLinks).toEqual([]);
+  });
+
+  test("a server failure is a toast too", async ({ page }) => {
+    const { tu } = await openTelegramTu(page, {}, { magicLink: "unavailable" });
+    await tu.getByRole("button", { name: TELEGRAM_ROW }).click();
+    await expect(page.locator("[role='status'][aria-live='polite']")).toContainText("Installazione non disponibile");
+    expect((await telegramLog(page)).openLinks).toEqual([]);
+  });
+
+  test("a lost connection is a toast too", async ({ page }) => {
+    const { tu } = await openTelegramTu(page);
+    await page.route("**/api/auth/magic-link", (route) => route.abort());
+    await tu.getByRole("button", { name: TELEGRAM_ROW }).click();
+    await expect(page.locator("[role='status'][aria-live='polite']")).toContainText("Controlla la connessione");
+    expect((await telegramLog(page)).openLinks).toEqual([]);
+  });
+});
+
+test.describe("the install login link", () => {
+  test("a link made for the install lands on Tu and opens the instructions, then the address is clean", async ({ page }) => {
+    const api = await mockApi(page, { magic: "ok" });
+    await page.goto("/auth/magic/#t=abc123_TOKEN&next=install");
+
+    await expect(page.getByRole("dialog", { name: "Installa Timeshit" })).toBeVisible();
+    const [login] = api.requestsTo("POST", "/auth/magic");
+    expect(login?.body).toEqual({ token: "abc123_TOKEN" });
+    await expect(page).toHaveURL(/\/tu\/\?season=2026$/);
+    expect(page.url()).not.toContain("abc123");
+  });
+
+  test("only the install keyword is a destination: anything else lands on the home", async ({ page }) => {
+    await mockApi(page, { magic: "ok" });
+    for (const next of ["https://evil.example/", "/tu/", "..%2F..%2Ftu", "Install"]) {
+      await page.goto(`/auth/magic/#t=abc123_TOKEN&next=${next}`);
+      await expect(page).toHaveURL(/\/wc\/\?season=2026/);
+    }
+  });
+
+  test("a failed login stays on the error screen whatever the destination", async ({ page }) => {
+    await mockApi(page, { magic: "invalid" });
+    await page.goto("/auth/magic/#t=abc123&next=install");
+    await expect(page.getByRole("alert").filter({ hasText: "Link non valido o scaduto" })).toBeVisible();
+    await expect(page).toHaveURL(/\/auth\/magic\/$/);
+  });
+
+  test("?installa=1 on an iPhone shows the Safari steps", async ({ browser }) => {
+    const context = await browser.newContext({ userAgent: IPHONE_UA });
+    const page = await context.newPage();
+    await mockApi(page);
+    await page.goto("/tu/?season=2026&installa=1");
+
+    const steps = page.getByRole("dialog", { name: "Installa Timeshit" });
+    await expect(steps).toContainText("Tocca Condividi");
+    await expect(steps).toContainText("Aggiungi alla schermata Home");
+    await expect(steps.getByRole("button", { name: "Installa ora" })).toHaveCount(0);
+    await expect(page).toHaveURL(/\/tu\/\?season=2026$/);
+    await context.close();
+  });
+
+  test("?installa=1 on Android with the browser's install dialog ready offers it as a button", async ({ browser }) => {
+    const context = await browser.newContext({ userAgent: ANDROID_UA });
+    const page = await context.newPage();
+    await mockApi(page);
+    await page.goto("/tu/?installa=1");
+    const steps = page.getByRole("dialog", { name: "Installa Timeshit" });
+    await expect(steps).toContainText("Apri il menu ⋮");
+    await expect(steps.getByRole("button", { name: "Installa ora" })).toHaveCount(0);
+
+    await fireBeforeInstallPrompt(page, "accepted");
+    await steps.getByRole("button", { name: "Installa ora" }).click();
+
+    await expect.poll(() => prompts(page)).toBe(1);
+    await expect(page.locator("[role='status'][aria-live='polite']")).toContainText("App installata");
+    await context.close();
+  });
+
+  test("?installa=1 in the installed app opens nothing", async ({ page }) => {
+    await pretendStandalone(page);
+    await mockApi(page);
+    await page.goto("/tu/?season=2026&installa=1");
+    const tu = page.getByRole("main");
+    await expectInstalled(tu);
+    await expect(page.getByRole("dialog")).toHaveCount(0);
+    await expect(page).toHaveURL(/\/tu\/\?season=2026$/);
+  });
+
+  test("without the parameter the instructions stay closed", async ({ page }) => {
+    await mockApi(page);
+    await page.goto("/tu/?season=2026");
+    await expect(page.getByRole("main").getByRole("button", { name: /Installa l'app/ })).toBeVisible();
+    await expect(page.getByRole("dialog")).toHaveCount(0);
+  });
+});
+
+test.describe("the installed app without a session", () => {
+  test("an unauthenticated launch lands on the sign-in with a clear message", async ({ page }) => {
+    await pretendStandalone(page);
+    await mockApi(page, { unauthorized: true });
+    await page.goto("/wc/");
+
+    await expect(page).toHaveURL(/\/login\/$/);
+    await expect(page.getByRole("heading", { name: "Accedi a Timeshit" })).toBeVisible();
+    await expect(page.getByText("Accedi con Telegram per usare l'app.")).toBeVisible();
+  });
+
+  test("in a normal tab the 401 keeps the open-from-Telegram screen", async ({ page }) => {
+    await mockApi(page, { unauthorized: true });
+    await page.goto("/wc/");
+    await expect(page.getByRole("heading", { name: "Apri da Telegram" })).toBeVisible();
+    await expect(page).toHaveURL(/\/wc\/$/);
+  });
+
+  test("the sign-in page of a normal tab does not mention the app", async ({ page }) => {
+    await mockApi(page);
+    await page.goto("/login/");
+    await expect(page.getByText("Entra con il tuo account Telegram.")).toBeVisible();
+    await expect(page.getByText("per usare l'app")).toHaveCount(0);
   });
 });
 

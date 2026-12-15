@@ -25,6 +25,8 @@ export interface ApiMockOptions {
   unauthorized?: boolean;
   /** Result of POST /auth/magic. */
   magic?: "ok" | "invalid" | "forbidden";
+  /** Result of POST /auth/magic-link: the link, "throttled" (429 with Retry-After: 300) or "unavailable" (503). */
+  magicLink?: "ok" | "throttled" | "unavailable";
   /** Result of POST /auth/telegram-widget. */
   widget?: "ok" | "forbidden";
   /** Replaces the list returned by GET /seasons (newest first, like the API). */
@@ -37,6 +39,8 @@ export interface ApiMock {
   unhandled: string[];
   requestsTo(method: string, path: string): ApiRequest[];
 }
+
+export const MAGIC_LINK_URL = "https://timeshit.example/auth/magic/#t=LINK_TOKEN_123&next=install";
 
 const LOGIN_RESULT = { id: 1, username: "test_user", first_name: "Test" };
 
@@ -92,6 +96,18 @@ export async function mockApi(page: Page, options: ApiMockOptions = {}): Promise
       if (options.magic === "invalid") return json(route, 401, { detail: "unauthorized" });
       if (options.magic === "forbidden") return json(route, 403, { detail: "forbidden" });
       return json(route, 200, LOGIN_RESULT);
+    }
+    if (method === "POST" && path === "/auth/magic-link") {
+      if (options.magicLink === "unavailable") return json(route, 503, { detail: "Service Unavailable" });
+      if (options.magicLink === "throttled") {
+        return route.fulfill({
+          status: 429,
+          contentType: "application/json",
+          headers: { "Retry-After": "300" },
+          body: JSON.stringify({ detail: "Too Many Requests" }),
+        });
+      }
+      return json(route, 200, { url: MAGIC_LINK_URL });
     }
     if (method === "POST" && path === "/auth/telegram-widget") {
       if (options.widget === "forbidden") return json(route, 403, { detail: "forbidden" });

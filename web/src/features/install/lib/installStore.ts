@@ -1,5 +1,6 @@
 import type { BeforeInstallPromptEvent } from "./beforeInstallPrompt";
 import { detectPlatform, type InstallPlatform } from "./detectPlatform";
+import { isStandalone, watchStandalone } from "./standalone";
 
 export type InstallOutcome = "accepted" | "dismissed" | "unavailable";
 
@@ -10,7 +11,6 @@ export interface InstallSnapshot {
 }
 
 const SERVER_SNAPSHOT: InstallSnapshot = { platform: "other", canPrompt: false, installed: false };
-const STANDALONE_QUERY = "(display-mode: standalone)";
 
 // Module state, not component state: Chromium fires beforeinstallprompt once, possibly before any
 // component has mounted, so the listener is attached as soon as this module is evaluated in the browser.
@@ -20,11 +20,10 @@ let snapshot: InstallSnapshot | null = null;
 const listeners = new Set<() => void>();
 
 function compute(): InstallSnapshot {
-  const standalone = window.matchMedia(STANDALONE_QUERY).matches || navigator.standalone === true;
   return {
     platform: detectPlatform(navigator),
     canPrompt: deferred !== null,
-    installed: standalone || appInstalled,
+    installed: isStandalone() || appInstalled,
   };
 }
 
@@ -45,7 +44,7 @@ if (typeof window !== "undefined") {
     appInstalled = true;
     refresh();
   });
-  window.matchMedia(STANDALONE_QUERY).addEventListener("change", refresh);
+  watchStandalone(refresh);
 }
 
 export function subscribeInstall(listener: () => void): () => void {

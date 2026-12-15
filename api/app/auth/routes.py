@@ -9,7 +9,12 @@ from sqlalchemy.orm import Session
 
 from app.auth.deps import CurrentUser, authorize, client_ip, current_identity
 from app.auth.identity import Identity, unauthorized
-from app.auth.magic import consume_magic_token
+from app.auth.magic import (
+    MAGIC_NEXT_INSTALL,
+    MagicThrottled,
+    consume_magic_token,
+    issue_limited_magic_token,
+)
 from app.auth.sessions import (
     MAX_TOKEN_LEN,
     check_origin,
@@ -24,6 +29,7 @@ from app.auth.sessions import (
     set_session_cookies,
 )
 from app.auth.telegram import InitDataError, validate_widget_data
+from app.bot.texts import magic_url
 from app.db import get_session
 from app.models import AppUser, WebSession
 from app.security.rate_limit import TokenBucketLimiter, retry_after_header
@@ -67,6 +73,10 @@ class LoginResult(BaseModel):
     id: int
     username: str | None
     first_name: str | None
+
+
+class MagicLink(BaseModel):
+    url: str
 
 
 class SessionInfo(BaseModel):
@@ -127,6 +137,24 @@ def magic_login(
     telegram_id = db.scalars(select(AppUser.telegram_id).where(AppUser.id == user_id)).one()
     user = authorize(request, db, Identity(telegram_id=telegram_id))
     return _start_session(request, response, db, user)
+
+
+@router.post("/auth/magic-link")
+def issue_magic_link(request: Request, db: DbSession, user: CurrentUser) -> MagicLink:
+    # Hands an already signed-in user (Mini App or browser) a login link for the system browser,
+    # so the Home Screen app that gets installed from it opens the site and not Telegram.
+    origin = request.app.state.settings.WEBAPP_ORIGIN
+    if not origin:
+        raise HTTPException(status.HTTP_503_SERVICE_UNAVAILABLE, detail="Service Unavailable")
+    issued = issue_limited_magic_token(db, user)
+    db.commit()
+    if isinstance(issued, MagicThrottled):
+        raise HTTPException(
+            status.HTTP_429_TOO_MANY_REQUESTS,
+            detail="Too Many Requests",
+            headers={"Retry-After": retry_after_header(issued.retry_after_s)},
+        )
+    return MagicLink(url=f"{magic_url(origin, issued)}&next={MAGIC_NEXT_INSTALL}")
 
 
 @router.post("/auth/logout", status_code=status.HTTP_204_NO_CONTENT)
