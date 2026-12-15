@@ -1,5 +1,3 @@
-import json
-
 TELEGRAM_ID = 4242
 
 # (username, first_name, grams, entries): the roster of the Arena mockup, with invented names.
@@ -54,8 +52,19 @@ def keys_of(value):
             yield from keys_of(inner)
 
 
+def values_of(value):
+    if isinstance(value, dict):
+        for inner in value.values():
+            yield from values_of(inner)
+    elif isinstance(value, list):
+        for inner in value:
+            yield from values_of(inner)
+    else:
+        yield value
+
+
 def assert_no_internals(body, *, telegram_ids=()):
     assert FORBIDDEN_KEYS.isdisjoint(keys_of(body))
-    raw = json.dumps(body)
-    for tg in telegram_ids:
-        assert str(tg) not in raw
+    # Whole-value match: a short id like 4242 can appear by chance inside a random UUID handle.
+    leaked = {tg for tg in telegram_ids for v in values_of(body) if v == tg or v == str(tg)}
+    assert not leaked
