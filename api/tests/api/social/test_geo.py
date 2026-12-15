@@ -1,6 +1,5 @@
 import datetime as dt
-import math
-import random
+import uuid
 
 import pytest
 from fastapi.testclient import TestClient
@@ -11,19 +10,15 @@ from app.gamification.config import available_seasons, load_season_config
 from app.main import create_app
 from app.models import PoopEntry
 from app.routes.deps_time import get_now
-from app.services.geo import (
-    CELL_LAT_DEG,
-    CELL_SIZE_M,
-    PRIVATE_LOCATIONS,
-    cell_center,
-    lng_step_deg,
-)
+from app.services import geo as geo_svc
+from app.services.geo import PRIVATE_LOCATIONS
 from tests.api.social.support import (
     ALICE_TG,
     MILAN,
     NOW,
     ROME,
     TURIN,
+    integers_outside,
     keys_of,
     raw,
     seed,
@@ -32,7 +27,32 @@ from tests.api.social.support import (
 from tests.api.test_entries_support import Actor
 from tests.auth.helpers import FakeChecker, make_settings
 
-EARTH_RADIUS_M = 6_371_000
+POINT_KEYS = {
+    "id",
+    "author",
+    "lat",
+    "lng",
+    "occurred_at",
+    "local_date",
+    "consistency",
+    "size",
+    "location",
+    "xp",
+    "note",
+    "tags",
+}
+AUTHOR_KEYS = {"handle", "username", "first_name", "photo_url", "is_me"}
+FORBIDDEN_KEYS = {
+    "accuracy",
+    "telegram_id",
+    "user_id",
+    "entry_id",
+    "note_private",
+    "deleted_at",
+    "created_at",
+    "weight_g",
+}
+ARCHIVED = dt.datetime(2026, 5, 5, 12, 0, tzinfo=dt.UTC)
 
 
 def geo(actor: Actor, query: str = ""):
@@ -41,30 +61,8 @@ def geo(actor: Actor, query: str = ""):
     return response.json()
 
 
-def nearby(point: tuple[float, float], dlat: float = 0.0002, dlng: float = 0.0002):
-    return point[0] + dlat, point[1] + dlng
-
-
-def reference_cell(lat: float, lng: float) -> tuple[float, float]:
-    """The documented grid, written independently of the service: ~500 m cells, rows by latitude."""
-    row = math.floor(lat / CELL_LAT_DEG)
-    centre_lat = (row + 0.5) * CELL_LAT_DEG
-    step = CELL_LAT_DEG / max(math.cos(math.radians(centre_lat)), 0.01)
-    col = math.floor(lng / step)
-    return round(centre_lat, 5), round((col + 0.5) * step, 5)
-
-
-def distance_m(a: tuple[float, float], b: tuple[float, float]) -> float:
-    (la1, lo1), (la2, lo2) = (tuple(map(math.radians, p)) for p in (a, b))
-    h = (
-        math.sin((la2 - la1) / 2) ** 2
-        + math.cos(la1) * math.cos(la2) * math.sin((lo2 - lo1) / 2) ** 2
-    )
-    return 2 * EARTH_RADIUS_M * math.asin(math.sqrt(h))
-
-
-def cells_of(body) -> dict[tuple[float, float], int]:
-    return {(c["lat"], c["lng"]): c["count"] for c in body["cells"]}
+def by_id(body) -> dict[str, dict]:
+    return {p["id"]: p for p in body["points"]}
 
 
 def test_requires_authentication_and_membership(api_app, db):
@@ -89,7 +87,17 @@ def test_scope_and_season_are_validated(alice):
 
 def test_mine_is_the_callers_exact_points_newest_first(alice, bob, db):
     older = seed(db, alice, at=NOW - dt.timedelta(days=2), point=MILAN, location="lavoro")
-    newer = seed(db, alice, at=NOW - dt.timedelta(hours=1), point=ROME, location="casa")
+    newer = seed(
+        db,
+        alice,
+        at=NOW - dt.timedelta(hours=1),
+        point=ROME,
+        location="casa",
+        note="solo mia",
+        note_private=True,
+        tags=("lungo", "caffe"),
+        xp=40,
+    )
     seed(db, alice, at=NOW, point=None)
     seed(db, alice, at=NOW, point=TURIN, deleted=True)
     seed(db, alice, at=NOW, point=TURIN, year=2026)
@@ -98,205 +106,183 @@ def test_mine_is_the_callers_exact_points_newest_first(alice, bob, db):
     response = alice.get("/geo")
     assert response.headers["cache-control"] == "no-store"
     body = response.json()
-    assert set(body) == {"season", "scope", "cell_size_m", "mine", "cells"}
-    assert (body["season"], body["scope"], body["cell_size_m"]) == (2027, "mine", CELL_SIZE_M)
-    assert body["cells"] == []
-    assert [set(p) for p in body["mine"]] == [{"id", "lat", "lng", "location", "local_date"}] * 2
-    assert body["mine"][0] == {
+    assert set(body) == {"season", "scope", "points"}
+    assert (body["season"], body["scope"]) == (2027, "mine")
+    assert [p["id"] for p in body["points"]] == [str(newer.public_id), str(older.public_id)]
+    assert body["points"][0] == {
         "id": str(newer.public_id),
+        "author": {
+            "handle": body["points"][0]["author"]["handle"],
+            "username": "alice",
+            "first_name": "Alice",
+            "photo_url": "https://t.me/i/userpic/320/alice.jpg",
+            "is_me": True,
+        },
         "lat": ROME[0],
         "lng": ROME[1],
-        "location": "casa",
+        "occurred_at": "2027-03-10T09:00:00Z",
         "local_date": "2027-03-10",
+        "consistency": "normale",
+        "size": "media",
+        "location": "casa",
+        "xp": 40,
+        "note": "solo mia",
+        "tags": ["lungo", "caffe"],
     }
-    assert (body["mine"][1]["id"], body["mine"][1]["lat"]) == (str(older.public_id), MILAN[0])
     assert str(TURIN[0]) not in raw(body)
 
 
 def test_mine_follows_the_season_parameter(alice, db):
     seed(db, alice, point=MILAN)
-    seed(db, alice, point=ROME, year=2026, at=dt.datetime(2026, 6, 1, 8, 0, tzinfo=dt.UTC))
-    assert [p["lat"] for p in geo(alice, "?season=2026")["mine"]] == [ROME[0]]
-    assert [p["lat"] for p in geo(alice, "?season=2027")["mine"]] == [MILAN[0]]
+    seed(db, alice, point=ROME, year=2026, at=ARCHIVED)
+    assert [p["lat"] for p in geo(alice, "?season=2026")["points"]] == [ROME[0]]
+    assert [p["lat"] for p in geo(alice, "?season=2027")["points"]] == [MILAN[0]]
     assert geo(alice, "?season=2026")["season"] == 2026
 
 
-def test_all_never_returns_another_players_exact_coordinates(alice, bob, carol, db):
-    others = [
-        (bob, MILAN),
-        (carol, nearby(MILAN)),
-        (bob, TURIN),
-        (carol, nearby(TURIN, 0.0001, -0.0003)),
-        (bob, (41.89121, 12.49123)),
-        (carol, (41.89321, 12.49023)),
+def test_all_shows_every_members_session_at_its_exact_position(alice, bob, carol, db):
+    mine = seed(db, alice, at=NOW - dt.timedelta(hours=3), point=ROME, tags=("mia",))
+    first = seed(db, bob, at=NOW - dt.timedelta(hours=1), point=MILAN, note="pubblica", xp=33)
+    second = seed(db, carol, at=NOW - dt.timedelta(hours=2), point=(MILAN[0] + 1e-5, MILAN[1]))
+    third = seed(db, bob, at=NOW - dt.timedelta(hours=4), point=TURIN, tags=("a", "b"))
+
+    body = geo(alice, "?scope=all")
+    assert body["scope"] == "all"
+    assert [p["id"] for p in body["points"]] == [
+        str(e.public_id) for e in (first, second, mine, third)
     ]
-    for actor, point in others:
-        seed(db, actor, point=point)
-    mine = seed(db, alice, point=(40.85213, 14.26811)).public_id
-
-    body = geo(alice, "?scope=all")
-    serialized = raw(body)
-    assert len(body["cells"]) == 3
-    for _, (lat, lng) in others:
-        for value in (lat, lng):
-            for text in (repr(value), f"{value:.6f}", f"{value:.5f}", f"{value:.4f}"):
-                assert text not in serialized, text
-    assert body["mine"][0]["id"] == str(mine)
-    assert body["mine"][0]["lat"] == 40.85213
-    for cell in body["cells"]:
-        assert all((cell["lat"], cell["lng"]) != point for _, point in others)
-    assert keys_of(body["cells"]) == {"lat", "lng", "count"}
+    points = by_id(body)
+    assert (points[str(first.public_id)]["lat"], points[str(first.public_id)]["lng"]) == MILAN
+    assert points[str(second.public_id)]["lat"] == MILAN[0] + 1e-5
+    assert points[str(first.public_id)]["note"] == "pubblica"
+    assert points[str(first.public_id)]["xp"] == 33
+    assert points[str(third.public_id)]["tags"] == ["a", "b"]
+    assert points[str(first.public_id)]["author"]["username"] == "bob"
+    assert points[str(first.public_id)]["author"]["is_me"] is False
+    assert points[str(mine.public_id)]["author"]["is_me"] is True
+    assert points[str(mine.public_id)]["tags"] == ["mia"]
 
 
-def test_cells_are_centres_of_a_roughly_500_m_grid(alice, bob, carol, db):
-    first, second = nearby(MILAN), nearby(MILAN, 0.0003, 0.0004)
-    assert reference_cell(*first) == reference_cell(*second) == reference_cell(*MILAN)
-    seed(db, bob, point=first)
-    seed(db, carol, point=second)
-    seed(db, carol, point=MILAN)
+def test_the_author_handle_is_opaque_and_stable(alice, bob, db):
+    seed(db, bob, point=MILAN)
     seed(db, bob, point=ROME)
-    seed(db, carol, point=ROME)
-
-    cells = cells_of(geo(alice, "?scope=all"))
-    assert cells == {reference_cell(*MILAN): 3, reference_cell(*ROME): 2}
-    for point in (MILAN, ROME):
-        assert distance_m(point, reference_cell(*point)) < CELL_SIZE_M
-
-
-def test_neighbouring_cells_stay_apart(alice, bob, carol, db):
-    far = (MILAN[0] + 0.012, MILAN[1])
-    assert reference_cell(*far) != reference_cell(*MILAN)
-    for point in (MILAN, far):
-        seed(db, bob, point=point)
-        seed(db, carol, point=point)
-    assert set(cells_of(geo(alice, "?scope=all"))) == {reference_cell(*MILAN), reference_cell(*far)}
+    handles = {p["author"]["handle"] for p in geo(alice, "?scope=all")["points"]}
+    assert len(handles) == 1
+    handle = handles.pop()
+    assert str(uuid.UUID(handle)) == handle
+    assert str(bob.telegram_id) not in handle
+    assert handle not in (str(bob.user_id), str(alice.user_id))
 
 
-def test_sql_grid_matches_the_documented_one_across_latitudes(alice, bob, carol, db):
-    rng = random.Random(7)
-    points = [(rng.uniform(-80, 80), rng.uniform(-179, 179)) for _ in range(60)]
-    points += [(89.99999, 10.0), (-89.99999, -10.0), (0.0, 0.0), (-0.0001, -0.0001)]
-    for point in points:
-        seed(db, bob, point=point)
-        seed(db, carol, point=point)
-    body = geo(alice, "?scope=all")
-    expected = {}
-    for point in points:
-        centre = reference_cell(*point)
-        expected[centre] = expected.get(centre, 0) + 2
-    assert cells_of(body) == expected
-    for lat, lng in cells_of(body):
-        assert -90 <= lat <= 90 and -180 <= lng <= 180
-
-
-def test_cell_centre_is_a_function_of_the_cell_alone():
-    lat, lng = cell_center(10103, 1431)
-    assert (lat, lng) == (round(10103.5 * CELL_LAT_DEG, 5), round(1431.5 * lng_step_deg(lat), 5))
-    assert cell_center(20000, 0)[0] == 90.0
-    assert abs(cell_center(0, 10**9)[1]) == 180.0
-
-
-@pytest.mark.parametrize("home", ["casa", "ospite"])
-def test_other_players_homes_are_left_out_entirely(alice, bob, carol, db, home):
+@pytest.mark.parametrize("home", PRIVATE_LOCATIONS)
+def test_other_players_homes_are_absent_from_the_group_map(alice, bob, carol, db, home):
     seed(db, bob, point=MILAN, location=home)
     seed(db, carol, point=MILAN, location=home)
-    seed(db, bob, point=nearby(MILAN), location=home)
-    assert geo(alice, "?scope=all")["cells"] == []
-    assert geo(alice, "?scope=all&season=2026")["cells"] == []
+    seed(db, bob, point=ROME, location=home, year=2026, at=ARCHIVED)
+    kept = seed(db, bob, point=TURIN, location="lavoro")
+    body = geo(alice, "?scope=all")
+    assert [p["id"] for p in body["points"]] == [str(kept.public_id)]
+    assert geo(alice, "?scope=all&season=2026")["points"] == []
 
 
-def test_a_home_entry_does_not_count_towards_a_neighbouring_cell_threshold(alice, bob, carol, db):
-    seed(db, bob, point=MILAN, location="lavoro")
-    seed(db, carol, point=nearby(MILAN), location="casa")
-    assert geo(alice, "?scope=all")["cells"] == []
-    seed(db, carol, point=nearby(MILAN), location="pubblico")
-    assert cells_of(geo(alice, "?scope=all")) == {reference_cell(*MILAN): 2}
-
-
-def test_own_home_entries_stay_visible_to_their_owner(alice, db):
+def test_own_homes_stay_visible_to_their_owner_in_both_scopes(alice, bob, db):
     seed(db, alice, point=MILAN, location="casa")
     seed(db, alice, point=ROME, location="ospite")
+    seed(db, bob, point=TURIN, location="casa")
+    for query in ("", "?scope=all"):
+        body = geo(alice, query)
+        assert sorted(p["location"] for p in body["points"]) == ["casa", "ospite"]
+        assert all(p["author"]["is_me"] for p in body["points"])
+
+
+def test_other_players_private_notes_are_null_and_the_callers_own_are_shown(alice, bob, db):
+    secret = seed(db, bob, point=MILAN, note="segreto di bob", note_private=True)
+    public = seed(db, bob, point=ROME, note="nota di bob")
+    mine_private = seed(db, alice, point=TURIN, note="segreto di alice", note_private=True)
+    mine_public = seed(db, alice, point=TURIN, note="nota di alice")
+    nothing = seed(db, bob, point=MILAN, note=None)
+
     body = geo(alice, "?scope=all")
-    assert sorted(p["location"] for p in body["mine"]) == ["casa", "ospite"]
-    assert body["cells"] == []
+    points = by_id(body)
+    assert points[str(secret.public_id)]["note"] is None
+    assert points[str(public.public_id)]["note"] == "nota di bob"
+    assert points[str(nothing.public_id)]["note"] is None
+    assert points[str(mine_private.public_id)]["note"] == "segreto di alice"
+    assert points[str(mine_public.public_id)]["note"] == "nota di alice"
+    assert "segreto di bob" not in raw(body)
+
+    from_bob = by_id(geo(bob, "?scope=all"))
+    assert from_bob[str(secret.public_id)]["note"] == "segreto di bob"
+    assert from_bob[str(mine_private.public_id)]["note"] is None
+    assert "segreto di alice" not in raw(from_bob)
 
 
-def test_a_cell_needs_two_distinct_players(alice, bob, carol, db):
-    seed(db, bob, point=TURIN)
-    assert geo(alice, "?scope=all")["cells"] == []
-    for _ in range(4):
-        seed(db, bob, point=nearby(TURIN))
-    assert geo(alice, "?scope=all")["cells"] == []
-
-    seed(db, carol, point=nearby(TURIN, 0.0001, 0.0001))
-    assert cells_of(geo(alice, "?scope=all")) == {reference_cell(*TURIN): 6}
-
-
-def test_the_callers_own_entries_never_prop_up_a_cell(alice, bob, carol, db):
-    seed(db, alice, point=MILAN)
-    seed(db, bob, point=nearby(MILAN))
-    body = geo(alice, "?scope=all")
-    assert body["cells"] == []
-    assert len(body["mine"]) == 1
-
-    seed(db, carol, point=nearby(MILAN, 0.0001, 0.0001))
-    seed(db, alice, point=nearby(MILAN, 0.0002, 0.0001))
-    assert cells_of(geo(alice, "?scope=all")) == {reference_cell(*MILAN): 2}
-    assert len(geo(alice, "?scope=all")["mine"]) == 2
-    assert cells_of(geo(bob, "?scope=all")) == {reference_cell(*MILAN): 3}
+def test_the_response_carries_no_accuracy_no_telegram_id_and_no_numeric_id(alice, bob, carol, db):
+    seed(db, bob, point=MILAN, accuracy=98765, note="x", note_private=True)
+    seed(db, carol, point=ROME, accuracy=98766, tags=("t",))
+    seed(db, alice, point=TURIN, accuracy=98767)
+    for query in ("", "?scope=all"):
+        body = geo(alice, query)
+        text = raw(body)
+        assert body["points"]
+        assert keys_of(body["points"]) == POINT_KEYS | AUTHOR_KEYS
+        assert FORBIDDEN_KEYS.isdisjoint(keys_of(body))
+        assert integers_outside(body, {"xp", "season"}) == []
+        for person in (alice, bob, carol):
+            assert str(person.telegram_id) not in text
 
 
-def test_deleted_and_coordinate_less_entries_do_not_count(alice, bob, carol, db):
-    seed(db, bob, point=TURIN)
-    seed(db, carol, point=nearby(TURIN), deleted=True)
+def test_io_scope_returns_only_the_callers_points(alice, bob, carol, db):
+    mine = seed(db, alice, point=MILAN)
+    seed(db, bob, point=ROME)
+    seed(db, carol, point=TURIN)
+    for query in ("", "?scope=mine"):
+        body = geo(alice, query)
+        assert body["scope"] == "mine"
+        assert [p["id"] for p in body["points"]] == [str(mine.public_id)]
+    assert len(geo(alice, "?scope=all")["points"]) == 3
+
+
+def test_deleted_and_coordinate_less_entries_are_absent(alice, bob, carol, db):
+    kept = seed(db, bob, point=TURIN)
+    seed(db, carol, point=ROME, deleted=True)
     seed(db, carol, point=None)
-    assert geo(alice, "?scope=all")["cells"] == []
+    seed(db, alice, point=MILAN, deleted=True)
+    assert [p["id"] for p in geo(alice, "?scope=all")["points"]] == [str(kept.public_id)]
 
 
-def test_cells_are_per_season(alice, bob, carol, db):
-    old = dt.datetime(2026, 5, 5, 12, 0, tzinfo=dt.UTC)
-    seed(db, bob, point=ROME, year=2026, at=old)
-    seed(db, carol, point=nearby(ROME), year=2026, at=old)
-    assert geo(alice, "?scope=all")["cells"] == []
-    assert cells_of(geo(alice, "?scope=all&season=2026")) == {reference_cell(*ROME): 2}
+def test_points_are_per_season(alice, bob, db):
+    old = seed(db, bob, point=ROME, year=2026, at=ARCHIVED)
+    current = seed(db, bob, point=MILAN)
+    assert [p["id"] for p in geo(alice, "?scope=all")["points"]] == [str(current.public_id)]
+    assert [p["id"] for p in geo(alice, "?scope=all&season=2026")["points"]] == [str(old.public_id)]
 
 
 def test_former_members_leave_the_running_season_but_stay_in_archived_ones(alice, bob, carol, db):
-    old = dt.datetime(2026, 5, 5, 12, 0, tzinfo=dt.UTC)
     seed(db, bob, point=ROME)
-    seed(db, carol, point=nearby(ROME))
-    seed(db, bob, point=ROME, year=2026, at=old)
-    seed(db, carol, point=nearby(ROME), year=2026, at=old)
-    assert cells_of(geo(alice, "?scope=all")) == {reference_cell(*ROME): 2}
+    carol_now = seed(db, carol, point=MILAN)
+    carol_then = seed(db, carol, point=TURIN, year=2026, at=ARCHIVED)
+    bob_then = seed(db, bob, point=ROME, year=2026, at=ARCHIVED)
+    assert len(geo(alice, "?scope=all")["points"]) == 2
 
-    set_member(db, carol.user_id, False)
-    assert geo(alice, "?scope=all")["cells"] == []
-    assert cells_of(geo(alice, "?scope=all&season=2026")) == {reference_cell(*ROME): 2}
+    set_member(db, bob.user_id, False)
+    running = geo(alice, "?scope=all")
+    assert [p["id"] for p in running["points"]] == [str(carol_now.public_id)]
+    archived = geo(alice, "?scope=all&season=2026")
+    assert {p["id"] for p in archived["points"]} == {
+        str(carol_then.public_id),
+        str(bob_then.public_id),
+    }
 
 
-def test_cells_carry_no_time_identity_or_entry_data(alice, bob, carol, db):
-    seed(db, bob, point=MILAN, note="top secret", tags=("segreto",), accuracy=12)
-    seed(db, carol, point=nearby(MILAN), note="altro", note_private=True)
-    body = geo(alice, "?scope=all")
-    assert len(body["cells"]) == 1
-    assert set(body["cells"][0]) == {"lat", "lng", "count"}
-    serialized = raw(body)
-    for needle in (
-        "top secret",
-        "segreto",
-        "altro",
-        str(bob.telegram_id),
-        str(carol.telegram_id),
-        "Bob",
-        "Carol",
-        "bob",
-        "carol",
-        "2027-03",
-    ):
-        assert needle not in serialized
-    assert {"handle", "username", "first_name", "occurred_at", "user_id", "id"}.isdisjoint(
-        keys_of(body["cells"])
-    )
+def test_the_cap_keeps_the_newest_points(alice, bob, db, monkeypatch):
+    monkeypatch.setattr(geo_svc, "MAX_ROWS", 3)
+    entries = [
+        seed(db, bob if n % 2 else alice, at=NOW - dt.timedelta(hours=n), point=MILAN)
+        for n in range(6)
+    ]
+    ids = [p["id"] for p in geo(alice, "?scope=all")["points"]]
+    assert ids == [str(e.public_id) for e in entries[:3]]
 
 
 def test_nothing_is_modified_by_reading(alice, bob, carol, db):

@@ -1,33 +1,35 @@
 import uuid
-from datetime import date
+from datetime import date, datetime
 from typing import Literal
 
 from pydantic import BaseModel
+
+from app.schemas.feed import FeedAuthorOut
 
 GeoScope = Literal["mine", "all"]
 
 
 class GeoPointOut(BaseModel):
-    """One of the caller's own entries, at its exact position. Only its owner ever sees this."""
+    """A session at its exact position. Carries no accuracy and no internal identifier.
+
+    `note` is null for another player's private note; the caller's own is theirs to read.
+    """
 
     id: uuid.UUID
+    author: FeedAuthorOut
     lat: float
     lng: float
-    location: str
+    occurred_at: datetime
     local_date: date
-
-
-class GeoCellOut(BaseModel):
-    """Other players on the grid: the cell centre and how many entries fall in it, nothing else."""
-
-    lat: float
-    lng: float
-    count: int
+    consistency: str
+    size: str
+    location: str
+    xp: int
+    note: str | None
+    tags: list[str]
 
 
 class GeoOut(BaseModel):
     season: int
     scope: GeoScope
-    cell_size_m: int
-    mine: list[GeoPointOut]
-    cells: list[GeoCellOut]
+    points: list[GeoPointOut]

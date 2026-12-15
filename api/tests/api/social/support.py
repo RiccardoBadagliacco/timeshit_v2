@@ -117,3 +117,22 @@ def keys_of(value: object) -> set[str]:
     if isinstance(value, list):
         return {k for v in value for k in keys_of(v)}
     return set()
+
+
+def integers_outside(value: object, allowed: set[str]) -> list[tuple[str, int]]:
+    found: list[tuple[str, int]] = []
+
+    def walk(node: object, key: str) -> None:
+        if isinstance(node, bool):
+            return
+        if isinstance(node, int) and key not in allowed:
+            found.append((key, node))
+        elif isinstance(node, dict):
+            for k, v in node.items():
+                walk(v, k)
+        elif isinstance(node, list):
+            for v in node:
+                walk(v, key)
+
+    walk(value, "")
+    return found

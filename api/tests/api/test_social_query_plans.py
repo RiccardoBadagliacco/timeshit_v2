@@ -176,27 +176,36 @@ def test_geo_costs_the_same_queries_whatever_the_group_size(
         client.get("/geo?scope=all", headers=auth())
         sql_log.clear()
         assert client.get("/geo?scope=all", headers=auth()).status_code == 200
-        counts.append(len(_domain(sql_log)))
-    assert counts == [3, 3]
+        counts.append(_tables(sql_log))
+    assert counts == [["season", "poop_entry"]] * 2
     sql_log.clear()
     client.get("/geo?scope=mine", headers=auth())
-    assert len(_domain(sql_log)) == 2
+    assert _tables(sql_log) == ["season", "poop_entry"]
 
 
-def test_geo_cells_are_one_aggregate_pass_over_the_season(
+def test_geo_points_are_one_season_scoped_index_scan_joined_to_their_authors(
     client, auth, migrated_session, caller, sql_log
 ):
     _populate(migrated_session, 40)
     client.get("/geo?scope=all", headers=auth())
     sql_log.clear()
     body = client.get("/geo?scope=all", headers=auth()).json()
-    assert body["cells"]
-    cells = [q for q in _domain(sql_log) if "GROUP BY" in q[0]]
-    assert len(cells) == 1
-    sql = cells[0][0]
-    assert "count(DISTINCT" in sql and "HAVING" in sql
-    nodes = _explain(migrated_session, *cells[0])
+    assert body["points"]
+    points = [q for q in _domain(sql_log) if "FROM poop_entry" in q[0]]
+    assert len(points) == 1
+    sql = points[0][0]
+    assert "JOIN app_user" in sql and "LIMIT" in sql and "deleted_at IS NULL" in sql
+    assert "ORDER BY poop_entry.occurred_at DESC, poop_entry.id DESC" in sql
+    assert "note_private" in sql and "accuracy" not in sql
+    assert "poop_entry.season_id =" in sql
+    # Every row sits in one season, so left alone the planner may rightly scan the table; with
+    # scans off the query must be able to reach poop_entry through its partial indexes alone.
+    with _seqscan_off(migrated_session):
+        nodes = _explain(migrated_session, *points[0])
     assert [n["Relation Name"] for n in nodes if n.get("Relation Name") == "poop_entry"] == [
         "poop_entry"
     ]
-    assert "Nested Loop" not in {n["Node Type"] for n in nodes}
+    assert not any(
+        n["Node Type"] == "Seq Scan" and n.get("Relation Name") == "poop_entry" for n in nodes
+    )
+    assert any(i.startswith("ix_poop_entry_") for i in _indexes_used(nodes))

@@ -19,6 +19,7 @@ from tests.api.social.support import (
     ROME,
     add_reaction,
     feed,
+    integers_outside,
     keys_of,
     raw,
     react,
@@ -48,25 +49,6 @@ ALLOWED_INTEGER_KEYS = {"xp", "count", "season"}
 
 def hour(n: int) -> dt.datetime:
     return NOW - dt.timedelta(hours=n)
-
-
-def integers_outside(value: object, allowed: set[str]) -> list[tuple[str, int]]:
-    found: list[tuple[str, int]] = []
-
-    def walk(node: object, key: str) -> None:
-        if isinstance(node, bool):
-            return
-        if isinstance(node, int) and key not in allowed:
-            found.append((key, node))
-        elif isinstance(node, dict):
-            for k, v in node.items():
-                walk(v, k)
-        elif isinstance(node, list):
-            for v in node:
-                walk(v, key)
-
-    walk(value, "")
-    return found
 
 
 def ids(body) -> list[str]:
