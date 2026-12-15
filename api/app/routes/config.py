@@ -42,7 +42,6 @@ def get_config(
         timezone=cfg.timezone,
         base_xp=cfg.base_xp,
         default_weight_g=cfg.default_weight_g,
-        water_goal_ml=cfg.water_goal_ml,
         consistency=_categories(cfg.consistency),
         size=_sizes(cfg.size),
         shape=_categories(cfg.shape),

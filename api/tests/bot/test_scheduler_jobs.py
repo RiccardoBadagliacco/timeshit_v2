@@ -11,8 +11,7 @@ from sqlalchemy import select, text
 from sqlalchemy.orm import Session
 
 from app.bot import scheduler
-from app.models import AppUser, Outbox, PoopEntry, ReminderLog, ReminderPref, Season, WaterLog
-from app.models.water import MAX_WATER_LOG_ML
+from app.models import AppUser, Outbox, PoopEntry, ReminderLog, ReminderPref, Season
 from app.services import reminder_rules as rules
 from tests.bot.conftest import add_entry, add_user
 
@@ -23,7 +22,6 @@ Sessions = Callable[[], Session]
 GOLDEN = dt.datetime(2027, 3, 10, 9, 0, tzinfo=UTC)
 ELEVEN = dt.datetime(2027, 3, 10, 10, 0, tzinfo=UTC)
 SUNDAY = dt.datetime(2027, 3, 14, 20, 0, tzinfo=UTC)
-GOAL = 2000
 
 
 def outbox(sessions: Sessions, kind: str | None = None) -> list[Outbox]:
@@ -45,18 +43,6 @@ def logged(sessions: Sessions) -> list[tuple[int, str, str]]:
 def prefs(sessions: Sessions, user_id: int, **fields) -> None:
     with sessions() as session:
         session.add(ReminderPref(user_id=user_id, **fields))
-        session.commit()
-
-
-def drink(sessions: Sessions, user_id: int, ml: int, at: dt.datetime) -> None:
-    with sessions() as session:
-        season = session.scalar(select(Season).where(Season.starts_at <= at, Season.ends_at > at))
-        while ml > 0:
-            part = min(ml, MAX_WATER_LOG_ML)
-            session.add(
-                WaterLog(user_id=user_id, season_id=season.id, occurred_at=at, amount_ml=part)
-            )
-            ml -= part
         session.commit()
 
 
@@ -259,31 +245,9 @@ def test_without_an_explicit_time_the_clock_decides(sessions, users):
 # water
 
 
-@pytest.mark.parametrize(
-    ("hour", "ml", "behind"),
-    [
-        (9, 153, True),
-        (9, 154, False),
-        (11, 461, True),
-        (11, 462, False),
-        (15, 1076, True),
-        (15, 1077, False),
-        (21, 1999, True),
-        (21, 2000, False),
-        (21, 2600, False),
-        (8, 0, False),
-        (7, 0, False),
-        (23, 1999, True),
-        (23, 2000, False),
-    ],
-)
-def test_the_pace_math_at_the_slot_edges(hour, ml, behind):
-    assert rules.is_behind(ml, GOAL, hour) is behind
-
-
-def test_water_goes_only_to_those_under_the_pace_at_the_slot(sessions, users):
-    drink(sessions, users["a"], 461, ELEVEN - dt.timedelta(hours=1))
-    drink(sessions, users["b"], 462, ELEVEN - dt.timedelta(hours=1))
+def test_water_goes_to_every_member_with_the_switch_on(sessions, users):
+    add_entry(sessions, users["a"], now=ELEVEN - dt.timedelta(hours=1))
+    prefs(sessions, users["b"], water=False)
 
     assert scheduler.water(sessions, ELEVEN) == 2
 
@@ -293,24 +257,38 @@ def test_water_goes_only_to_those_under_the_pace_at_the_slot(sessions, users):
         "user_id": users["a"],
         "slot": "2027-03-10T11",
         "due_at": ELEVEN.isoformat(),
-        "goal_ml": GOAL,
     }
 
 
-def test_several_drinks_add_up_and_yesterdays_do_not_count(sessions, users):
-    for ml in (200, 262):
-        drink(sessions, users["a"], ml, ELEVEN - dt.timedelta(hours=2))
-    drink(sessions, users["b"], 1900, ELEVEN - dt.timedelta(days=1))
+def test_water_is_queued_as_one_dm_per_enabled_reachable_member_never_for_the_group(
+    sessions, users
+):
+    blocked = add_user(sessions, telegram_id=200)
+    outsider = add_user(sessions, telegram_id=201)
+    prefs(sessions, users["a"], water=False)
+    prefs(sessions, blocked, dm_blocked_at=ELEVEN - dt.timedelta(days=1))
+    set_member(sessions, outsider, False)
 
-    scheduler.water(sessions, ELEVEN)
+    assert scheduler.water(sessions, ELEVEN) == 2
 
+    rows = outbox(sessions, "water")
+    assert sorted(r.payload["user_id"] for r in rows) == sorted([users["b"], users["c"]])
+    assert all(r.kind == "water" and r.payload["user_id"] is not None for r in rows)
+    assert all("chat_id" not in r.payload for r in rows)
+    assert {(uid, slot) for uid, k, slot in logged(sessions) if k == "water"} == {
+        (users["b"], "2027-03-10T11"),
+        (users["c"], "2027-03-10T11"),
+    }
+
+
+def test_a_user_with_the_switch_off_gets_no_water_at_any_slot(sessions, users):
+    prefs(sessions, users["a"], water=False)
+    for hour in rules.WATER_HOURS:
+        scheduler.water(
+            sessions, rules.rome_at(dt.date(2027, 3, 10), hour) + dt.timedelta(minutes=2)
+        )
     assert {r.payload["user_id"] for r in outbox(sessions, "water")} == {users["b"], users["c"]}
-
-
-def test_a_drink_after_midnight_in_rome_belongs_to_the_new_day(sessions, users):
-    drink(sessions, users["a"], 1900, dt.datetime(2027, 3, 9, 23, 10, tzinfo=UTC))
-    scheduler.water(sessions, dt.datetime(2027, 3, 10, 8, 0, tzinfo=UTC))
-    assert users["a"] not in {r.payload["user_id"] for r in outbox(sessions, "water")}
+    assert len(outbox(sessions, "water")) == 2 * len(rules.WATER_HOURS)
 
 
 def test_every_slot_of_the_day_is_its_own_reminder(sessions, users):
@@ -329,7 +307,7 @@ def test_only_the_seven_slot_hours_queue_anything(sessions, users, hour):
     assert queued == (3 if hour in rules.WATER_HOURS else 0)
 
 
-def test_water_runs_twice_without_doubling_and_at_8_nobody_is_behind(sessions, users):
+def test_water_runs_twice_without_doubling(sessions, users):
     assert scheduler.water(sessions, ELEVEN) == 3
     assert scheduler.water(sessions, ELEVEN + dt.timedelta(minutes=3)) == 0
     assert len(outbox(sessions, "water")) == 3

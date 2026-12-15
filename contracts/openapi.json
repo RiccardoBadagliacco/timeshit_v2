@@ -957,10 +957,6 @@
           "timezone": {
             "title": "Timezone",
             "type": "string"
-          },
-          "water_goal_ml": {
-            "title": "Water Goal Ml",
-            "type": "integer"
           }
         },
         "required": [
@@ -968,7 +964,6 @@
           "timezone",
           "base_xp",
           "default_weight_g",
-          "water_goal_ml",
           "consistency",
           "size",
           "shape",
@@ -3273,43 +3268,6 @@
         "title": "WallTotalsOut",
         "type": "object"
       },
-      "WaterAdd": {
-        "description": "Body of POST /water. Identity and time are the server's, so unknown fields are dropped.",
-        "properties": {
-          "amount_ml": {
-            "default": 250,
-            "maximum": 1500.0,
-            "minimum": 1.0,
-            "title": "Amount Ml",
-            "type": "integer"
-          }
-        },
-        "title": "WaterAdd",
-        "type": "object"
-      },
-      "WaterToday": {
-        "properties": {
-          "consumed_ml": {
-            "title": "Consumed Ml",
-            "type": "integer"
-          },
-          "glasses": {
-            "title": "Glasses",
-            "type": "integer"
-          },
-          "goal_ml": {
-            "title": "Goal Ml",
-            "type": "integer"
-          }
-        },
-        "required": [
-          "consumed_ml",
-          "goal_ml",
-          "glasses"
-        ],
-        "title": "WaterToday",
-        "type": "object"
-      },
       "WrappedOut": {
         "description": "Yearly recap of the caller. Day, month and hour are Europe/Rome local time.",
         "properties": {
@@ -4781,126 +4739,6 @@
         "summary": "Get Wall",
         "tags": [
           "wall"
-        ]
-      }
-    },
-    "/water": {
-      "post": {
-        "operationId": "add_water_water_post",
-        "parameters": [
-          {
-            "description": "Optional UUID against double taps: the same (user, key) gets the first response back for 10 minutes. Kept in process memory, so it only holds on a single worker.",
-            "in": "header",
-            "name": "Idempotency-Key",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "format": "uuid",
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "description": "Optional UUID against double taps: the same (user, key) gets the first response back for 10 minutes. Kept in process memory, so it only holds on a single worker.",
-              "title": "Idempotency-Key"
-            }
-          }
-        ],
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "anyOf": [
-                  {
-                    "$ref": "#/components/schemas/WaterAdd"
-                  },
-                  {
-                    "type": "null"
-                  }
-                ],
-                "title": "Body"
-              }
-            }
-          }
-        },
-        "responses": {
-          "201": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/WaterToday"
-                }
-              }
-            },
-            "description": "Successful Response"
-          },
-          "422": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
-                }
-              }
-            },
-            "description": "Validation Error"
-          }
-        },
-        "summary": "Add Water",
-        "tags": [
-          "water"
-        ]
-      }
-    },
-    "/water/last": {
-      "delete": {
-        "operationId": "undo_water_water_last_delete",
-        "responses": {
-          "200": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/WaterToday"
-                }
-              }
-            },
-            "description": "Successful Response"
-          },
-          "404": {
-            "description": "nothing_to_undo: no drink logged today"
-          },
-          "409": {
-            "description": "season_closed: no season is running"
-          },
-          "503": {
-            "description": "write_busy: retry after Retry-After"
-          }
-        },
-        "summary": "Undo Water",
-        "tags": [
-          "water"
-        ]
-      }
-    },
-    "/water/today": {
-      "get": {
-        "operationId": "water_today_water_today_get",
-        "responses": {
-          "200": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/WaterToday"
-                }
-              }
-            },
-            "description": "Successful Response"
-          }
-        },
-        "summary": "Water Today",
-        "tags": [
-          "water"
         ]
       }
     },

@@ -220,7 +220,6 @@ class SeasonConfig(_Strict):
     location: dict[str, Category]
     default_weight_g: int = Field(default=180, gt=0)
     level_curve: LevelCurve = LevelCurve()
-    water_goal_ml: int = Field(default=2000, gt=0)
     bucket: BucketConfig
     legacy: LegacyInfo | None = None
     achievements: list[AchievementDef]

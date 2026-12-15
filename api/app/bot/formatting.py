@@ -7,6 +7,7 @@ from collections.abc import Mapping
 from typing import Any
 
 from app.gamification.config import Category, SeasonConfig
+from app.services.reminder_rules import WATER_HOURS
 
 NAME_MAX = 64
 NOTE_MAX = 280
@@ -104,10 +105,6 @@ def kg(grams: int) -> str:
     return _decimal(grams / 1000)
 
 
-def litres(ml: int) -> str:
-    return _decimal(ml / 1000)
-
-
 def _team(name: object) -> str:
     label = clean(name, NAME_MAX)
     return esc(label if label.lower().startswith("squadra ") else f"Squadra {label}", NAME_MAX + 8)
@@ -117,10 +114,42 @@ def _count(n: int, one: str, many: str) -> str:
     return f"{n} {one if n == 1 else many}"
 
 
-def water_text(*, drunk_ml: int, goal_ml: int) -> str:
-    return (
-        f"Bevi, campione: sei a {litres(drunk_ml)} L su {litres(goal_ml)} L. Un bicchiere adesso."
-    )
+WATER_LINES = {
+    9: ("Si parte: un bicchiere prima di tutto.", "Il primo sorso della giornata, campione."),
+    11: (
+        "Un bicchiere adesso, il trono ringrazia.",
+        "Idratazione = produzione. Fai il pieno, campione.",
+    ),
+    13: ("Pranzo? Prima un bicchiere.", "La digestione inizia dal rubinetto."),
+    15: ("Calo del pomeriggio: acqua, non caffè.", "Un bicchiere e torni in forma."),
+    17: ("Ultimo sprint: un bicchiere.", "Il secchio comune conta su di te."),
+    19: (
+        "Aperitivo? Intanto un bicchiere d'acqua.",
+        "Prima l'acqua, poi tutto il resto.",
+    ),
+    21: ("L'ultimo della giornata.", "Domani il trono ti aspetta. Buonanotte, campione."),
+}
+WATER_FALLBACK_HOUR = 11
+WATER_DAY_LITRES = 2
+
+
+def water_text(hour: int) -> str:
+    """The nudge of the slot at `hour` (Rome), with the day's step toward 2 L.
+
+    The step comes from the slot alone, not from anything the user drank. An hour with no slot
+    reads like the 11:00 one and shows no step.
+    """
+    line, tail = WATER_LINES.get(hour) or WATER_LINES[WATER_FALLBACK_HOUR]
+    header = f"💧 <b>ORA DELL'ACQUA</b> · {hour:02d}:00"
+    quote = f"<blockquote><i>{line}</i></blockquote>"
+    if hour not in WATER_HOURS:
+        return f"{header}\n\n{quote}\n{tail}"
+    total = len(WATER_HOURS)
+    step = WATER_HOURS.index(hour) + 1
+    litres = f"{WATER_DAY_LITRES * step / total:.1f}".replace(".", ",")
+    bar = "▰" * step + "▱" * (total - step)
+    progress = f"<code>{bar}</code>  <b>{step}/{total}</b> · {litres} L su {WATER_DAY_LITRES} L"
+    return f"{header}\n\n{quote}\n{progress}\n{tail}"
 
 
 def overtake_text(*, name: str, rank: int, gap_g: int) -> str:

@@ -11,7 +11,6 @@ READS = [
 ]
 WRITES = [
     ("PUT", "/reminders", REMINDERS_BODY),
-    ("DELETE", "/water/last", None),
 ]
 
 
@@ -29,6 +28,13 @@ def test_reads_need_authentication(client, url):
 @pytest.mark.parametrize(("method", "url", "body"), WRITES)
 def test_writes_need_authentication(client, method, url, body):
     assert _call(client, method, url, body).status_code == 401
+
+
+@pytest.mark.parametrize(
+    ("method", "url"), [("GET", "/water/today"), ("POST", "/water"), ("DELETE", "/water/last")]
+)
+def test_water_tracking_routes_are_gone(client, auth, method, url):
+    assert client.request(method, url, headers=auth()).status_code == 404
 
 
 def test_unknown_season_param_is_validated(client, auth):

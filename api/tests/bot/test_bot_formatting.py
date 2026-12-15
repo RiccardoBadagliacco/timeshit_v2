@@ -155,3 +155,76 @@ def test_app_button_opens_the_mini_app_as_a_web_app():
     button = texts.app_keyboard("https://timeshit.example").inline_keyboard[0][0]
     assert button.web_app is not None
     assert button.web_app.url == "https://timeshit.example/wc/"
+
+
+WATER_SLOTS = {
+    9: ("Si parte: un bicchiere prima di tutto.", "Il primo sorso della giornata, campione."),
+    11: (
+        "Un bicchiere adesso, il trono ringrazia.",
+        "Idratazione = produzione. Fai il pieno, campione.",
+    ),
+    13: ("Pranzo? Prima un bicchiere.", "La digestione inizia dal rubinetto."),
+    15: ("Calo del pomeriggio: acqua, non caffè.", "Un bicchiere e torni in forma."),
+    17: ("Ultimo sprint: un bicchiere.", "Il secchio comune conta su di te."),
+    19: (
+        "Aperitivo? Intanto un bicchiere d'acqua.",
+        "Prima l'acqua, poi tutto il resto.",
+    ),
+    21: ("L'ultimo della giornata.", "Domani il trono ti aspetta. Buonanotte, campione."),
+}
+
+
+WATER_PROGRESS = {
+    9: "<code>▰▱▱▱▱▱▱</code>  <b>1/7</b> · 0,3 L su 2 L",
+    11: "<code>▰▰▱▱▱▱▱</code>  <b>2/7</b> · 0,6 L su 2 L",
+    13: "<code>▰▰▰▱▱▱▱</code>  <b>3/7</b> · 0,9 L su 2 L",
+    15: "<code>▰▰▰▰▱▱▱</code>  <b>4/7</b> · 1,1 L su 2 L",
+    17: "<code>▰▰▰▰▰▱▱</code>  <b>5/7</b> · 1,4 L su 2 L",
+    19: "<code>▰▰▰▰▰▰▱</code>  <b>6/7</b> · 1,7 L su 2 L",
+    21: "<code>▰▰▰▰▰▰▰</code>  <b>7/7</b> · 2,0 L su 2 L",
+}
+
+
+@pytest.mark.parametrize(("hour", "pair"), WATER_SLOTS.items())
+def test_water_text_renders_the_pair_and_the_step_of_its_slot(hour, pair):
+    line, tail = pair
+    assert formatting.water_text(hour) == (
+        f"💧 <b>ORA DELL'ACQUA</b> · {hour:02d}:00\n\n"
+        f"<blockquote><i>{line}</i></blockquote>\n"
+        f"{WATER_PROGRESS[hour]}\n"
+        f"{tail}"
+    )
+
+
+def test_water_text_shows_the_first_a_middle_and_the_last_step():
+    first, middle, last = (formatting.water_text(h).splitlines()[3] for h in (9, 15, 21))
+    assert first == "<code>▰▱▱▱▱▱▱</code>  <b>1/7</b> · 0,3 L su 2 L"
+    assert middle == "<code>▰▰▰▰▱▱▱</code>  <b>4/7</b> · 1,1 L su 2 L"
+    assert last == "<code>▰▰▰▰▰▰▰</code>  <b>7/7</b> · 2,0 L su 2 L"
+
+
+def test_water_slots_are_exactly_the_scheduler_hours():
+    from app.services import reminder_rules as rules
+
+    assert tuple(WATER_SLOTS) == tuple(WATER_PROGRESS) == rules.WATER_HOURS
+    assert len({formatting.water_text(h) for h in rules.WATER_HOURS}) == len(rules.WATER_HOURS)
+
+
+@pytest.mark.parametrize("hour", [0, 8, 10, 22, 23])
+def test_water_text_of_an_hour_without_a_slot_reads_like_the_eleven_one_without_a_step(hour):
+    line, tail = WATER_SLOTS[11]
+    assert formatting.water_text(hour) == (
+        f"💧 <b>ORA DELL'ACQUA</b> · {hour:02d}:00\n\n"
+        f"<blockquote><i>{line}</i></blockquote>\n{tail}"
+    )
+
+
+@pytest.mark.parametrize("hour", range(24))
+def test_water_text_is_valid_telegram_html_with_only_supported_tags(hour):
+    text = formatting.water_text(hour)
+    expected = (
+        ["b", "blockquote", "i", "code", "b"] if hour in WATER_SLOTS else ["b", "blockquote", "i"]
+    )
+    assert parsed(text).tags == expected
+    assert text.count("<") == text.count(">") == 2 * len(expected)
+    assert "&" not in text

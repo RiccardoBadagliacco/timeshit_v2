@@ -6,17 +6,23 @@ from tests.models.conftest import _alembic_config, _scratch_database
 INDEX = "ix_water_log_user_local_date"
 
 
-def test_0004_upgrade_downgrade_and_check(engine):
+def test_0011_drops_water_log_and_downgrade_recreates_it(engine):
     with _scratch_database(engine) as url, _alembic_config(url) as cfg:
         eng = create_engine(url)
         try:
-            command.upgrade(cfg, "0003")
-            with eng.connect() as conn:
-                assert "water_log" not in inspect(conn).get_table_names()
-            command.upgrade(cfg, "0004")
+            command.upgrade(cfg, "0010")
             with eng.connect() as conn:
                 insp = inspect(conn)
                 assert "water_log" in insp.get_table_names()
+                assert "water" in {c["name"] for c in insp.get_columns("reminder_pref")}
+            command.upgrade(cfg, "0011")
+            with eng.connect() as conn:
+                insp = inspect(conn)
+                assert "water_log" not in insp.get_table_names()
+                assert "water" in {c["name"] for c in insp.get_columns("reminder_pref")}
+            command.downgrade(cfg, "0010")
+            with eng.connect() as conn:
+                insp = inspect(conn)
                 indexes = {i["name"]: i for i in insp.get_indexes("water_log")}
                 assert indexes[INDEX]["column_names"] == ["user_id", "local_date"]
                 fks = insp.get_foreign_keys("water_log")
@@ -30,9 +36,6 @@ def test_0004_upgrade_downgrade_and_check(engine):
                     )
                 )
                 assert generated == "ALWAYS"
-            command.downgrade(cfg, "0003")
-            with eng.connect() as conn:
-                assert "water_log" not in inspect(conn).get_table_names()
             command.upgrade(cfg, "head")
             command.check(cfg)
         finally:

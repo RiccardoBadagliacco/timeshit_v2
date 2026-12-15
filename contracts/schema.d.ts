@@ -454,57 +454,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/water": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Add Water */
-        post: operations["add_water_water_post"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/water/last": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        post?: never;
-        /** Undo Water */
-        delete: operations["undo_water_water_last_delete"];
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/water/today": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Water Today */
-        get: operations["water_today_water_today_get"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/wrapped": {
         parameters: {
             query?: never;
@@ -875,8 +824,6 @@ export interface components {
             size: components["schemas"]["SizeOut"][];
             /** Timezone */
             timezone: string;
-            /** Water Goal Ml */
-            water_goal_ml: number;
         };
         /** CountOut */
         CountOut: {
@@ -1751,26 +1698,6 @@ export interface components {
             logs: number;
             /** Players */
             players: number;
-        };
-        /**
-         * WaterAdd
-         * @description Body of POST /water. Identity and time are the server's, so unknown fields are dropped.
-         */
-        WaterAdd: {
-            /**
-             * Amount Ml
-             * @default 250
-             */
-            amount_ml: number;
-        };
-        /** WaterToday */
-        WaterToday: {
-            /** Consumed Ml */
-            consumed_ml: number;
-            /** Glasses */
-            glasses: number;
-            /** Goal Ml */
-            goal_ml: number;
         };
         /**
          * WrappedOut
@@ -2676,103 +2603,6 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    add_water_water_post: {
-        parameters: {
-            query?: never;
-            header?: {
-                /** @description Optional UUID against double taps: the same (user, key) gets the first response back for 10 minutes. Kept in process memory, so it only holds on a single worker. */
-                "Idempotency-Key"?: string | null;
-            };
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: {
-            content: {
-                "application/json": components["schemas"]["WaterAdd"] | null;
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            201: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["WaterToday"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    undo_water_water_last_delete: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["WaterToday"];
-                };
-            };
-            /** @description nothing_to_undo: no drink logged today */
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-            /** @description season_closed: no season is running */
-            409: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-            /** @description write_busy: retry after Retry-After */
-            503: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-        };
-    };
-    water_today_water_today_get: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["WaterToday"];
                 };
             };
         };

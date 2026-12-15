@@ -35,7 +35,6 @@ class ConfigOut(BaseModel):
     timezone: str
     base_xp: int
     default_weight_g: int
-    water_goal_ml: int
     consistency: list[CategoryOut]
     size: list[SizeOut]
     shape: list[CategoryOut]

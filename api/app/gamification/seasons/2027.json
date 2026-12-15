@@ -123,7 +123,6 @@
       { "min_level": 200, "title": "Imperatore del Trono" }
     ]
   },
-  "water_goal_ml": 2000,
   "bucket": {
     "target_kg": 1000,
     "milestones": [

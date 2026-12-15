@@ -25,7 +25,6 @@ from app.routes.me import router as me_router
 from app.routes.reminders import router as reminders_router
 from app.routes.seasons import router as seasons_router
 from app.routes.wall import router as wall_router
-from app.routes.water import router as water_router
 from app.routes.wrapped import router as wrapped_router
 from app.security import access_log
 from app.security.headers import SecurityHeadersMiddleware
@@ -157,7 +156,6 @@ def create_app(
     app.include_router(config_router)
     app.include_router(achievements_router)
     app.include_router(entries_router)
-    app.include_router(water_router)
     app.include_router(arena_router)
     app.include_router(wrapped_router)
     app.include_router(geo_router)
