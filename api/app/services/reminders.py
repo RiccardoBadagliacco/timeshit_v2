@@ -6,11 +6,16 @@ from sqlalchemy import select
 from sqlalchemy.dialects.postgresql import insert as pg_insert
 from sqlalchemy.orm import Session
 
-from app.models import PoopEntry, ReminderPref
+from app.models import AppUser, Outbox, PoopEntry, ReminderPref
 from app.schemas.bulletin import PeakWindowOut
 from app.schemas.reminders import RemindersIn, RemindersOut
+from app.services import arena
+from app.services import reminder_rules as rules
 from app.services.bulletin import hours_of, peak_window_of
 from app.services.seasons import SeasonNotFound, current_season
+
+# An author this close under a rival (and not before the entry) is worth an "occhio" DM.
+CLOSE_GAP_G = 1000
 
 DEFAULTS = RemindersIn(golden_hour=True, water=True, overtake=True, sunday_bulletin=False)
 
@@ -71,11 +76,67 @@ def set_prefs(session: Session, user_id: int, data: RemindersIn, now: dt.datetim
 
 
 def enqueue_overtakes(session: Session, entry: PoopEntry, now: dt.datetime) -> None:
-    """Queue the overtake DMs caused by `entry`. No-op until the bot unit fills it in.
+    """Queue the overtake DMs caused by `entry`.
 
     create_entry calls it right after the stats recompute, inside the write transaction and under
-    the author's write lock. It takes no before/after standings on purpose: capturing them in
-    create_entry costs two extra arena queries on every write even while this is a no-op. The
-    implementation reads the standings after the recompute and derives the before ones by taking
-    the entry back out of the author's row (weight_g, one entry, xp_awarded).
+    the author's write lock, so one arena query is all it takes: the standings before the entry
+    are the author's row minus the entry (weight_g), everyone else is unchanged. Errors are not
+    swallowed: the entry write must roll back with them.
+
+    A rival gets `overtake` when the author was at or below them and is now strictly above, else
+    `overtake_close` when the author just came within CLOSE_GAP_G under them. reminder_log keeps it
+    to one DM per kind, rival and author per day. Rivals who switched overtakes off or refused DMs
+    are never queued; inside the quiet hours the DM is held back until 08:00.
     """
+    if entry.weight_g <= 0:
+        return
+    table = arena.standings(session, entry.season_id)
+    author = arena.standing_of(table, entry.user_id)
+    if author is None:
+        return
+    after = author.weight_g
+    before = after - entry.weight_g
+
+    hits: list[tuple[arena.Standing, str, int]] = []
+    for rival in table:
+        if rival.user_id == author.user_id:
+            continue
+        if before <= rival.weight_g < after:
+            hits.append((rival, rules.OVERTAKE, after - rival.weight_g))
+        elif 0 < rival.weight_g - after <= CLOSE_GAP_G and not (
+            0 < rival.weight_g - before <= CLOSE_GAP_G
+        ):
+            hits.append((rival, rules.OVERTAKE_CLOSE, rival.weight_g - after))
+    if not hits:
+        return
+
+    reachable = set(
+        session.scalars(
+            rules.reachable_members(rules.OVERTAKE).where(
+                AppUser.id.in_([rival.user_id for rival, _, _ in hits])
+            )
+        )
+    )
+    release = rules.quiet_release(now)
+    due = release or now
+    slot = f"{now.astimezone(rules.ROME).date().isoformat()}:{author.handle}"
+    for kind in (rules.OVERTAKE, rules.OVERTAKE_CLOSE):
+        wanted = {rival.user_id: (rival, gap) for rival, k, gap in hits if k == kind}
+        for user_id in rules.claim(
+            session, kind, slot, [uid for uid in wanted if uid in reachable]
+        ):
+            rival, gap = wanted[user_id]
+            session.add(
+                Outbox(
+                    kind=kind,
+                    payload={
+                        "user_id": user_id,
+                        "actor_user_id": author.user_id,
+                        "slot": slot,
+                        "due_at": due.isoformat(),
+                        "rank": rival.rank,
+                        "gap_g": gap,
+                    },
+                    next_attempt_at=release,
+                )
+            )

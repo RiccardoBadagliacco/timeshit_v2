@@ -12,6 +12,7 @@ from aiogram.enums import ParseMode
 from app.auth.membership import TelegramMembershipChecker
 from app.bot.dispatcher import REQUEST_TIMEOUT_S, DispatcherConfig, OutboxDispatcher
 from app.bot.handlers import UPDATE_TYPES, BotContext, build_dispatcher
+from app.bot.scheduler import build_scheduler
 from app.db import get_sessionmaker
 from app.settings import Settings
 
@@ -73,6 +74,7 @@ def _outbox(bot: Bot, config: BotConfig, settings: Settings) -> OutboxDispatcher
             batch_size=settings.BOT_OUTBOX_BATCH_SIZE,
             max_attempts=settings.BOT_OUTBOX_MAX_ATTEMPTS,
             poll_interval_s=settings.BOT_OUTBOX_POLL_INTERVAL_S,
+            origin=config.origin,
         ),
     )
 
@@ -99,7 +101,11 @@ async def run(mode: Mode, settings: Settings) -> None:
         )
     bot = make_bot(config.token)
     outbox = _outbox(bot, config, settings)
+    scheduler = build_scheduler(get_sessionmaker()) if settings.SCHEDULER_ENABLED else None
     try:
+        if scheduler is not None:
+            scheduler.start()
+            logger.info("scheduler started")
         if mode == "dispatch":
             logger.info("outbox dispatcher started")
             await _run_outbox_until_stopped(outbox)
@@ -108,6 +114,8 @@ async def run(mode: Mode, settings: Settings) -> None:
         else:
             await _run_polling(bot, config, settings, outbox)
     finally:
+        if scheduler is not None:
+            scheduler.shutdown(wait=False)
         await bot.session.close()
 
 
