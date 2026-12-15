@@ -18,7 +18,7 @@ export function CalendarGrid({ year, month, counts, selectedDate, todayIso, onSe
 
   return (
     <>
-      <div aria-hidden="true" className="grid grid-cols-7 gap-0.5 text-center text-label font-black tracking-badge text-mute phone:gap-1">
+      <div aria-hidden="true" className="grid grid-cols-7 gap-0.5 phone:gap-1 text-center text-label font-black tracking-badge text-mute">
         {WEEKDAY_SHORT.map((weekday) => (
           <div key={weekday}>{weekday}</div>
         ))}

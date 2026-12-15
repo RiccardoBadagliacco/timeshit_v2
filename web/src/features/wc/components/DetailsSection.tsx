@@ -22,11 +22,11 @@ export function DetailsSection({ draft, disabled, headingRef, stopwatch, geo, on
   return (
     <section
       aria-labelledby="wc-step-details"
-      className="flex flex-col gap-3 rounded-link border-2 border-line bg-surface p-3.5"
+      className="flex flex-col gap-3 rounded-link border-2 border-line bg-surface p-4"
     >
-      <div className="flex items-center justify-between gap-2.5">
-        <h2 id="wc-step-details" ref={headingRef} tabIndex={-1} className="m-0 font-display text-name leading-tight">
-          <span className="text-accent">5</span> Dettagli <span className="font-sans text-small font-black text-mute">facoltativi</span>
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <h2 id="wc-step-details" ref={headingRef} tabIndex={-1} className="m-0 font-display text-title leading-tight">
+          <span className="text-accent">5</span> Dettagli <span className="font-sans text-caption font-black text-mute">facoltativi</span>
         </h2>
         <StopwatchButton
           seconds={stopwatch.seconds}
@@ -36,7 +36,7 @@ export function DetailsSection({ draft, disabled, headingRef, stopwatch, geo, on
           onStop={stopwatch.stop}
         />
       </div>
-      <div role="group" aria-label="Etichette" className="flex flex-wrap gap-1.5">
+      <div role="group" aria-label="Etichette" className="flex flex-wrap gap-2">
         {TAGS.map((tag) => (
           <TagToggle
             key={tag.slug}

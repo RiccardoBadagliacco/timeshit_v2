@@ -20,7 +20,7 @@ export function SeasonFrameCard({ arena, current }: SeasonFrameCardProps) {
       leading={
         <span
           aria-hidden="true"
-          className="flex size-12 shrink-0 -rotate-4 items-center justify-center rounded-key border-3 border-dashed border-ink bg-cream font-display text-handle"
+          className="flex size-12 shrink-0 -rotate-4 items-center justify-center rounded-key border-3 border-dashed border-ink bg-cream font-display text-lead"
         >
           {badge}
         </span>

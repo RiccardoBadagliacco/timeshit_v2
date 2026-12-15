@@ -14,7 +14,7 @@ export function StepsSkeleton() {
   return (
     <SkeletonRegion label="Caricamento delle opzioni" className="flex flex-col gap-4">
       {STEPS.map((step) => (
-        <div key={step.key} className="flex flex-col gap-2.5">
+        <div key={step.key} className="flex flex-col gap-2">
           <div className="flex h-[21.25px] items-center">
             <Skeleton shape="line" className="h-4 w-32" />
           </div>

@@ -14,14 +14,14 @@ export function SubmitBar({ done, pending, error, onRetry }: SubmitBarProps) {
   const ready = done === total;
   const closed = error?.kind === "closed";
   return (
-    <div className="flex flex-col gap-2.5">
+    <div className="flex flex-col gap-2">
       {error && <SubmitErrorPanel error={error} pending={pending} onRetry={onRetry} />}
       <button
         type="submit"
         disabled={!ready || pending || closed}
         aria-describedby="wc-submit-hint"
         aria-busy={pending}
-        className="press press-drop-6 flex h-[72px] cursor-pointer items-center justify-center gap-3 rounded-hud border-3 border-ink bg-sun font-display text-season-big tracking-nav text-ink shadow-sun disabled:cursor-not-allowed disabled:opacity-45"
+        className="press press-drop-6 flex h-[72px] cursor-pointer items-center justify-center gap-3 rounded-hud border-3 border-ink bg-sun font-display text-heading tracking-nav text-ink shadow-sun disabled:cursor-not-allowed disabled:opacity-45"
       >
         <svg
           viewBox="0 0 24 24"

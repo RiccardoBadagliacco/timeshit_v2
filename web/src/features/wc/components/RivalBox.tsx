@@ -9,7 +9,7 @@ interface RivalBoxProps {
 export function RivalBox({ rival }: RivalBoxProps) {
   const defending = rival.goal === "defend";
   return (
-    <div className="flex animate-slide-up flex-col gap-1.5 rounded-key border-2 border-ink bg-cream px-3 py-2.5 stagger-3">
+    <div className="flex animate-slide-up flex-col gap-2 rounded-key border-2 border-ink bg-cream px-3 py-3 stagger-3">
       <p className="m-0 text-body font-black">
         {defending ? "Alle calcagna" : "Nel mirino"}: {rivalTitle(rival)}
       </p>

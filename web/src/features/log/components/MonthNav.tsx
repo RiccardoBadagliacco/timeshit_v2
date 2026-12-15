@@ -15,11 +15,11 @@ interface MonthNavProps {
 
 export function MonthNav({ season, month, total, canPrev, canNext, onPrev, onNext }: MonthNavProps) {
   return (
-    <div className="flex items-center gap-2.5">
+    <div className="flex items-center gap-2">
       <Button variant="inset" size="icon" aria-label="Mese precedente" disabled={!canPrev} onClick={onPrev}>
         <Icon name="chevron-left" size={20} strokeWidth={3} />
       </Button>
-      <div aria-live="polite" className="flex flex-1 flex-col items-center gap-[3px]">
+      <div aria-live="polite" className="flex flex-1 flex-col items-center gap-1">
         <h2 className="m-0 font-display text-title leading-none">
           {monthName(month)} {season}
         </h2>
