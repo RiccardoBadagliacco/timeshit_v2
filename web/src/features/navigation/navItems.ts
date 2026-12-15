@@ -29,7 +29,7 @@ export interface NavSection {
 // Second-level pages under Tu, in the order of the Tu list. 7b.3 appends `/wall/` here with `adminOnly: true`.
 export const TU_CHILDREN: readonly NavChild[] = [
   { id: "trofei", href: "/trofei/", title: "Trofei", icon: "trofei", description: "I tuoi traguardi sbloccati" },
-  { id: "promemoria", href: "/promemoria/", title: "Promemoria", icon: "promemoria", description: "Quando ti scrive il bot, e l’acqua di oggi" },
+  { id: "promemoria", href: "/promemoria/", title: "Promemoria", icon: "promemoria", description: "Quando ti scrive il bot" },
   { id: "wall", href: "/wall/", title: "Wall of WC", icon: "arena", description: "I premi di ogni stagione", adminOnly: true },
 ];
 

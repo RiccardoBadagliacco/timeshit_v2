@@ -13,7 +13,7 @@ export const SWITCHES: readonly SwitchDef[] = [
   {
     field: "water",
     title: "Bevi, campione",
-    description: "Dalle 9 alle 21, ogni 2 ore: il bot ti scrive solo se sei indietro col ritmo della giornata",
+    description: "Dalle 9 alle 21, ogni 2 ore: un bicchiere d’acqua per ricordarti di bere",
   },
   { field: "overtake", title: "Sorpasso in classifica", description: "Quando qualcuno ti supera o ti si avvicina a meno di 1 kg" },
   { field: "sunday_bulletin", title: "Bollettino della domenica", description: "Il riepilogo della settimana alle 21:00" },
