@@ -310,6 +310,7 @@ def test_poop_entry_indexes_are_partial(migrated_session):
     assert set(defs) == {
         "ix_poop_entry_season_user_occurred",
         "ix_poop_entry_season_local_date",
+        "ix_poop_entry_season_occurred",
         "ix_poop_entry_user",
     }
     assert all("WHERE (deleted_at IS NULL)" in d for d in defs.values())
