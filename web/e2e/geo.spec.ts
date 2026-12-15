@@ -24,7 +24,7 @@ function bubbles(page: Page) {
   return map(page).getByRole("img", { name: /log del gruppo/ });
 }
 
-function scopeButton(page: Page, name: "MIA" | "TUTTI") {
+function scopeButton(page: Page, name: "IO" | "TUTTI") {
   return page.getByRole("group", { name: "Chi mostrare" }).getByRole("button", { name, exact: true });
 }
 
@@ -33,7 +33,7 @@ test("the screen opens on the whole group: count bubbles for the others, exact p
 
   await expect(page.getByRole("heading", { level: 1, name: /Territorio\s+marcato/ })).toBeVisible();
   await expect(scopeButton(page, "TUTTI")).toHaveAttribute("aria-pressed", "true");
-  await expect(scopeButton(page, "MIA")).toHaveAttribute("aria-pressed", "false");
+  await expect(scopeButton(page, "IO")).toHaveAttribute("aria-pressed", "false");
 
   await expect(bubbles(page)).toHaveCount(3);
   const six = map(page).getByRole("img", { name: "6 log del gruppo in questa zona" });
@@ -60,12 +60,12 @@ test("others are never drawn as people: a group bubble has no pin and carries no
   for (const pin of await pins(page).all()) await expect(pin.locator("path")).toHaveCount(1);
 });
 
-test("MIA shows only the caller's own points, at their exact place, and asks the API for scope=mine", async ({ page }) => {
+test("IO shows only the caller's own points, at their exact place, and asks the API for scope=mine", async ({ page }) => {
   const { geo } = await openMap(page);
   await expect(bubbles(page)).toHaveCount(3);
 
-  await scopeButton(page, "MIA").click();
-  await expect(scopeButton(page, "MIA")).toHaveAttribute("aria-pressed", "true");
+  await scopeButton(page, "IO").click();
+  await expect(scopeButton(page, "IO")).toHaveAttribute("aria-pressed", "true");
   await expect(bubbles(page)).toHaveCount(0);
   await expect(pins(page)).toHaveCount(3);
   await expect(map(page).getByRole("img", { name: "3 tuoi log in questa zona" })).toBeVisible();
@@ -84,7 +84,7 @@ test("MIA shows only the caller's own points, at their exact place, and asks the
 
 test("pins keep their relative places: the doorstep cluster sits apart from the other two logs", async ({ page }) => {
   await openMap(page);
-  await scopeButton(page, "MIA").click();
+  await scopeButton(page, "IO").click();
   await expect(pins(page)).toHaveCount(3);
 
   const [home, work, toilet] = await Promise.all(
@@ -109,7 +109,7 @@ test("the map is drawn locally: no tile server or any other host is ever contact
   page.on("request", (request) => hosts.add(new URL(request.url()).hostname));
   await openMap(page);
   await expect(bubbles(page)).toHaveCount(3);
-  await scopeButton(page, "MIA").click();
+  await scopeButton(page, "IO").click();
   await expect(bubbles(page)).toHaveCount(0);
 
   expect([...hosts].filter((host) => host !== "127.0.0.1" && host !== "telegram.org")).toEqual([]);
@@ -123,7 +123,7 @@ test("the toggle buttons have names and a pressed state, and nothing on the map 
   const buttons = page.getByRole("group", { name: "Chi mostrare" }).getByRole("button");
   await expect(buttons).toHaveCount(2);
   for (const button of await buttons.all()) {
-    await expect(button).toHaveAccessibleName(/^(MIA|TUTTI)$/);
+    await expect(button).toHaveAccessibleName(/^(IO|TUTTI)$/);
     expect((await button.boundingBox())?.height).toBeGreaterThanOrEqual(44);
   }
   for (const button of await map(page).getByRole("button").all()) await expect(button).toHaveAccessibleName(/.+/);
@@ -138,7 +138,7 @@ test("a season with no points in either scope says so and offers the way to log 
   await expect(bubbles(page)).toHaveCount(0);
   await expect(page.getByRole("link", { name: "Vai al WC" })).toBeVisible();
 
-  await scopeButton(page, "MIA").click();
+  await scopeButton(page, "IO").click();
   await expect(page.getByRole("heading", { name: "Nessun territorio marcato" })).toBeVisible();
   await expect(scopeButton(page, "TUTTI")).toBeVisible();
 });
@@ -160,7 +160,7 @@ test("a closed season is browsable: it is labelled as archive and its empty scop
   expect(geo.requests.every((request) => request.query.season === "2025")).toBe(true);
 
   await expect(bubbles(page)).toHaveCount(0);
-  await scopeButton(page, "MIA").click();
+  await scopeButton(page, "IO").click();
   await expect(pins(page)).toHaveCount(1);
 });
 
@@ -168,7 +168,7 @@ test("an archive with nothing on the map does not invite to log", async ({ page 
   await openMap(page, 2025, { bySeason: { 2025: EMPTY_GEO } });
 
   await expect(page.getByRole("heading", { name: "Nessuna zona del gruppo nel 2025" })).toBeVisible();
-  await scopeButton(page, "MIA").click();
+  await scopeButton(page, "IO").click();
   await expect(page.getByRole("heading", { name: "Nessun territorio marcato nel 2025" })).toBeVisible();
   await expect(page.getByRole("link", { name: "Vai al WC" })).toHaveCount(0);
 });
@@ -214,7 +214,7 @@ test("a failed load offers a retry on the map itself", async ({ page }) => {
 
   const error = page.getByRole("alert").filter({ hasText: "Mappa non disponibile" });
   await expect(error).toBeVisible({ timeout: 10_000 });
-  await expect(scopeButton(page, "MIA")).toBeVisible();
+  await expect(scopeButton(page, "IO")).toBeVisible();
   geo.failing = false;
   await error.getByRole("button", { name: "Riprova" }).click();
   await expect(bubbles(page)).toHaveCount(3);

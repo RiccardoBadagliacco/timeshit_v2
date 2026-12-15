@@ -64,7 +64,7 @@ export function FeedCard({ item, config, now, index, latest, interactive, onTogg
           </ul>
         )}
         {note && (
-          <p className={cn("m-0 rounded-chip px-2.5 py-2 text-body font-bold italic", me ? "bg-ink/15" : "bg-bg")}>
+          <p className={cn("m-0 rounded-chip px-2.5 py-2 text-body font-bold italic break-words [overflow-wrap:anywhere]", me ? "bg-ink/15" : "bg-bg")}>
             &ldquo;{note}&rdquo;
           </p>
         )}

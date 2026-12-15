@@ -74,6 +74,16 @@ test("a public note is quoted and tags are shown; a private note (null) leaves n
   await expect(page.getByText("“")).toHaveCount(1);
 });
 
+test("a long note without spaces wraps inside the card instead of widening the page", async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 780 });
+  const first = FEED_2026_PAGE_1.map((item, i) => (i === 0 ? { ...item, note: "x".repeat(280) } : item));
+  await openFeed(page, 2026, { bySeason: { 2026: { first } } });
+  await expect(page.getByText("x".repeat(280), { exact: false })).toBeVisible();
+
+  const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+  expect(overflow).toBeLessThanOrEqual(0);
+});
+
 test("the caller's own posts are highlighted on a cream card", async ({ page }) => {
   await openFeed(page);
   await expect(posts(page)).toHaveCount(5);

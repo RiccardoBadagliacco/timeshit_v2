@@ -41,7 +41,7 @@ export function FeedList({ rows, config, now, interactive, onToggle, hasMore, lo
       {moreFailed && !loadingMore && (
         <ErrorState compact title="Altri post non disponibili" description="Riprova a caricarli." onRetry={onMore} />
       )}
-      {hasMore && !moreFailed && (
+      {hasMore && (!moreFailed || loadingMore) && (
         <Button variant="outline" disabled={loadingMore} aria-busy={loadingMore} onClick={onMore} className="self-center">
           {loadingMore ? "Carico…" : "Carica altri"}
         </Button>

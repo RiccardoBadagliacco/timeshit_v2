@@ -18,7 +18,7 @@ export function GeoView() {
   const drawn = markers.pins.length + markers.bubbles.length;
 
   let overlay = null;
-  if (isError) {
+  if (isError && !data) {
     overlay = (
       <div className="absolute inset-x-3 top-14 z-10">
         <ErrorState title="Mappa non disponibile" description="Non riusciamo a caricare i tuoi log." onRetry={() => void refetch()} />

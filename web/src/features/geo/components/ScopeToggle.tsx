@@ -2,7 +2,7 @@ import { cn } from "@/lib/cn";
 import type { GeoScope } from "../types";
 
 const OPTIONS: ReadonlyArray<{ scope: GeoScope; label: string }> = [
-  { scope: "mine", label: "MIA" },
+  { scope: "mine", label: "IO" },
   { scope: "all", label: "TUTTI" },
 ];
 
