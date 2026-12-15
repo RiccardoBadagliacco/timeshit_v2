@@ -64,8 +64,11 @@ Il sito e' installabile (nessun service worker: Chrome non lo richiede piu' per 
   Sorgenti `assets/icon.svg` (tile arrotondata) e `assets/icon-maskable.svg` (a pieno campo); `scripts/gen-icons.sh` (solo macOS, usa `sips`, che mantiene l'alfa: `qlmanage` appiattirebbe gli angoli su bianco) le rigenera e stampa le misure.
 - `features/install`: `lib/installStore` ascolta `beforeinstallprompt` (preventDefault, evento tipato in `lib/beforeInstallPrompt`) e `appinstalled` fin dalla valutazione del modulo, perche' il browser spara l'evento una volta sola,
   forse prima del mount dei componenti. `useInstallPrompt()` -> `{ platform, canPrompt, installed, prompt() }`; `installed` = `display-mode: standalone` o `navigator.standalone` (iOS).
-  `InstallRow` ("Installa app" in "Altro", fra le sezioni e "Esci") compare solo fuori da Telegram, se non gia' installata e se c'e' un prompt catturato oppure la piattaforma e' iOS/Android;
-  con il prompt lo chiama (esito `accepted`: chiude "Altro" e toast `success`), altrimenti apre `InstallInstructionsSheet` (passi Condividi, Aggiungi alla schermata Home, Aggiungi; su Android menu ⋮).
+  La riga "Installa l'app" sta in Tu e porta sempre a un'app installata che apre il sito nel browser, mai la Mini App:
+  dentro Telegram (`TelegramInstallRow`) chiede `POST /api/auth/magic-link` (link magico monouso di 5 minuti, stesso limite del `/login` del bot, token nel fragment, `next=install`)
+  e lo apre con `Telegram.WebApp.openLink` nel browser di sistema; la pagina `/auth/magic/` fa l'accesso e porta a `/tu/?installa=1`, che apre le istruzioni.
+  Fuori da Telegram (`BrowserInstallRow`) la riga usa il prompt catturato o apre `InstallInstructionsSheet` (iOS: Condividi, Aggiungi alla schermata Home; Android: menu); se gia' installata e' disattivata.
+  Su iOS l'app nella Home ha cookie suoi: al primo avvio senza sessione si arriva a `/login/` ("Accedi con Telegram per usare l'app."). L'`addToHomeScreen` di Telegram non si usa: apre sempre Telegram.
   Il prompt catturato e' monouso: dopo un rifiuto su Android la riga mostra le istruzioni. `Sheet` ignora i `close` dei dialog figli (React li fa risalire).
 
 ## Comandi
