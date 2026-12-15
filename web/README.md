@@ -32,7 +32,7 @@ Tutto il movimento e' CSS-first (nessuna libreria) e usa solo `transform`/`opaci
 - Token in `styles/globals.css`: durate `--duration-fast|base|slow` (120/220/400ms), easing `--ease-standard|emphasized|spring` (spring = overshoot), `--stagger-step` (30ms).
   Utility `duration-fast|base|slow` e `ease-standard|emphasized|spring`.
 - Keyframe come utility `animate-*`: `fade-in`, `slide-up`, `pop-in` (entrata), `pop`, `wiggle`, `shake` (errore), `bounce`, `float`, `glow`, `live` (idle, infinite),
-  `shine`, `bar-fill`, `confetti`, `shimmer`, `popover-in`, `sheet-in`, `toast-in|out`, `xp-out`. Nuove animazioni: keyframe + `--animate-*` in `@theme inline`, mai in un componente.
+  `shine`, `bar-fill`, `bucket-fill`, `confetti`, `shimmer`, `popover-in`, `sheet-in`, `toast-in|out`, `xp-out`. Nuove animazioni: keyframe + `--animate-*` in `@theme inline`, mai in un componente.
 - Ritardi a classi, non con `style`: `stagger-N` (N x 30ms) e `anim-delay-N` (N ms). Il CSP ha `style-src 'self'`, quindi niente `style={{ "--i": n }}` (l'HTML statico porterebbe un
   attributo `style` bloccato): le classi vanno scritte per intero nel sorgente, per questo `components/ui/stagger.ts` (`stagger(index)`, tetto a 11 = 330ms) elenca i nomi.
 - Press: `press` (scale 0.96 su `:active`, transizione 120ms; gia' su Button, ButtonLink, LinkCard, SheetRow, NavTab, DayCell) e `press-drop-N` per i controlli con ombra

@@ -6,9 +6,11 @@ import { AnimatedNumber } from "@/components/ui/AnimatedNumber";
 import { Confetti } from "@/components/ui/Confetti";
 import { ProgressBar } from "@/components/ui/ProgressBar";
 import { stagger } from "@/components/ui/stagger";
+import { useArena } from "@/features/arena/hooks/useArena";
 import { withSeason } from "@/features/season/lib/seasonResolution";
 import type { EntryCreated } from "@/lib/api/types";
 import { cn } from "@/lib/cn";
+import { RivalBox } from "./RivalBox";
 
 interface OutcomeCardProps {
   created: EntryCreated;
@@ -20,6 +22,7 @@ export function OutcomeCard({ created, season, onAgain }: OutcomeCardProps) {
   const heading = useRef<HTMLHeadingElement>(null);
   const target = created.targets[0];
   const streak = created.progress.streak_cur;
+  const rival = useArena(created.entry.season).data?.rival ?? null;
 
   useEffect(() => {
     heading.current?.focus();
@@ -75,7 +78,7 @@ export function OutcomeCard({ created, season, onAgain }: OutcomeCardProps) {
         <div className="flex flex-col gap-1.5 rounded-key border-2 border-ink bg-cream px-3 py-2.5">
           <div className="flex justify-between gap-2 text-body font-black">
             <span className="min-w-0 truncate">
-              Nel mirino: {target.title}
+              {rival ? target.title : `Nel mirino: ${target.title}`}
             </span>
             <span className="tabular-nums">
               {target.progress.current}/{target.progress.target}
@@ -89,6 +92,8 @@ export function OutcomeCard({ created, season, onAgain }: OutcomeCardProps) {
           />
         </div>
       )}
+
+      {rival && <RivalBox rival={rival} />}
 
       <div className="grid grid-cols-2 gap-2.5">
         <button

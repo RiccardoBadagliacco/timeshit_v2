@@ -1,15 +1,18 @@
 import { cn } from "@/lib/cn";
 
-export type ProgressTone = "sun" | "sky" | "edge";
-export type ProgressSize = "md" | "sm";
+export type ProgressTone = "sun" | "sky" | "edge" | "brown" | "cream";
+export type ProgressSize = "lg" | "md" | "sm";
 
 const TONES: Record<ProgressTone, string> = {
   sun: "fill-sun",
   sky: "fill-sky",
   edge: "fill-cream-edge",
+  brown: "fill-brown",
+  cream: "fill-cream",
 };
 
 const SIZES: Record<ProgressSize, { track: string; radius: number }> = {
+  lg: { track: "h-3", radius: 6 },
   md: { track: "h-2", radius: 4 },
   sm: { track: "h-1.5", radius: 3 },
 };
