@@ -24,15 +24,19 @@ export interface StubOptions {
   colorScheme?: "light" | "dark";
   /** Bot API version the client claims; isVersionAtLeast compares against it. */
   version?: string;
-  /** What checkHomeScreenStatus answers. Omitted: the Home Screen methods do not exist, like before Bot API 8.0. */
-  homeScreen?: "unsupported" | "unknown" | "added" | "missed";
+  /** WebApp.platform: "android", "ios", "tdesktop"... */
+  platform?: string;
+}
+
+export interface OpenLinkCall {
+  url: string;
+  options: Record<string, unknown> | undefined;
 }
 
 export interface StubLog {
   headerColors: string[];
   backgroundColors: string[];
-  homeScreenAdds: number;
-  homeScreenChecks: number;
+  openLinks: OpenLinkCall[];
 }
 
 interface StubWindow {
@@ -46,13 +50,14 @@ interface StubWindow {
 // A WebApp the page can drive: events are fired by emitTelegramEvent, every call the app makes ends up in telegramLog.
 export async function stubTelegramWebApp(page: Page, options: StubOptions = {}): Promise<void> {
   await page.addInitScript(
-    ({ initData, colorScheme, version, homeScreen }) => {
+    ({ initData, colorScheme, version, platform }) => {
       const handlers: Record<string, ((params?: unknown) => void)[]> = {};
-      const log = { headerColors: [] as string[], backgroundColors: [] as string[], homeScreenAdds: 0, homeScreenChecks: 0 };
+      const log = { headerColors: [] as string[], backgroundColors: [] as string[], openLinks: [] as OpenLinkCall[] };
       const numbers = (value: string) => value.split(".").map(Number);
       const app: Record<string, unknown> = {
         initData,
         colorScheme,
+        platform,
         themeParams: {},
         BackButton: { show() {}, hide() {}, onClick() {}, offClick() {} },
         HapticFeedback: { impactOccurred() {}, notificationOccurred() {}, selectionChanged() {} },
@@ -72,6 +77,9 @@ export async function stubTelegramWebApp(page: Page, options: StubOptions = {}):
         setBackgroundColor(color: string) {
           log.backgroundColors.push(color);
         },
+        openLink(url: string, options?: Record<string, unknown>) {
+          log.openLinks.push({ url, options });
+        },
         onEvent(event: string, callback: (params?: unknown) => void) {
           (handlers[event] ??= []).push(callback);
         },
@@ -79,18 +87,9 @@ export async function stubTelegramWebApp(page: Page, options: StubOptions = {}):
           handlers[event] = (handlers[event] ?? []).filter((candidate) => candidate !== callback);
         },
       };
-      if (homeScreen) {
-        app.addToHomeScreen = () => {
-          log.homeScreenAdds += 1;
-        };
-        app.checkHomeScreenStatus = (callback?: (status: string) => void) => {
-          log.homeScreenChecks += 1;
-          callback?.(homeScreen);
-        };
-      }
       Object.assign(window, { Telegram: { WebApp: app }, __telegramStub: { log, handlers, app } });
     },
-    { initData: FAKE_INIT_DATA, colorScheme: options.colorScheme ?? "dark", version: options.version ?? "7.10", homeScreen: options.homeScreen ?? null },
+    { initData: FAKE_INIT_DATA, colorScheme: options.colorScheme ?? "dark", version: options.version ?? "7.10", platform: options.platform ?? "tdesktop" },
   );
 }
 

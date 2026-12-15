@@ -11,13 +11,12 @@ export function getInitDataRaw(): string | null {
   return initData ? initData : null;
 }
 
-// Home Screen shortcuts need Bot API 8.0: older clients lack the methods, and a newer one may still answer "unsupported".
-export function canAddToHomeScreen(webApp: TelegramWebApp | null): webApp is TelegramWebApp {
-  return (
-    webApp !== null &&
-    webApp.initData !== "" &&
-    webApp.isVersionAtLeast("8.0") &&
-    typeof webApp.addToHomeScreen === "function" &&
-    typeof webApp.checkHomeScreenStatus === "function"
-  );
+// Always the system browser, never Telegram's own view: the site opened there installs as a standalone app.
+// Android is steered to Chrome, the browser that turns the site into an installable app.
+export function openInBrowser(url: string): void {
+  const webApp = getWebApp();
+  if (webApp === null) throw new Error("Telegram WebApp unavailable");
+  const chrome = webApp.platform === "android" && webApp.isVersionAtLeast("7.6");
+  if (chrome) webApp.openLink(url, { try_browser: "chrome" });
+  else webApp.openLink(url);
 }

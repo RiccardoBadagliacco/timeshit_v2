@@ -8,7 +8,7 @@ import { Loader } from "@/components/ui/Loader";
 import { BOT_URL } from "@/lib/env";
 import { postMagicLogin } from "../api";
 import { loginFailure, type LoginFailure } from "../lib/loginErrors";
-import { takeMagicToken } from "../lib/magicToken";
+import { takeMagicLogin } from "../lib/magicToken";
 
 const HOME = "/wc/";
 
@@ -21,14 +21,14 @@ export function MagicLoginView() {
     if (started.current) return;
     started.current = true;
 
-    const token = takeMagicToken();
-    if (token === null) {
+    const login = takeMagicLogin();
+    if (login === null) {
       setFailure(loginFailure("magic", 401));
       return;
     }
-    void postMagicLogin(token).then((outcome) => {
+    void postMagicLogin(login.token).then((outcome) => {
       if (outcome.ok) {
-        window.location.replace(HOME);
+        window.location.replace(login.destination ?? HOME);
       } else {
         setFailure(loginFailure("magic", outcome.status));
       }

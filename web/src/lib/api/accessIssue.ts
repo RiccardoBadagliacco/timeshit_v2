@@ -1,3 +1,5 @@
+import { isStandalone } from "@/features/install/lib/standalone";
+import { getInitDataRaw } from "../telegram";
 import { isAccessError } from "./errors";
 
 export type AccessIssue = 401 | 403;
@@ -5,8 +7,19 @@ export type AccessIssue = 401 | 403;
 let current: AccessIssue | null = null;
 const listeners = new Set<() => void>();
 
+const LOGIN_PATH = "/login/";
+
+// An app launched from the Home Screen has no Telegram to open and no address bar: signed out
+// (iOS gives it a cookie jar of its own), it goes straight to the Telegram sign-in.
+function leaveForLogin(): boolean {
+  if (getInitDataRaw() !== null || !isStandalone() || window.location.pathname === LOGIN_PATH) return false;
+  window.location.replace(LOGIN_PATH);
+  return true;
+}
+
 export function reportAccessIssue(issue: AccessIssue): void {
   if (current === issue) return;
+  if (issue === 401 && leaveForLogin()) return;
   current = issue;
   listeners.forEach((listener) => listener());
 }
