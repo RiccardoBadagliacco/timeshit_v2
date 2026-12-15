@@ -53,12 +53,12 @@ export function RegularityCard({ regularity, streak, kind, index }: RegularityCa
           </h2>
           <p className="m-0 text-body leading-[1.3] font-bold">
             {score === null
-              ? "Si calcola da lunedì, appena c'è un giorno da contare."
+              ? "Si calcola da lunedì, appena c’è un giorno da contare."
               : `Giorni coperti, orario costante e consistenza nella norma. ${regularityCaption(regularity, kind)}`}
           </p>
         </div>
       </div>
-      <p className="m-0 rounded-key bg-ink px-3 py-2.5 text-body leading-[1.35] text-cream">{streakText(streak)}</p>
+      <p className="m-0 rounded-key bg-ink px-3 py-2.5 text-body leading-[1.35] text-cream">{streakText(streak, kind)}</p>
     </Card>
   );
 }

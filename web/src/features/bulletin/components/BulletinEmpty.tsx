@@ -25,7 +25,7 @@ export function BulletinEmpty({ season, kind }: BulletinEmptyProps) {
       <EmptyState
         icon="bollettino"
         title={`Nessuna seduta registrata nel ${season}`}
-        description="Quell'anno non c'è niente da mettere a bollettino."
+        description="In quell’anno non c’è niente da mettere a verbale."
       />
     );
   }

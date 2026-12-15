@@ -95,11 +95,24 @@ test("the streak banner tells a gap from a run that is still going", async ({ pa
 test("the streak copy handles one day and a streak that has not started", async ({ page }) => {
   const one: BulletinOut = { ...BULLETIN_2027, streak: { current: 1, record: 1, last_gap: null } };
   const none: BulletinOut = { ...BULLETIN_2027, streak: { current: 0, record: 6, last_gap: null } };
-  await openBulletin(page, 2027, { bySeason: { 2027: one, 2026: { ...BULLETIN_2026, streak: none.streak } } });
+  const { bulletin } = await openBulletin(page, 2027, { bySeason: { 2027: one } });
 
   await expect(region(page, "Indice di regolarità")).toContainText("Streak di 1 giorno in corso. Il tuo record è 1 giorno.");
-  await chooseSeason(page, 2026);
+  bulletin.bySeason[2027] = none;
+  await page.reload();
   await expect(region(page, "Indice di regolarità")).toContainText("Nessuna streak in corso. Il tuo record è 6 giorni.");
+});
+
+test("the streak of a closed season is over: it says where it stopped, not that it is running", async ({ page }) => {
+  const stopped: BulletinOut = { ...BULLETIN_2026, streak: { current: 3, record: 6, last_gap: null } };
+  const single: BulletinOut = { ...BULLETIN_2026, streak: { current: 1, record: 1, last_gap: null } };
+  const { bulletin } = await openBulletin(page, 2026, { bySeason: { 2026: stopped } });
+
+  await expect(region(page, "Indice di regolarità")).toContainText("La streak si è fermata a 3 giorni. Il tuo record è 6 giorni.");
+  await expect(page.getByText("in corso")).toHaveCount(0);
+  bulletin.bySeason[2026] = single;
+  await page.reload();
+  await expect(region(page, "Indice di regolarità")).toContainText("La streak si è fermata a 1 giorno. Il tuo record è 1 giorno.");
 });
 
 test("the season summary formats every number in Italian", async ({ page }) => {
@@ -335,7 +348,7 @@ test("the GPS footnote and the GeoNames credit are always there", async ({ page 
   await expect(where.getByText("Città: © GeoNames, CC BY 4.0", { exact: true })).toBeVisible();
 
   await chooseSeason(page, 2027);
-  await expect(region(page, "Dove").getByText("Solo 3 sedute hanno la posizione: le altre 7 sono senza GPS. Per 1 non si riconosce la città.", { exact: true })).toBeVisible();
+  await expect(region(page, "Dove").getByText("Solo 3 sedute hanno la posizione: le altre 7 sono senza GPS. Per 1 non siamo riusciti a riconoscere la città.", { exact: true })).toBeVisible();
   await expect(region(page, "Dove").getByText("Città: © GeoNames, CC BY 4.0", { exact: true })).toBeVisible();
 });
 
@@ -349,7 +362,7 @@ test("the GPS footnote covers all, one and none", async ({ page }) => {
   await expect(where).toContainText("Tutte le 293 sedute hanno la posizione.");
   bulletin.bySeason[2026] = one;
   await page.reload();
-  await expect(where).toContainText("Solo 1 seduta ha la posizione: l'altra è senza GPS.");
+  await expect(where).toContainText("Solo 1 seduta ha la posizione: l’altra è senza GPS.");
   await expect(where.getByRole("list")).toHaveCount(0);
   bulletin.bySeason[2026] = none;
   await page.reload();
@@ -405,7 +418,7 @@ test.describe("empty seasons", () => {
     await openBulletin(page, 2026, { bySeason: { 2026: emptyBulletin(2026) } });
 
     await expect(page.getByText("Nessuna seduta registrata nel 2026", { exact: true })).toBeVisible();
-    await expect(page.getByText("Quell'anno non c'è niente da mettere a bollettino.")).toBeVisible();
+    await expect(page.getByText("In quell’anno non c’è niente da mettere a verbale.")).toBeVisible();
     await expect(page.getByRole("link", { name: "Vai al WC" })).toHaveCount(0);
     await expect(region(page, "Cosa esce")).toHaveCount(0);
     await expect(page.getByText(/348 giorni|0 giorni/)).toHaveCount(0);

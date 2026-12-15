@@ -3,12 +3,13 @@ import type { SeasonKind } from "@/features/season/types";
 import { formatDayMonth } from "@/lib/format";
 import { daysText, gapDay, plural } from "./format";
 
-/** The streak line under the gauge: a gap in the window restarts it, otherwise it is still running. */
-export function streakText(streak: BulletinStreakOut): string {
+/** The streak line under the gauge: a gap in the window restarts it, otherwise it is still running (or, in a closed season, it stopped). */
+export function streakText(streak: BulletinStreakOut, kind: SeasonKind): string {
   const record = daysText(streak.record);
   if (streak.last_gap) {
     return `${gapDay(streak.last_gap)} salto a vuoto: la streak è ripartita da zero. Il tuo record resta ${record}.`;
   }
+  if (kind === "archive") return `La streak si è fermata a ${daysText(streak.current)}. Il tuo record è ${record}.`;
   if (streak.current === 0) {
     return streak.record === 0
       ? "Nessuna streak ancora: la prima seduta la fa partire."

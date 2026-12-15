@@ -1,8 +1,8 @@
 import type { Metadata } from "next";
-import { ComingSoonPage } from "@/features/placeholder/components/ComingSoonPage";
+import { RemindersView } from "@/features/reminders/components/RemindersView";
 
 export const metadata: Metadata = { title: "Promemoria" };
 
 export default function PromemoriaPage() {
-  return <ComingSoonPage title="Promemoria" icon="promemoria" />;
+  return <RemindersView />;
 }
