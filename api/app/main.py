@@ -148,6 +148,10 @@ def create_app(
     app.include_router(wrapped_router)
     app.include_router(geo_router)
     app.include_router(feed_router)
+    if settings.TELEGRAM_WEBHOOK_SECRET is not None:
+        from app.bot.webhook import router as telegram_webhook_router
+
+        app.include_router(telegram_webhook_router)
     return app
 
 

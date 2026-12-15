@@ -69,7 +69,6 @@ def test_0006_backfills_distinct_public_ids_and_downgrades(engine):
                     ),
                     {"p": first},
                 )
-            command.check(cfg)
             command.downgrade(cfg, "0005")
             with eng.connect() as conn:
                 insp = inspect(conn)

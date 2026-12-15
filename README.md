@@ -20,7 +20,7 @@ uv run ruff check .           # lint
 
 - `api/` FastAPI + SQLAlchemy 2 + Alembic (uv)
 - `web/` Next.js (placeholder)
-- `bot/` aiogram (placeholder)
+- `bot/` puntatore: il bot aiogram sta in `api/app/bot/`
 
 ## Contratto API
 - `cd api && uv run python -m scripts.export_openapi` rigenera `contracts/openapi.json`
