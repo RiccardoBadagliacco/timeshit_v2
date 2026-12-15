@@ -9,9 +9,9 @@ const BASE =
 const VARIANTS: Record<ButtonVariant, string> = {
   primary:
     "border-3 border-ink bg-sun text-ink shadow-press rounded-tile font-display press-drop-3",
-  outline: "border-2 border-line bg-surface font-black text-cream rounded-chip",
+  outline: "border-2 border-line bg-surface font-black text-fg rounded-chip",
   light: "border-2 border-ink bg-cream font-black text-ink rounded-pill",
-  inset: "border-2 border-line bg-bg font-black text-cream rounded-key",
+  inset: "border-2 border-line bg-bg font-black text-fg rounded-key",
 };
 
 const SIZES: Record<ButtonSize, string> = {

@@ -67,7 +67,7 @@ export function BachecaView() {
       <PageHeader
         subtitle={
           <>
-            La bacheca <span className="text-sun">del gruppo</span>
+            La bacheca <span className="text-accent">del gruppo</span>
           </>
         }
         trailing={isArchive && <ArchiveBadge season={season} />}

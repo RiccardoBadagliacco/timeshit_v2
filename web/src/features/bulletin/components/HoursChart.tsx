@@ -14,7 +14,7 @@ export function HoursChart({ rows, peak }: HoursChartProps) {
   return (
     <div className="flex flex-col gap-1.5">
       <div className="flex items-baseline justify-between gap-2">
-        <h3 id={headingId} className="m-0 text-label font-black tracking-label text-sun uppercase">
+        <h3 id={headingId} className="m-0 text-label font-black tracking-label text-accent uppercase">
           Orari
         </h3>
         {peak && <p className="m-0 text-right text-label font-bold text-mute">{peak}</p>}

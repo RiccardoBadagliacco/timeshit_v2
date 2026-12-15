@@ -28,7 +28,7 @@ export function ArenaView() {
       <PageHeader
         subtitle={
           <>
-            Il secchio <span className="text-sun">comune</span>
+            Il secchio <span className="text-accent">comune</span>
           </>
         }
         trailing={isArchive && <ArchiveBadge season={season} />}

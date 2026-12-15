@@ -65,7 +65,7 @@ export function LoginView() {
         <PoopMascot size={64} className="motion-safe:animate-float" />
         <h1 className="m-0 font-display text-heading leading-[1.05]">
           Accedi a<br />
-          <span className="text-sun">Timeshit</span>
+          <span className="text-accent">Timeshit</span>
         </h1>
         <p className="m-0 max-w-[30ch] text-body text-mute">
           Entra con il tuo account Telegram. Possono accedere solo i membri del gruppo.

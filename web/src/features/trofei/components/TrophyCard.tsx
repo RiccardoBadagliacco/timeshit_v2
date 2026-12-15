@@ -11,8 +11,8 @@ import { trophyState, type TrophyState } from "../lib/trophyState";
 import type { AchievementOut } from "../types";
 import { TrophyGlyph, type GlyphTone } from "./TrophyGlyph";
 
-const LOCKED_SHELL = "border-2 border-line bg-surface text-cream";
-const MYSTERY_SHELL = "border-2 border-dashed border-dim bg-transparent text-cream";
+const LOCKED_SHELL = "border-2 border-line bg-surface text-fg";
+const MYSTERY_SHELL = "border-2 border-dashed border-dim bg-transparent text-fg";
 
 const SHELLS: Record<TrophyState, string> = {
   done: "press-drop-5 border-3 border-ink bg-cream text-ink shadow-entry",

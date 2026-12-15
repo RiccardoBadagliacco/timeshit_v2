@@ -23,7 +23,7 @@ export function PodiumSpot({ row, onDuel }: PodiumSpotProps) {
     ? "border-3 border-ink bg-cream text-ink shadow-entry"
     : first
       ? "border-3 border-ink bg-sun text-ink shadow-sun"
-      : "border-2 border-line bg-surface text-cream";
+      : "border-2 border-line bg-surface text-fg";
   const body = (
     <>
       {first && (

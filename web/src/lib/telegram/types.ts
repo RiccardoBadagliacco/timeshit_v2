@@ -18,6 +18,11 @@ export interface TelegramHapticFeedback {
   selectionChanged(): void;
 }
 
+/** Bot API 8.0+: whether the Mini App already has an icon on the Home Screen. */
+export type TelegramHomeScreenStatus = "unsupported" | "unknown" | "added" | "missed";
+
+export type TelegramEventName = "themeChanged" | "homeScreenAdded" | "homeScreenChecked";
+
 export interface TelegramWebApp {
   readonly initData: string;
   readonly colorScheme: TelegramColorScheme;
@@ -32,8 +37,12 @@ export interface TelegramWebApp {
   isVersionAtLeast(version: string): boolean;
   setHeaderColor(color: string): void;
   setBackgroundColor(color: string): void;
-  onEvent(event: "themeChanged", callback: () => void): void;
-  offEvent(event: "themeChanged", callback: () => void): void;
+  /** Bot API 8.0+. */
+  addToHomeScreen?(): void;
+  /** Bot API 8.0+: the callback gets the status; `homeScreenChecked` also fires with `{ status }`. */
+  checkHomeScreenStatus?(callback?: (status: TelegramHomeScreenStatus) => void): void;
+  onEvent(event: TelegramEventName, callback: (params?: { status?: TelegramHomeScreenStatus }) => void): void;
+  offEvent(event: TelegramEventName, callback: (params?: { status?: TelegramHomeScreenStatus }) => void): void;
 }
 
 export interface TelegramLoginOptions {

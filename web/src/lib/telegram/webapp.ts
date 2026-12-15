@@ -10,3 +10,14 @@ export function getInitDataRaw(): string | null {
   const initData = getWebApp()?.initData;
   return initData ? initData : null;
 }
+
+// Home Screen shortcuts need Bot API 8.0: older clients lack the methods, and a newer one may still answer "unsupported".
+export function canAddToHomeScreen(webApp: TelegramWebApp | null): webApp is TelegramWebApp {
+  return (
+    webApp !== null &&
+    webApp.initData !== "" &&
+    webApp.isVersionAtLeast("8.0") &&
+    typeof webApp.addToHomeScreen === "function" &&
+    typeof webApp.checkHomeScreenStatus === "function"
+  );
+}

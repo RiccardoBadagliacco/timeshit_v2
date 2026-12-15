@@ -5,7 +5,7 @@ export type CardTone = "surface" | "sky" | "cream";
 export type CardRadius = "card" | "hud";
 
 const TONES: Record<CardTone, string> = {
-  surface: "border-2 border-line bg-surface text-cream shadow-card",
+  surface: "border-2 border-line bg-surface text-fg shadow-card",
   sky: "border-3 border-ink bg-sky text-ink shadow-sky",
   cream: "border-3 border-ink bg-cream text-ink shadow-sheet",
 };

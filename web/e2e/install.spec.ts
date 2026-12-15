@@ -1,6 +1,6 @@
-import type { Page } from "@playwright/test";
+import type { Locator, Page } from "@playwright/test";
 import { mockApi } from "./fixtures/api";
-import { pretendInsideTelegram } from "./fixtures/telegram";
+import { emitTelegramEvent, pretendInsideTelegram, stubTelegramWebApp, telegramLog, type StubOptions } from "./fixtures/telegram";
 import { expect, test } from "./fixtures/test";
 import { detectPlatform } from "../src/features/install/lib/detectPlatform";
 
@@ -50,6 +50,14 @@ async function openTu(page: Page) {
   return tu;
 }
 
+async function expectInstalled(tu: Locator) {
+  await expect(tu.getByRole("link", { name: /Trofei/ })).toBeVisible();
+  await expect(tu.getByRole("button", { name: /Installa l'app/ })).toHaveCount(0);
+  const done = tu.getByRole("button", { name: /App già installata/ });
+  await expect(done).toBeVisible();
+  await expect(done).toBeDisabled();
+}
+
 test.describe("platform detection", () => {
   const signals = { userAgent: "", platform: "", maxTouchPoints: 0 };
 
@@ -72,18 +80,18 @@ test.describe("installable in a plain browser", () => {
     expect(await fireBeforeInstallPrompt(page)).toBe(true);
 
     const tu = await openTu(page);
-    const row = tu.getByRole("button", { name: /Installa app/ });
+    const row = tu.getByRole("button", { name: /Installa l'app/ });
     await expect(row).toBeVisible();
     await expect(row).toContainText("Aggiungila alla schermata Home");
     const box = await row.boundingBox();
     expect(box?.height).toBeGreaterThanOrEqual(44);
   });
 
-  test("the row is hidden on desktop when the browser offers no install", async ({ page }) => {
+  test("the row is there on desktop too, even when the browser offers no install, and explains the browser menu", async ({ page }) => {
     await openHome(page);
     const tu = await openTu(page);
-    await expect(tu.getByRole("link", { name: /Trofei/ })).toBeVisible();
-    await expect(tu.getByRole("button", { name: /Installa app/ })).toHaveCount(0);
+    await tu.getByRole("button", { name: /Installa l'app/ }).click();
+    await expect(page.getByRole("dialog", { name: "Installa Timeshit" })).toContainText("Apri il menu ⋮");
   });
 
   test("tapping the row calls prompt() and confirms with a toast", async ({ page }) => {
@@ -91,7 +99,7 @@ test.describe("installable in a plain browser", () => {
     await fireBeforeInstallPrompt(page, "accepted");
 
     const tu = await openTu(page);
-    await tu.getByRole("button", { name: /Installa app/ }).click();
+    await tu.getByRole("button", { name: /Installa l'app/ }).click();
 
     await expect.poll(() => prompts(page)).toBe(1);
     await expect(page.locator("[role='status'][aria-live='polite']")).toContainText("App installata");
@@ -102,21 +110,20 @@ test.describe("installable in a plain browser", () => {
     await fireBeforeInstallPrompt(page, "dismissed");
 
     const tu = await openTu(page);
-    await tu.getByRole("button", { name: /Installa app/ }).click();
+    await tu.getByRole("button", { name: /Installa l'app/ }).click();
 
     await expect.poll(() => prompts(page)).toBe(1);
     await expect(tu).toBeVisible();
     await expect(page.locator("[role='status'][aria-live='polite']")).toBeEmpty();
   });
 
-  test("once the app is installed the row is gone", async ({ page }) => {
+  test("once the app is installed the row turns into a disabled done state", async ({ page }) => {
     await openHome(page);
     await fireBeforeInstallPrompt(page);
     await page.evaluate(() => window.dispatchEvent(new Event("appinstalled")));
 
     const tu = await openTu(page);
-    await expect(tu.getByRole("link", { name: /Trofei/ })).toBeVisible();
-    await expect(tu.getByRole("button", { name: /Installa app/ })).toHaveCount(0);
+    await expectInstalled(tu);
   });
 
   test("the row is hidden inside Telegram even when the browser could install", async ({ page }) => {
@@ -128,10 +135,11 @@ test.describe("installable in a plain browser", () => {
 
     const tu = await openTu(page);
     await expect(tu.getByRole("link", { name: /Trofei/ })).toBeVisible();
-    await expect(tu.getByRole("button", { name: /Installa app/ })).toHaveCount(0);
+    await expect(tu.getByRole("button", { name: /Installa l'app/ })).toHaveCount(0);
+    await expect(tu.getByRole("list", { name: "App" })).toHaveCount(0);
   });
 
-  test("an app launched in standalone display mode does not offer the install", async ({ page }) => {
+  test("an app launched in standalone display mode shows the done state instead of the install", async ({ page }) => {
     await page.addInitScript(() => {
       const original = window.matchMedia.bind(window);
       window.matchMedia = (query: string) => {
@@ -150,8 +158,7 @@ test.describe("installable in a plain browser", () => {
     await fireBeforeInstallPrompt(page);
 
     const tu = await openTu(page);
-    await expect(tu.getByRole("link", { name: /Trofei/ })).toBeVisible();
-    await expect(tu.getByRole("button", { name: /Installa app/ })).toHaveCount(0);
+    await expectInstalled(tu);
   });
 });
 
@@ -161,7 +168,7 @@ test.describe("iOS", () => {
   test("the row opens the instructions, the close button gives the focus back to the row", async ({ page }) => {
     await openHome(page);
     const tu = await openTu(page);
-    const row = tu.getByRole("button", { name: /Installa app/ });
+    const row = tu.getByRole("button", { name: /Installa l'app/ });
     await row.click();
 
     const steps = page.getByRole("dialog", { name: "Installa Timeshit" });
@@ -181,7 +188,7 @@ test.describe("iOS", () => {
   test("Escape closes only the instructions and the focus goes back to the row", async ({ page }) => {
     await openHome(page);
     const tu = await openTu(page);
-    const row = tu.getByRole("button", { name: /Installa app/ });
+    const row = tu.getByRole("button", { name: /Installa l'app/ });
     await row.click();
     const steps = page.getByRole("dialog", { name: "Installa Timeshit" });
     await expect(steps).toBeVisible();
@@ -195,17 +202,16 @@ test.describe("iOS", () => {
   test("iOS never fires beforeinstallprompt: the row is there anyway", async ({ page }) => {
     await openHome(page);
     const tu = await openTu(page);
-    await expect(tu.getByRole("button", { name: /Installa app/ })).toBeVisible();
+    await expect(tu.getByRole("button", { name: /Installa l'app/ })).toBeVisible();
   });
 
-  test("launched from the Home Screen (navigator.standalone) the row is gone", async ({ page }) => {
+  test("launched from the Home Screen (navigator.standalone) the row shows the done state", async ({ page }) => {
     await page.addInitScript(() => {
       Object.defineProperty(navigator, "standalone", { value: true });
     });
     await openHome(page);
     const tu = await openTu(page);
-    await expect(tu.getByRole("link", { name: /Trofei/ })).toBeVisible();
-    await expect(tu.getByRole("button", { name: /Installa app/ })).toHaveCount(0);
+    await expectInstalled(tu);
   });
 });
 
@@ -219,7 +225,7 @@ test.describe("iPadOS asking for the desktop site", () => {
     });
     await openHome(page);
     const tu = await openTu(page);
-    await tu.getByRole("button", { name: /Installa app/ }).click();
+    await tu.getByRole("button", { name: /Installa l'app/ }).click();
     await expect(page.getByRole("dialog", { name: "Installa Timeshit" })).toContainText("Tocca Condividi");
   });
 });
@@ -230,7 +236,7 @@ test.describe("Android", () => {
   test("without a captured prompt the row explains the browser menu", async ({ page }) => {
     await openHome(page);
     const tu = await openTu(page);
-    await tu.getByRole("button", { name: /Installa app/ }).click();
+    await tu.getByRole("button", { name: /Installa l'app/ }).click();
 
     const steps = page.getByRole("dialog", { name: "Installa Timeshit" });
     await expect(steps).toBeVisible();
@@ -245,10 +251,69 @@ test.describe("Android", () => {
     await openHome(page);
     await fireBeforeInstallPrompt(page);
     const tu = await openTu(page);
-    await tu.getByRole("button", { name: /Installa app/ }).click();
+    await tu.getByRole("button", { name: /Installa l'app/ }).click();
 
     await expect.poll(() => prompts(page)).toBe(1);
     await expect(page.getByRole("dialog", { name: "Installa Timeshit" })).toHaveCount(0);
+  });
+});
+
+test.describe("Add to Home Screen inside Telegram", () => {
+  async function openTelegramTu(page: Page, options: StubOptions) {
+    await mockApi(page);
+    await stubTelegramWebApp(page, options);
+    await page.goto("/tu/?season=2026");
+    const tu = page.getByRole("main");
+    await expect(tu.getByRole("list", { name: "Le tue pagine" })).toBeVisible();
+    return tu;
+  }
+
+  test("with Bot API 8.0 the row asks Telegram to add the shortcut and turns into the done state on homeScreenAdded", async ({ page }) => {
+    const tu = await openTelegramTu(page, { version: "8.0", homeScreen: "missed" });
+    const row = tu.getByRole("button", { name: /Aggiungi alla schermata Home/ });
+    await expect(row).toBeVisible();
+    await expect(row).toBeEnabled();
+    expect((await row.boundingBox())?.height).toBeGreaterThanOrEqual(44);
+    await expect(tu.getByRole("button", { name: /Installa l'app/ })).toHaveCount(0);
+
+    await row.click();
+    expect((await telegramLog(page)).homeScreenAdds).toBe(1);
+
+    await emitTelegramEvent(page, "homeScreenAdded");
+    const done = tu.getByRole("button", { name: /Già nella schermata Home/ });
+    await expect(done).toBeVisible();
+    await expect(done).toBeDisabled();
+    await expect(row).toHaveCount(0);
+  });
+
+  test("an unknown status still offers the row, and homeScreenChecked updates it", async ({ page }) => {
+    const tu = await openTelegramTu(page, { version: "8.0", homeScreen: "unknown" });
+    await expect(tu.getByRole("button", { name: /Aggiungi alla schermata Home/ })).toBeVisible();
+
+    await emitTelegramEvent(page, "homeScreenChecked", { status: "added" });
+    await expect(tu.getByRole("button", { name: /Già nella schermata Home/ })).toBeDisabled();
+  });
+
+  test("a shortcut that is already there shows the done state right away", async ({ page }) => {
+    const tu = await openTelegramTu(page, { version: "8.0", homeScreen: "added" });
+    const done = tu.getByRole("button", { name: /Già nella schermata Home/ });
+    await expect(done).toBeVisible();
+    await expect(done).toBeDisabled();
+    await expect(tu.getByRole("button", { name: /Aggiungi alla schermata Home/ })).toHaveCount(0);
+    expect((await telegramLog(page)).homeScreenAdds).toBe(0);
+  });
+
+  test("a client that answers unsupported gets no row", async ({ page }) => {
+    const tu = await openTelegramTu(page, { version: "8.0", homeScreen: "unsupported" });
+    await expect(tu.getByRole("list", { name: "App" })).toHaveCount(0);
+    expect((await telegramLog(page)).homeScreenChecks).toBe(1);
+  });
+
+  test("before Bot API 8.0 the row is hidden and the missing methods are never called", async ({ page }) => {
+    const tu = await openTelegramTu(page, { version: "7.10" });
+    await expect(tu.getByRole("link", { name: /Trofei/ })).toBeVisible();
+    await expect(tu.getByRole("list", { name: "App" })).toHaveCount(0);
+    expect((await telegramLog(page)).homeScreenChecks).toBe(0);
   });
 });
 

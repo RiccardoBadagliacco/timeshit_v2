@@ -29,7 +29,7 @@ export function SegmentedNav({ section, pathname, season }: SegmentedNavProps) {
             aria-current={active ? "page" : undefined}
             className={cn(
               "press flex min-h-11 items-center justify-center rounded-key text-lead font-black no-underline",
-              active ? "border-3 border-ink bg-cream text-ink" : "border-2 border-line bg-surface text-cream",
+              active ? "border-3 border-ink bg-cream text-ink" : "border-2 border-line bg-surface text-fg",
             )}
           >
             {page.title}

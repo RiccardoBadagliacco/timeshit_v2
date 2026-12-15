@@ -45,7 +45,7 @@ export function WallView() {
       <PageHeader
         subtitle={
           <>
-            I premi <span className="text-sun">della stagione</span>
+            I premi <span className="text-accent">della stagione</span>
           </>
         }
         trailing={<SeasonNav season={season} years={data?.seasons ?? []} onSelect={setSeason} />}

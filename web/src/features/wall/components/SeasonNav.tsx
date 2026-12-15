@@ -9,7 +9,7 @@ interface SeasonNavProps {
 }
 
 const ARROW =
-  "press flex size-9 cursor-pointer items-center justify-center rounded-key border-2 border-line bg-surface p-0 text-cream disabled:cursor-not-allowed disabled:opacity-40";
+  "press flex size-9 cursor-pointer items-center justify-center rounded-key border-2 border-line bg-surface p-0 text-fg disabled:cursor-not-allowed disabled:opacity-40";
 
 export function SeasonNav({ season, years, onSelect }: SeasonNavProps) {
   const { prev, next } = neighbours(years, season);

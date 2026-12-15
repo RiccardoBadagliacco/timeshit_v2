@@ -20,7 +20,7 @@ export function HudView({ me }: HudViewProps) {
       <Link
         href={withSeason("/tu/", season)}
         aria-label={`${name}, livello ${me.level}: apri il tuo profilo`}
-        className="press flex min-w-0 flex-1 items-center gap-2.5 rounded-tile text-cream no-underline"
+        className="press flex min-w-0 flex-1 items-center gap-2.5 rounded-tile text-fg no-underline"
       >
         <LevelTile level={me.level} />
         <div className="flex min-w-0 flex-1 flex-col gap-[5px]">

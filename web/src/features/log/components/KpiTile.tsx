@@ -17,7 +17,7 @@ export function KpiTile({ value, label, index }: KpiTileProps) {
         stagger(index),
       )}
     >
-      <AnimatedNumber value={value} className="font-display text-stat leading-none text-sun" />
+      <AnimatedNumber value={value} className="font-display text-stat leading-none text-accent" />
       <span className="text-label leading-tight font-black tracking-kpi text-mute">{label}</span>
     </div>
   );

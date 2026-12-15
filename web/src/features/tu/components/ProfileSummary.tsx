@@ -10,7 +10,7 @@ interface ProfileSummaryProps {
 export function ProfileSummary({ me }: ProfileSummaryProps) {
   const name = displayName(me.user) ?? "Giocatore";
   return (
-    <section aria-label="Riepilogo profilo" className="flex items-center gap-3 rounded-hud border-2 border-line bg-surface p-4 text-cream shadow-hud">
+    <section aria-label="Riepilogo profilo" className="flex items-center gap-3 rounded-hud border-2 border-line bg-surface p-4 text-fg shadow-hud">
       <LevelTile level={me.level} />
       <div className="flex min-w-0 flex-1 flex-col gap-1.5">
         <p className="m-0 truncate font-display text-name leading-none">{name}</p>

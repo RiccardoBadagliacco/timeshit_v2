@@ -47,7 +47,7 @@ export function GeoView() {
       <PageHeader
         subtitle={
           <>
-            Territorio <span className="text-sun">marcato</span>
+            Territorio <span className="text-accent">marcato</span>
           </>
         }
       />

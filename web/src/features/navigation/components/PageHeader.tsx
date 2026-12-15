@@ -55,7 +55,7 @@ export function PageHeader({ subtitle, trailing, children }: PageHeaderProps) {
           </div>
           {trailing}
         </div>
-        {subtitle && <p className="m-0 font-display text-sub leading-tight text-cream">{subtitle}</p>}
+        {subtitle && <p className="m-0 font-display text-sub leading-tight text-fg">{subtitle}</p>}
         {children}
       </header>
     </div>

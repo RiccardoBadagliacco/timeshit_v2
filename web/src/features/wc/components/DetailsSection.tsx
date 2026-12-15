@@ -26,7 +26,7 @@ export function DetailsSection({ draft, disabled, headingRef, stopwatch, geo, on
     >
       <div className="flex items-center justify-between gap-2.5">
         <h2 id="wc-step-details" ref={headingRef} tabIndex={-1} className="m-0 font-display text-name leading-tight">
-          <span className="text-sun">5</span> Dettagli <span className="font-sans text-small font-black text-mute">facoltativi</span>
+          <span className="text-accent">5</span> Dettagli <span className="font-sans text-small font-black text-mute">facoltativi</span>
         </h2>
         <StopwatchButton
           seconds={stopwatch.seconds}

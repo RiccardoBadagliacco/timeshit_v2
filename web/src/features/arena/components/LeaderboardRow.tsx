@@ -15,7 +15,7 @@ interface LeaderboardRowProps {
 export function LeaderboardRow({ row, index, onDuel }: LeaderboardRowProps) {
   const box = cn(
     "flex min-h-[52px] w-full items-center gap-2.5 rounded-key px-3 py-1.5 text-left",
-    row.is_me ? "border-3 border-ink bg-cream text-ink shadow-entry" : "border-2 border-line bg-surface text-cream",
+    row.is_me ? "border-3 border-ink bg-cream text-ink shadow-entry" : "border-2 border-line bg-surface text-fg",
   );
   const body = (
     <>
