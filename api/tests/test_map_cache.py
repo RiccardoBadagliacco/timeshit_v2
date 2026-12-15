@@ -88,18 +88,39 @@ def test_over_the_cap_the_least_recently_used_go_first(tmp_path):
     assert sum((tmp_path / name).stat().st_size for name in left) <= 1000
 
 
-def test_a_prune_drops_expired_entries_and_orphaned_temporary_files(tmp_path):
+def test_under_the_cap_an_expired_entry_stays_as_the_outage_fallback(tmp_path):
     cache = cache_at(tmp_path)
     cache.write("old.pbf", b"x")
     cache.write("new.pbf", b"x")
-    age(tmp_path, "old.pbf", NOW - 500)
+    age(tmp_path, "old.pbf", NOW - 10_000)
     orphan = tmp_path / ".deadbeef.tmp"
     orphan.write_bytes(b"half")
     os.utime(orphan, (NOW - 7200, NOW - 7200))
 
     cache.prune()
 
-    assert sorted(os.listdir(tmp_path)) == ["new.pbf"]
+    assert sorted(os.listdir(tmp_path)) == ["new.pbf", "old.pbf"]
+    hit = cache.read("old.pbf")
+    assert hit is not None
+    assert hit.fresh is False
+
+
+def test_over_the_cap_expired_entries_go_before_live_ones(tmp_path):
+    for index in range(5):
+        (tmp_path / f"k{index}.pbf").write_bytes(b"x" * 200)
+        age(tmp_path, f"k{index}.pbf", NOW - 10, atime=NOW - 1000 + index)
+    age(tmp_path, "k3.pbf", NOW - 500, atime=NOW - 1)
+    age(tmp_path, "k4.pbf", NOW - 900, atime=NOW - 1)
+    cache = cache_at(tmp_path, max_bytes=900)
+
+    cache.prune()
+    assert sorted(os.listdir(tmp_path)) == ["k0.pbf", "k1.pbf", "k2.pbf"]
+
+    cache.write("k5.pbf", b"x" * 200)
+    cache.write("k6.pbf", b"x" * 200)
+    cache.write("k7.pbf", b"x" * 200)
+    assert sum(p.stat().st_size for p in tmp_path.iterdir()) <= 900
+    assert "k0.pbf" not in os.listdir(tmp_path)
 
 
 def test_an_unwritable_cache_degrades_to_no_cache(tmp_path):
@@ -139,6 +160,9 @@ def test_tile_pyramid(z, x, y, ok):
         ("a-b", False),
         ("-0-255", False),
         ("0-", False),
+        ("\u0660-\u0662\u0665\u0665", False),
+        ("\uff10-\uff12\uff15\uff15", False),
+        ("0-255\n", False),
     ],
 )
 def test_glyph_ranges(value, ok):

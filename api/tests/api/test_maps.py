@@ -1,3 +1,4 @@
+import asyncio
 import gzip
 import json
 import logging
@@ -12,7 +13,7 @@ from fastapi.testclient import TestClient
 from app.db import get_session
 from app.main import create_app
 from app.services.map_cache import DiskCache
-from app.services.map_proxy import FONTSTACK, USER_AGENT, MapProxy
+from app.services.map_proxy import FONTSTACK, USER_AGENT, MapProxy, UpstreamError
 from tests.auth.helpers import FakeChecker, make_settings
 
 BUILD = "20260101_000000_pt"
@@ -305,7 +306,7 @@ def test_a_malformed_tilejson_is_a_502(maps, auth, upstream, tilejson):
     assert maps.get("/maps/tiles/3/4/2.pbf", headers=auth()).status_code == 502
 
 
-def test_failures_are_logged_with_the_tile_and_never_the_user(
+def test_failures_are_logged_with_the_zoom_only_never_the_user_or_the_tile_position(
     maps, auth, upstream, caplog, monkeypatch
 ):
     # alembic's fileConfig, run by the migrated database fixture, disables existing loggers.
@@ -313,12 +314,85 @@ def test_failures_are_logged_with_the_tile_and_never_the_user(
     maps.get("/maps/tiles/3/0/0.pbf", headers=auth())
     upstream.status = 503
     with caplog.at_level(logging.INFO):
+        maps.get("/maps/tiles/14/8765/5432.pbf", headers=auth(telegram_id=9876543))
         maps.get("/maps/tiles/3/4/2.pbf", headers=auth(telegram_id=9876543))
 
     text = " ".join(record.getMessage() for record in caplog.records)
-    assert "map upstream z=3 x=4 y=2 status=503" in text
-    for secret in ("9876543", "Mario", "mario", "internal"):
-        assert secret not in text
+    assert "map upstream tile z=14 status=503" in text
+    assert "map tile z=14 unavailable" in text
+    for hidden in ("8765", "5432", "x=", "y=", "9876543", "Mario", "mario", "internal"):
+        assert hidden not in text
+
+
+def test_glyph_ranges_in_non_ascii_digits_are_refused(maps, auth, upstream):
+    for glyph_range in ("\u0660-\u0662\u0665\u0665", "\uff10-\uff12\uff15\uff15"):
+        response = maps.get(f"/maps/fonts/Noto Sans Regular/{glyph_range}.pbf", headers=auth())
+        assert response.status_code in (404, 422)
+    assert upstream.requests == []
+
+
+def test_concurrent_misses_on_one_tile_share_a_single_upstream_fetch(tmp_path, clock):
+    async def scenario() -> tuple[list[bytes], list[str], int]:
+        gate = asyncio.Event()
+        seen: list[str] = []
+
+        async def handler(request: httpx.Request) -> httpx.Response:
+            seen.append(request.url.path)
+            await gate.wait()
+            if request.url.path == "/planet":
+                return reply(200, json.dumps(TILEJSON).encode())
+            return reply(200, gzip.compress(TILE), **{"content-encoding": "gzip"})
+
+        cache = DiskCache(tmp_path / "cache", ttl_s=3600, max_bytes=10_000_000, clock=clock)
+        proxy = MapProxy(cache, transport=httpx.MockTransport(handler))
+        try:
+            calls = [asyncio.ensure_future(proxy.tile(3, 4, 2)) for _ in range(6)]
+            other = asyncio.ensure_future(proxy.tile(3, 5, 2))
+            await asyncio.sleep(0.05)
+            gate.set()
+            tiles = await asyncio.gather(*calls)
+            await other
+            return [t.plain() for t in tiles], seen, len(proxy._inflight)
+        finally:
+            await proxy.aclose()
+
+    bodies, seen, inflight = asyncio.run(scenario())
+
+    assert bodies == [TILE] * 6
+    assert seen.count(f"/planet/{BUILD}/3/4/2.pbf") == 1
+    assert seen.count(f"/planet/{BUILD}/3/5/2.pbf") == 1
+    assert inflight == 0
+
+
+def test_a_failed_shared_fetch_fails_every_waiter_and_is_retried_next_time(tmp_path, clock):
+    async def scenario() -> tuple[list[object], int]:
+        fail = True
+        seen: list[str] = []
+
+        async def handler(request: httpx.Request) -> httpx.Response:
+            seen.append(request.url.path)
+            await asyncio.sleep(0.01)
+            if request.url.path == "/planet":
+                return reply(200, json.dumps(TILEJSON).encode())
+            return reply(503 if fail else 200, TILE)
+
+        cache = DiskCache(tmp_path / "cache", ttl_s=3600, max_bytes=10_000_000, clock=clock)
+        proxy = MapProxy(cache, transport=httpx.MockTransport(handler))
+        try:
+            failed = await asyncio.gather(
+                *(proxy.tile(3, 4, 2) for _ in range(3)), return_exceptions=True
+            )
+            fail = False
+            ok = await proxy.tile(3, 4, 2)
+            return [*failed, ok.body], len(proxy._inflight)
+        finally:
+            await proxy.aclose()
+
+    results, inflight = asyncio.run(scenario())
+
+    assert [type(r) for r in results[:3]] == [UpstreamError] * 3
+    assert results[3] == TILE
+    assert inflight == 0
 
 
 def test_the_style_points_every_url_back_at_this_origin(maps, auth):

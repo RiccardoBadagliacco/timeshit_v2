@@ -97,12 +97,16 @@ class DiskCache:
             self.prune()
 
     def prune(self) -> None:
-        """Drop expired files, then the least recently used, down to 80% of the cap."""
+        """Under the cap nothing goes: an expired file is still the fallback for an upstream outage.
+
+        Over it, expired files go first (oldest fetch first), then the least recently used, down
+        to 80% of the cap. Orphaned temporary files are always swept.
+        """
         if not self._pruning.acquire(blocking=False):
             return
         try:
             now = self._clock()
-            files: list[tuple[float, int, Path]] = []
+            files: list[tuple[bool, float, int, Path]] = []  # (live, eviction time, size, path)
             total = 0
             for path, stat in self._walk(self._root):
                 if path.name.endswith(".tmp"):
@@ -110,13 +114,13 @@ class DiskCache:
                         self._remove(path)
                     continue
                 if now - stat.st_mtime > self._ttl_s:
-                    self._remove(path)
-                    continue
-                files.append((stat.st_atime, stat.st_size, path))
+                    files.append((False, stat.st_mtime, stat.st_size, path))
+                else:
+                    files.append((True, stat.st_atime, stat.st_size, path))
                 total += stat.st_size
             if total > self._max_bytes:
-                files.sort(key=lambda entry: entry[0])
-                for _, size, path in files:
+                files.sort(key=lambda entry: entry[:2])
+                for _, _, size, path in files:
                     if total <= self._max_bytes * _PRUNE_TO:
                         break
                     if self._remove(path):

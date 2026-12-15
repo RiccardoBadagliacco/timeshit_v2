@@ -9,7 +9,7 @@ from dataclasses import dataclass
 
 import httpx
 
-from app.services.map_cache import DiskCache
+from app.services.map_cache import CacheHit, DiskCache
 from app.settings import ApiSettings
 
 logger = logging.getLogger(__name__)
@@ -28,7 +28,7 @@ GLYPH_MEDIA_TYPE = "application/x-protobuf"
 
 # Only the stacks the style uses: the fontstack ends up in an upstream URL and in a file name.
 FONTSTACK = r"^Noto Sans (Regular|Bold|Italic)$"
-GLYPH_RANGE = r"^\d{1,5}-\d{1,5}$"
+GLYPH_RANGE = r"^[0-9]{1,5}-[0-9]{1,5}$"
 _GZIP_MAGIC = b"\x1f\x8b"
 
 
@@ -61,7 +61,8 @@ def tile_in_pyramid(z: int, x: int, y: int) -> bool:
 def glyph_range_ok(value: str) -> bool:
     start, _, end = value.partition("-")
     return (
-        start.isdigit()
+        value.isascii()
+        and start.isdigit()
         and end.isdigit()
         and int(start) % 256 == 0
         and int(end) == int(start) + 255
@@ -105,6 +106,7 @@ class MapProxy:
         self._slots = asyncio.Semaphore(MAX_CONCURRENT_FETCHES)
         self._template: tuple[str, float] | None = None
         self._template_lock = asyncio.Lock()
+        self._inflight: dict[str, asyncio.Task[Asset]] = {}
 
     @classmethod
     def from_settings(cls, settings: ApiSettings) -> "MapProxy":
@@ -123,9 +125,8 @@ class MapProxy:
             template = await self._tile_template()
             return template.replace("{z}", str(z)).replace("{x}", str(x)).replace("{y}", str(y))
 
-        return await self._asset(
-            f"tiles/{z}/{x}/{y}.pbf", url, TILE_MEDIA_TYPE, f"z={z} x={x} y={y}"
-        )
+        # The label is logged: at high zoom x/y would pin a few km of a member's map in the logs.
+        return await self._asset(f"tiles/{z}/{x}/{y}.pbf", url, TILE_MEDIA_TYPE, f"tile z={z}")
 
     async def glyphs(self, fontstack: str, glyph_range: str) -> Asset:
         async def url() -> str:
@@ -141,6 +142,29 @@ class MapProxy:
         hit = await asyncio.to_thread(self._cache.read, key)
         if hit is not None and hit.fresh:
             return Asset(hit.body, media_type)
+        # Members opening the same view miss on the same tiles together: one fetch serves them all.
+        # It runs as its own task, so the first caller hanging up does not fail the others.
+        task = self._inflight.get(key)
+        if task is None:
+            task = asyncio.ensure_future(self._refresh(key, resolve_url, media_type, label, hit))
+            self._inflight[key] = task
+            task.add_done_callback(lambda done: self._settle(key, done))
+        return await asyncio.shield(task)
+
+    def _settle(self, key: str, task: asyncio.Task[Asset]) -> None:
+        if self._inflight.get(key) is task:
+            del self._inflight[key]
+        if not task.cancelled():
+            task.exception()
+
+    async def _refresh(
+        self,
+        key: str,
+        resolve_url: Callable[[], Awaitable[str]],
+        media_type: str,
+        label: str,
+        hit: CacheHit | None,
+    ) -> Asset:
         try:
             body = await self._download(await resolve_url(), label)
         except UpstreamError:
