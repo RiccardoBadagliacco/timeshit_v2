@@ -1,8 +1,8 @@
 import type { Metadata } from "next";
-import { ComingSoonPage } from "@/features/placeholder/components/ComingSoonPage";
+import { BulletinView } from "@/features/bulletin/components/BulletinView";
 
 export const metadata: Metadata = { title: "Bollettino" };
 
 export default function BollettinoPage() {
-  return <ComingSoonPage title="Bollettino" icon="bollettino" />;
+  return <BulletinView />;
 }
