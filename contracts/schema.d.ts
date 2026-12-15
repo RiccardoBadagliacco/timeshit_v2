@@ -437,6 +437,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/wall": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Wall */
+        get: operations["get_wall_wall_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/water": {
         parameters: {
             query?: never;
@@ -1265,6 +1282,8 @@ export interface components {
             achievements_total: number;
             /** Achievements Unlocked */
             achievements_unlocked: number;
+            /** Is Admin */
+            is_admin: boolean;
             /** Is Writable */
             is_writable: boolean;
             /** Last At */
@@ -1640,6 +1659,98 @@ export interface components {
             msg: string;
             /** Error Type */
             type: string;
+        };
+        /** WallAwardOut */
+        WallAwardOut: {
+            /** Code */
+            code: string;
+            /** Emoji */
+            emoji: string;
+            /**
+             * Podium
+             * @description Up to three rank groups; empty if nobody qualifies.
+             */
+            podium: components["schemas"]["WallPlaceOut"][];
+            /** Subtitle */
+            subtitle: string;
+            /** Title */
+            title: string;
+        };
+        /** WallCategoryOut */
+        WallCategoryOut: {
+            /** Awards */
+            awards: components["schemas"]["WallAwardOut"][];
+            /** Code */
+            code: string;
+            /** Emoji */
+            emoji: string;
+            /** Title */
+            title: string;
+        };
+        /** WallEntryOut */
+        WallEntryOut: {
+            /**
+             * Detail
+             * @description Country codes (passaporto) or city names (globetrotter).
+             */
+            detail: string[];
+            /**
+             * Display
+             * @description The value as shown: "504", "109,2 kg", "±3,4h", "71%".
+             */
+            display: string;
+            user: components["schemas"]["PlayerOut"];
+            /** Value */
+            value: number;
+        };
+        /** WallMvpOut */
+        WallMvpOut: {
+            /** Golds */
+            golds: number;
+            /** Podiums */
+            podiums: number;
+            user: components["schemas"]["PlayerOut"];
+        };
+        /** WallOut */
+        WallOut: {
+            /**
+             * As Of
+             * @description Last local day with a log in the season.
+             */
+            as_of: string | null;
+            /** Categories */
+            categories: components["schemas"]["WallCategoryOut"][];
+            mvp: components["schemas"]["WallMvpOut"] | null;
+            /** Season */
+            season: number;
+            /**
+             * Seasons
+             * @description Years with an award set, ascending.
+             */
+            seasons: number[];
+            totals: components["schemas"]["WallTotalsOut"];
+        };
+        /** WallPlaceOut */
+        WallPlaceOut: {
+            /**
+             * Entries
+             * @description Everyone tied on this rank.
+             */
+            entries: components["schemas"]["WallEntryOut"][];
+            /**
+             * Rank
+             * @enum {integer}
+             */
+            rank: 1 | 2 | 3;
+        };
+        /** WallTotalsOut */
+        WallTotalsOut: {
+            /** Kg */
+            kg: number;
+            /** Logs */
+            logs: number;
+            /** Players */
+            players: number;
         };
         /**
          * WaterAdd
@@ -2534,6 +2645,37 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["SeasonOut"];
+                };
+            };
+        };
+    };
+    get_wall_wall_get: {
+        parameters: {
+            query?: {
+                season?: number | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WallOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };

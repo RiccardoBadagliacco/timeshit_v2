@@ -1,9 +1,9 @@
 from datetime import datetime, time, timedelta
 
-from fastapi import APIRouter
+from fastapi import APIRouter, Request
 from sqlalchemy import func, select
 
-from app.auth.deps import CurrentUser
+from app.auth.deps import CurrentUser, is_admin
 from app.gamification import level_from_xp, rank_title
 from app.models import PoopEntry, UserSeasonStats
 from app.routes.deps_time import Now
@@ -28,7 +28,13 @@ def _rome_day_bounds(now: datetime) -> tuple[datetime, datetime]:
 
 
 @router.get("/me", response_model=MeOut)
-def get_me(user: CurrentUser, session: DbSession, now: Now, season: SeasonParam = None) -> MeOut:
+def get_me(
+    request: Request,
+    user: CurrentUser,
+    session: DbSession,
+    now: Now,
+    season: SeasonParam = None,
+) -> MeOut:
     row = resolve_season_or_404(session, season, now)
     cfg = load_config_or_404(row.year)
     writable = is_writable(row, now)
@@ -82,4 +88,5 @@ def get_me(user: CurrentUser, session: DbSession, now: Now, season: SeasonParam 
             session, user.id, row.id, [a.code for a in cfg.achievements]
         ),
         achievements_total=len(cfg.achievements),
+        is_admin=is_admin(request, user),
     )

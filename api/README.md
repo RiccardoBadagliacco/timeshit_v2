@@ -16,6 +16,13 @@ TTL `MAP_CACHE_TTL_S` (7 giorni; scaduta ma con monte in errore si serve la copi
 (per atime) fino all'80%. Il gzip di monte e' passato com'e' (`Content-Encoding: gzip` se il client lo accetta, altrimenti decompresso). L'URL dei tile contiene la data del build:
 si legge dal TileJSON (`/planet`, in memoria 1 ora) e deve restare sull'host di OpenFreeMap. Niente sprite: lo stile non usa icone.
 
+## Wall of WC (solo admin)
+
+`GET /wall?season=YYYY` serve i premi della stagione (podi, MVP, totali), calcolati dal database a ogni richiesta: nel codice vivono solo le definizioni
+(`app/awards/registry.py`) e l'elenco per stagione (`app/awards/seasons.py`, li' si aggiunge, toglie o rinomina un premio). Stesso login degli altri GET, ma solo
+gli id Telegram in `ADMIN_TELEGRAM_IDS` (lista separata da virgole, default vuota, mai loggata) lo vedono: per chiunque altro e' un 404 identico a una rotta
+inesistente. `GET /me` espone `is_admin`. Stagione senza set di premi o inesistente: 404.
+
 ## Citta' e Paesi (offline)
 
 Citta' e Paese di ogni log (Bollettino, trofei dei Paesi dal 2027) si risolvono sul nostro server da `geo_city`, la lista GeoNames

@@ -1,3 +1,4 @@
+import dataclasses
 from collections.abc import Callable, Iterator
 from datetime import UTC, datetime
 
@@ -6,11 +7,13 @@ from fastapi.testclient import TestClient
 from sqlalchemy import Engine, event
 from sqlalchemy.orm import Session
 
+from app.awards import seasons as award_seasons
 from app.db import get_session
 from app.main import create_app
 from app.models import AppUser, PoopEntry, UserSeasonStats
 from app.routes.deps_time import get_now
 from app.services.seasons import season_by_year
+from tests.api.wall_support import ADMIN_TG, SMALL_FLOOR, build_client
 from tests.auth.helpers import FakeChecker, make_init_data, make_settings, tma
 from tests.models.conftest import migrated_engine, migrated_session  # noqa: F401
 
@@ -109,3 +112,30 @@ def sql_log(migrated_engine: Engine) -> Iterator[list[tuple[str, dict]]]:  # noq
         yield statements
     finally:
         event.remove(migrated_engine, "before_cursor_execute", record)
+
+
+@pytest.fixture
+def admin_client(migrated_session: Session, clock: Clock) -> TestClient:  # noqa: F811
+    return build_client(migrated_session, clock, ADMIN_TELEGRAM_IDS=frozenset({ADMIN_TG}))
+
+
+@pytest.fixture
+def wall(admin_client: TestClient, auth: Callable[..., dict[str, str]]) -> Callable[..., dict]:
+    def fetch(query: str = "") -> dict:
+        response = admin_client.get(f"/wall{query}", headers=auth(ADMIN_TG))
+        assert response.status_code == 200, response.text
+        return response.json()
+
+    return fetch
+
+
+@pytest.fixture
+def small_floor(monkeypatch: pytest.MonkeyPatch) -> int:
+    """The 2026 award set with a floor of 3 logs, so synthetic data needs few rows per player."""
+    published = award_seasons.SEASON_AWARDS[2026]
+    monkeypatch.setitem(
+        award_seasons.SEASON_AWARDS,
+        2026,
+        dataclasses.replace(published, min_logs_rates=SMALL_FLOOR),
+    )
+    return SMALL_FLOOR
