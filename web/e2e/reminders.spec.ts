@@ -155,6 +155,78 @@ test("nothing to undo on the server: a toast explains it and the count is read a
   expect(reminders.getCalls.water).toBe(2);
 });
 
+async function watchGlasses(page: Page): Promise<() => Promise<string[]>> {
+  await glasses(page).evaluate((node) => {
+    const seen: string[] = [];
+    Reflect.set(window, "__glassLabels", seen);
+    new MutationObserver(() => seen.push(node.getAttribute("aria-label") ?? "")).observe(node, {
+      attributes: true,
+      attributeFilter: ["aria-label"],
+    });
+  });
+  return () => page.evaluate(() => Reflect.get(window, "__glassLabels") as string[]);
+}
+
+test("quick undos: three taps on three glasses end at zero, the answers do not bring glasses back and no toast complains", async ({ page }) => {
+  let release = () => {};
+  const holdWaterWrite = new Promise<void>((resolve) => (release = resolve));
+  const { reminders } = await openReminders(page, { holdWaterWrite });
+
+  await expect(glasses(page)).toHaveAccessibleName("3 bicchieri su 8");
+  for (let tap = 0; tap < 3; tap += 1) await undo(page).click();
+  await expect(glasses(page)).toHaveAccessibleName("0 bicchieri su 8");
+  await expect(undo(page)).toBeDisabled();
+  await expect.poll(() => reminders.waterWrites.length).toBe(3);
+
+  const labels = await watchGlasses(page);
+  release();
+  await expect.poll(() => reminders.water.consumed_ml).toBe(0);
+  await page.waitForTimeout(300);
+  expect(await labels()).toEqual([]);
+  await expect(glasses(page)).toHaveAccessibleName("0 bicchieri su 8");
+  await expect(waterCard(page)).toContainText("0 L");
+  await expect(undo(page)).toBeDisabled();
+  await expect(toast(page, "Niente da togliere")).toHaveCount(0);
+  expect(reminders.waterWrites.map((write) => write.method)).toEqual(["DELETE", "DELETE", "DELETE"]);
+});
+
+test("quick glasses: the first answers do not take the count back while the last taps are on their way", async ({ page }) => {
+  let release = () => {};
+  const holdWaterWrite = new Promise<void>((resolve) => (release = resolve));
+  const { reminders } = await openReminders(page, { holdWaterWrite, water: { consumed_ml: 0, goal_ml: 2000, glasses: 0 } });
+
+  await expect(glasses(page)).toHaveAccessibleName("0 bicchieri su 8");
+  for (let tap = 0; tap < 3; tap += 1) await drink(page).click();
+  await expect(glasses(page)).toHaveAccessibleName("3 bicchieri su 8");
+  await expect.poll(() => reminders.waterWrites.length).toBe(3);
+
+  const labels = await watchGlasses(page);
+  release();
+  await expect.poll(() => reminders.water.consumed_ml).toBe(750);
+  await page.waitForTimeout(300);
+  expect(await labels()).toEqual([]);
+  await expect(waterCard(page)).toContainText("0,75 L");
+});
+
+test("a single glass is written in the singular", async ({ page }) => {
+  await openReminders(page, { water: { consumed_ml: 250, goal_ml: 2000, glasses: 1 } });
+
+  await expect(glasses(page)).toHaveAccessibleName("1 bicchiere su 8");
+});
+
+test("a 404 that is not nothing_to_undo is a plain failure: the glass comes back", async ({ page }) => {
+  await openReminders(page);
+  await page.route("**/api/water/last**", (route) =>
+    route.fulfill({ status: 404, contentType: "application/json", body: JSON.stringify({ detail: "season_not_found" }) }),
+  );
+
+  await expect(glasses(page)).toHaveAccessibleName("3 bicchieri su 8");
+  await undo(page).click();
+  await expect(toast(page, "Bicchiere non tolto")).toBeVisible();
+  await expect(toast(page, "Niente da togliere")).toHaveCount(0);
+  await expect(glasses(page)).toHaveAccessibleName("3 bicchieri su 8");
+});
+
 test("a refused undo (season closed) brings the glass back and reads the count again", async ({ page }) => {
   const { reminders } = await openReminders(page, { undoStatus: 409 });
 
@@ -219,6 +291,28 @@ test("a refused write puts the switch back and says so", async ({ page }) => {
   expect(reminders.state.water).toBe(true);
 });
 
+test("a burst of taps reads the switches again once, after the last write", async ({ page }) => {
+  let release = () => {};
+  const holdPut = new Promise<void>((resolve) => (release = resolve));
+  const { reminders } = await openReminders(page, { holdPut });
+  await expect(page.getByRole("switch")).toHaveCount(4);
+  expect(reminders.getCalls.reminders).toBe(1);
+
+  await toggle(page, GOLDEN).click();
+  await toggle(page, SUNDAY).click();
+  await expect.poll(() => reminders.puts.length).toBe(1);
+  await page.waitForTimeout(300);
+  expect(reminders.getCalls.reminders).toBe(1);
+
+  release();
+  await expect.poll(() => reminders.puts.length).toBe(2);
+  await expect.poll(() => reminders.getCalls.reminders).toBe(2);
+  await page.waitForTimeout(300);
+  expect(reminders.getCalls.reminders).toBe(2);
+  await expect(toggle(page, GOLDEN)).toHaveAttribute("aria-checked", "false");
+  await expect(toggle(page, SUNDAY)).toHaveAttribute("aria-checked", "true");
+});
+
 test("quick taps are written one at a time, each with every switch as it stands", async ({ page }) => {
   let release = () => {};
   const holdPut = new Promise<void>((resolve) => (release = resolve));
@@ -266,7 +360,7 @@ test("a blocked bot asks for /start", async ({ page }) => {
 
   const note = page.getByRole("note").filter({ hasText: "Scrivi /start al bot" });
   await expect(note).toBeVisible();
-  await expect(note).toContainText("finché non gli mandi /start");
+  await expect(note).toContainText("Il bot non riesce più a scriverti: finché non gli mandi /start non ti arriva nessun promemoria.");
   await expect(toggle(page, GOLDEN)).toBeEnabled();
   await expect(drink(page)).toBeEnabled();
 });

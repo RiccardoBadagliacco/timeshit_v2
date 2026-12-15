@@ -132,7 +132,7 @@ export async function mockReminders(page: Page, options: RemindersMockOptions = 
       return json(route, 201, mock.water);
     }
 
-    const status = options.undoStatus ?? 200;
+    const status = options.undoStatus ?? (mock.water.consumed_ml > 0 ? 200 : 404);
     if (status === 404) mock.water = { ...mock.water, consumed_ml: 0, glasses: 0 };
     if (status !== 200) return json(route, status, { detail: DETAILS[status] ?? "error" });
     const consumed = Math.max(0, mock.water.consumed_ml - GLASS_ML);

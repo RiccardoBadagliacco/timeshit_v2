@@ -50,10 +50,16 @@ export function useSetReminder() {
           },
       );
     },
-    onError: (error, { field }, context) => {
-      queryClient.setQueryData<RemindersOut>(key, (current) => current && { ...current, [field]: context?.previous ?? current[field] });
-      if (queryClient.isMutating({ mutationKey: MUTATION_KEY }) <= 1) void queryClient.invalidateQueries({ queryKey: key });
+    onError: (error, { field, value }, context) => {
+      // A later tap on the same switch has already moved it on: its value is not this tap's to take back.
+      queryClient.setQueryData<RemindersOut>(
+        key,
+        (current) => current && (current[field] === value ? { ...current, [field]: context?.previous ?? current[field] } : current),
+      );
       toast.show({ variant: "error", ...describeReminderError(error) });
+    },
+    onSettled: () => {
+      if (queryClient.isMutating({ mutationKey: MUTATION_KEY }) <= 1) void queryClient.invalidateQueries({ queryKey: key });
     },
   });
 

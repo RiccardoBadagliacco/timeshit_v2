@@ -11,6 +11,6 @@ export function useChallenge(season: number, enabled: boolean) {
     queryFn: () => fetchChallenge(season),
     enabled,
     staleTime: 0,
-    retry: 1,
+    retry: false,
   });
 }

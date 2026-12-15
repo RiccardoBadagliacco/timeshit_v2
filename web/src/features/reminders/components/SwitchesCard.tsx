@@ -6,10 +6,10 @@ import { Skeleton } from "@/components/ui/Skeleton";
 import { SkeletonRegion } from "@/components/ui/SkeletonRegion";
 import type { RemindersOut } from "@/lib/api/types";
 import { SWITCHES, type SwitchField } from "../lib/switches";
+import { SwitchRow } from "./SwitchRow";
 
 // The rows of the descriptions that wrap to two lines are taller than the one that does not.
 const SKELETON_ROWS = ["h-[81px]", "h-[81px]", "h-[81px]", "h-16"] as const;
-import { SwitchRow } from "./SwitchRow";
 
 interface SwitchesCardProps {
   reminders: RemindersOut | undefined;

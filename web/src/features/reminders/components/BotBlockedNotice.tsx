@@ -19,7 +19,7 @@ export function BotBlockedNotice() {
           Scrivi /start al bot
         </p>
         <p className="m-0 text-small text-mute">
-          Telegram non gli lascia più scriverti: finché non gli mandi /start non ti arriva nessun promemoria.
+          Il bot non riesce più a scriverti: finché non gli mandi /start non ti arriva nessun promemoria.
         </p>
         {BOT_URL && (
           <ButtonLink href={BOT_URL} variant="outline" rel="noopener noreferrer" className="self-start">

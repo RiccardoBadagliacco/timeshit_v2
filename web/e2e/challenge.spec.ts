@@ -259,6 +259,46 @@ test("the skeleton holds the card's place: nothing jumps when the week arrives",
   expect(Math.abs(listAfter.y - list.y)).toBeLessThanOrEqual(1);
 });
 
+test("the skeleton of an uneven week keeps the jump under one note line", async ({ page }) => {
+  let release = () => {};
+  const hold = new Promise<void>((resolve) => (release = resolve));
+  await openBacheca(page, { hold, bySeason: { 2026: UNEVEN_WEEK } });
+  await expect(posts(page)).toHaveCount(5);
+
+  const loading = page.getByRole("status").filter({ hasText: "Caricamento sfida" });
+  await expect(loading).toBeVisible();
+  const placeholder = (await loading.boundingBox())!;
+  const list = (await page.getByRole("list", { name: "Post del gruppo" }).boundingBox())!;
+
+  release();
+  await expect(card(page).getByText("3 contro 2 giocatori: punteggio normalizzato")).toBeVisible();
+  await expect(loading).toHaveCount(0);
+  await page.evaluate(() => Promise.all(document.getAnimations().map((animation) => animation.finished)));
+  const box = (await card(page).boundingBox())!;
+  expect(box.y).toBe(placeholder.y);
+  expect(Math.abs(box.height - placeholder.height)).toBeLessThanOrEqual(32);
+  const listAfter = (await page.getByRole("list", { name: "Post del gruppo" }).boundingBox())!;
+  expect(Math.abs(listAfter.y - list.y)).toBeLessThanOrEqual(32);
+});
+
+test("a refetch that fails leaves the card on screen", async ({ page }) => {
+  const { challenge } = await openBacheca(page);
+  await expect(badge(page, "FINISCE DOM")).toBeVisible();
+  expect(challenge.seasons).toEqual(["2026"]);
+
+  challenge.failing = true;
+  await page.getByRole("button", { name: "Altro" }).click();
+  await page.getByRole("link", { name: /Trofei/ }).click();
+  await expect(page).toHaveURL(/\/trofei\//);
+  await page.goBack();
+  await expect.poll(() => challenge.seasons.length).toBe(2);
+  await page.waitForTimeout(300);
+
+  await expect(card(page)).toBeVisible();
+  await expect(team(page, "Nottambuli, 9 punti")).toBeVisible();
+  await expect(page.getByRole("status").filter({ hasText: "Caricamento sfida" })).toHaveCount(0);
+});
+
 test("a11y: the card is a region named by its title, each team is a named group and nothing is inline-styled", async ({ page }) => {
   await openBacheca(page);
   await expect(card(page)).toBeVisible();

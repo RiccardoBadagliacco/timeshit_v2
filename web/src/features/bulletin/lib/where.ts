@@ -53,14 +53,14 @@ export function positionNote(places: Pick<PlacesOut, "with_position" | "without_
   if (withPosition === 0) {
     text = "Nessuna seduta ha la posizione.";
   } else if (without === 0) {
-    text = withPosition === 1 ? "L'unica seduta ha la posizione." : `Tutte le ${formatInteger(withPosition)} sedute hanno la posizione.`;
+    text = withPosition === 1 ? "L’unica seduta ha la posizione." : `Tutte le ${formatInteger(withPosition)} sedute hanno la posizione.`;
   } else {
     const only = withPosition === 1 ? "Solo 1 seduta ha" : `Solo ${formatInteger(withPosition)} sedute hanno`;
-    const others = without === 1 ? "l'altra è senza GPS" : `le altre ${formatInteger(without)} sono senza GPS`;
+    const others = without === 1 ? "l’altra è senza GPS" : `le altre ${formatInteger(without)} sono senza GPS`;
     text = `${only} la posizione: ${others}.`;
   }
   if (unresolved > 0) {
-    text += unresolved === 1 ? " Per 1 non si riconosce la città." : ` Per ${formatInteger(unresolved)} non si riconosce la città.`;
+    text += ` Per ${formatInteger(unresolved)} non siamo riusciti a riconoscere la città.`;
   }
   return text;
 }

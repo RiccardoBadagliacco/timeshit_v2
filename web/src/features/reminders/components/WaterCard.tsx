@@ -63,7 +63,7 @@ export function WaterCard({ season, paused }: WaterCardProps) {
       </div>
       <div
         role="img"
-        aria-label={data ? `${data.glasses} bicchieri su ${total}` : "Acqua di oggi non disponibile"}
+        aria-label={data ? `${data.glasses} ${data.glasses === 1 ? "bicchiere" : "bicchieri"} su ${total}` : "Acqua di oggi non disponibile"}
         className="grid grid-cols-8 gap-1.5"
       >
         {Array.from({ length: total }, (_, index) => (
