@@ -8,6 +8,7 @@ export const ICON_PATHS = {
   trofei: "M8 4h8v5a4 4 0 0 1-8 0zM8 6H5a3 3 0 0 0 3 4M16 6h3a3 3 0 0 1-3 4M12 13v4M8 20h8",
   mappa:
     "M12 21s-6-6-6-11a6 6 0 0 1 12 0c0 5-6 11-6 11zM12 12.5a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5z",
+  locate: "M12 16a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM12 2v3M12 19v3M2 12h3M19 12h3",
   bollettino: "M6 3h9l4 4v14H6zM14 3v5h5M9 12h6M9 16h6",
   promemoria: "M6 16V11a6 6 0 0 1 12 0v5l2 2H4zM10 21h4",
   wrapped:

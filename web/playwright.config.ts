@@ -19,7 +19,18 @@ export default defineConfig({
     timezoneId: "Europe/Rome",
     trace: "retain-on-failure",
   },
-  projects: [{ name: "chromium", use: { ...devices["Desktop Chrome"], viewport: { width: 390, height: 844 } } }],
+  // The map needs WebGL. Recent Chromium falls back to software rendering (SwiftShader) on a machine without a GPU only when told it may;
+  // --use-angle=swiftshader would force it on every page and slow the whole suite into flaky layout checks, so only the permission is given.
+  projects: [
+    {
+      name: "chromium",
+      use: {
+        ...devices["Desktop Chrome"],
+        viewport: { width: 390, height: 844 },
+        launchOptions: { args: ["--enable-unsafe-swiftshader"] },
+      },
+    },
+  ],
   webServer: {
     command: "node e2e/static-server.mjs",
     url: `http://127.0.0.1:${PORT}/`,

@@ -11,11 +11,11 @@ interface OwnPinProps {
   index: number;
 }
 
-// The caller's own log, at its exact place. Position goes in a transform attribute: no inline style (CSP).
+// The caller's own log, at its exact place, drawn around the origin so the map can centre it on the point.
 export function OwnPin({ marker, index }: OwnPinProps) {
   const badgeWidth = Math.max(24, 10 + String(marker.count).length * 8);
   return (
-    <g transform={`translate(${marker.x} ${marker.y})`} role="img" aria-label={marker.label}>
+    <svg viewBox="-32 -32 64 64" role="img" aria-label={marker.label} className="pointer-events-none block size-16 overflow-visible">
       <g className={cn("animate-pop-in origin-center [transform-box:fill-box]", stagger(index))}>
         <circle cy="4" r={RADIUS + 1.5} className="fill-ink" />
         <circle r={RADIUS} strokeWidth="3" className="fill-sun stroke-ink" />
@@ -31,6 +31,6 @@ export function OwnPin({ marker, index }: OwnPinProps) {
           </g>
         )}
       </g>
-    </g>
+    </svg>
   );
 }

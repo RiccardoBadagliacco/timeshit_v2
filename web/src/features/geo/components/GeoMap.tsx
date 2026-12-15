@@ -1,13 +1,16 @@
+"use client";
+
+import dynamic from "next/dynamic";
 import type { ReactNode } from "react";
-import { MAP_HEIGHT, MAP_WIDTH } from "../lib/projection";
-import type { Markers } from "../lib/markers";
+import { describePlaces, isEmpty, type Places } from "../lib/markers";
 import type { GeoScope } from "../types";
-import { GroupBubble } from "./GroupBubble";
-import { MapBackdrop } from "./MapBackdrop";
-import { OwnPin } from "./OwnPin";
 import { ScopeToggle } from "./ScopeToggle";
 
+// MapLibre is large and only this screen needs it: it is fetched when the map is first shown, not with the app.
+const GeoCanvas = dynamic(() => import("./GeoCanvas"), { ssr: false });
+
 const LABEL = "m-0 rounded-chip border-2 border-line bg-surface px-2.5 py-1.5 text-label font-black tracking-badge text-mute";
+const LINK = "underline decoration-line underline-offset-2";
 
 function scopeNote(scope: GeoScope, cellSizeM: number | null): string {
   if (scope === "mine") return "SOLO I TUOI LOG";
@@ -17,7 +20,9 @@ function scopeNote(scope: GeoScope, cellSizeM: number | null): string {
 interface GeoMapProps {
   scope: GeoScope;
   onScope: (scope: GeoScope) => void;
-  markers: Markers;
+  places: Places;
+  /** Changes when the camera should frame the data again; null until the data for the chosen season and scope is in. */
+  fitKey: string | null;
   /** Size of the grid the group is drawn on, when the group is on the map. */
   cellSizeM: number | null;
   /** The season's year when it is closed, to say so on the map. */
@@ -27,34 +32,33 @@ interface GeoMapProps {
 }
 
 // The frame never changes size or content-driven height: the map, its toggle and every state share one box, so nothing jumps.
-export function GeoMap({ scope, onScope, markers, cellSizeM, archiveYear, overlay }: GeoMapProps) {
+export function GeoMap({ scope, onScope, places, fitKey, cellSizeM, archiveYear, overlay }: GeoMapProps) {
   return (
     <section
       aria-label="Mappa dei log"
       className="relative min-h-[480px] flex-1 overflow-hidden rounded-card border-2 border-line bg-map-bg shadow-card"
     >
-      <MapBackdrop />
-      {!overlay && (
-        <svg
-          viewBox={`0 0 ${MAP_WIDTH} ${MAP_HEIGHT}`}
-          preserveAspectRatio="xMidYMid meet"
-          role="group"
-          aria-label="Posizioni"
-          className="absolute inset-0 size-full"
-        >
-          {markers.bubbles.map((bubble, index) => (
-            <GroupBubble key={bubble.key} marker={bubble} index={index} />
-          ))}
-          {markers.pins.map((pin, index) => (
-            <OwnPin key={pin.key} marker={pin} index={index} />
-          ))}
-        </svg>
-      )}
+      <GeoCanvas places={places} fitKey={fitKey} canRecenter={!overlay && !isEmpty(places)} />
+      {!overlay && <p className="sr-only">{describePlaces(places, scope)}</p>}
       <div className="pointer-events-none absolute inset-x-3 top-3 flex items-start justify-between gap-2">
         <p className={LABEL}>{scopeNote(scope, cellSizeM)}</p>
         {archiveYear !== null && <p className={LABEL}>ARCHIVIO {archiveYear}</p>}
       </div>
       {overlay}
+      <p className="absolute right-3 bottom-[76px] z-10 m-0 max-w-[calc(100%-1.5rem)] rounded-chip bg-surface/85 px-2 py-1 text-right text-tiny leading-snug font-bold text-mute">
+        ©{" "}
+        <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer" className={LINK}>
+          OpenStreetMap contributors
+        </a>{" "}
+        ·{" "}
+        <a href="https://openfreemap.org" target="_blank" rel="noopener noreferrer" className={LINK}>
+          OpenFreeMap
+        </a>{" "}
+        ·{" "}
+        <a href="https://www.openmaptiles.org/" target="_blank" rel="noopener noreferrer" className={LINK}>
+          © OpenMapTiles
+        </a>
+      </p>
       <ScopeToggle value={scope} onChange={onScope} />
     </section>
   );

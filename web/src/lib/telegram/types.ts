@@ -26,6 +26,9 @@ export interface TelegramWebApp {
   readonly HapticFeedback: TelegramHapticFeedback;
   ready(): void;
   expand(): void;
+  /** Bot API 7.7+: without it a downward drag on a map minimizes the Mini App. */
+  disableVerticalSwipes?(): void;
+  enableVerticalSwipes?(): void;
   isVersionAtLeast(version: string): boolean;
   setHeaderColor(color: string): void;
   setBackgroundColor(color: string): void;

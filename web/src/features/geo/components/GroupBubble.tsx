@@ -13,7 +13,7 @@ interface GroupBubbleProps {
 export function GroupBubble({ marker, index }: GroupBubbleProps) {
   const { radius, count } = marker;
   return (
-    <g transform={`translate(${marker.x} ${marker.y})`} role="img" aria-label={marker.label}>
+    <svg viewBox="-40 -40 80 80" role="img" aria-label={marker.label} className="pointer-events-none block size-20 overflow-visible">
       <g className={cn("animate-pop-in origin-center [transform-box:fill-box]", stagger(index))}>
         <circle r={radius + 7} fill="none" strokeWidth="2" strokeDasharray="4 5" className="stroke-sky" />
         <circle cy="4" r={radius} className="fill-ink" />
@@ -22,6 +22,6 @@ export function GroupBubble({ marker, index }: GroupBubbleProps) {
           {count > MAX_SHOWN ? `${MAX_SHOWN}+` : count}
         </text>
       </g>
-    </g>
+    </svg>
   );
 }

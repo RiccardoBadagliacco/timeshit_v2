@@ -20,3 +20,12 @@ export const authMiddleware: Middleware = {
     return request;
   },
 };
+
+/** Credentials for a GET that does not go through openapi-fetch (the map's style, tiles and glyphs). */
+export function credentialHeaders(): Record<string, string> {
+  const headers: Record<string, string> = {};
+  const initData = getInitDataRaw();
+  if (initData) headers.Authorization = `tma ${initData}`;
+  if (DEV_AUTH) headers["X-Dev-Auth"] = "1";
+  return headers;
+}
