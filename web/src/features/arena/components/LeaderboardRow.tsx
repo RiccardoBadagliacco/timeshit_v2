@@ -3,7 +3,7 @@ import type { LeaderboardRowOut } from "@/lib/api/types";
 import { cn } from "@/lib/cn";
 import { formatKg, playerName } from "@/lib/format";
 import type { OpenDuel } from "../hooks/useDuelSheet";
-import { rowLabel, rowMeta } from "../lib/format";
+import { rowMeta } from "../lib/format";
 import { PlayerAvatar } from "./PlayerAvatar";
 
 interface LeaderboardRowProps {
@@ -19,18 +19,18 @@ export function LeaderboardRow({ row, index, onDuel }: LeaderboardRowProps) {
   );
   const body = (
     <>
-      <span aria-hidden="true" className="w-[34px] flex-none font-display text-lead">
+      <span className="w-[34px] flex-none font-display text-lead">
         #{row.rank}
       </span>
       <PlayerAvatar player={row.user} />
-      <span aria-hidden="true" className="flex min-w-0 flex-1 flex-col gap-0.5">
+      <span className="flex min-w-0 flex-1 flex-col gap-0.5">
         <span className="text-lead font-black break-all">
           {playerName(row.user)}
           {row.is_me && " (tu)"}
         </span>
         <span className={cn("text-caption", row.is_me ? "text-ink" : "text-mute")}>{rowMeta(row)}</span>
       </span>
-      <span aria-hidden="true" className="flex-none font-display text-lead">
+      <span className="flex-none font-display text-lead">
         {formatKg(row.kg)} kg
       </span>
     </>
@@ -38,14 +38,10 @@ export function LeaderboardRow({ row, index, onDuel }: LeaderboardRowProps) {
   return (
     <li className={cn("animate-slide-up", stagger(index + 4))}>
       {row.is_me ? (
-        <div className={box}>
-          {body}
-          <span className="sr-only">{rowLabel(row)}</span>
-        </div>
+        <div className={box}>{body}</div>
       ) : (
         <button
           type="button"
-          aria-label={rowLabel(row)}
           aria-haspopup="dialog"
           onClick={(event) => onDuel(row.user, event.currentTarget)}
           className={cn("press cursor-pointer", box)}

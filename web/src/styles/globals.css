@@ -18,6 +18,7 @@
   --color-cream-edge: #bfb59a;
   --color-cream-line: #d8cfc2;
   --color-sun: #ffd23f;
+  --color-focus: #ffd23f;
   --color-sun-edge: #b8860b;
   --color-sky: #5b8cff;
   --color-sky-edge: #2f4fb8;
@@ -125,6 +126,7 @@
   --color-mute: #4f4a85;
   --color-idle: #5c5791;
   --color-dim: #615c8f;
+  --color-focus: #1d1a42;
   --shadow-select: 0 0 0 3px var(--color-ink);
 }
 
@@ -383,6 +385,8 @@
     color-scheme: dark;
     background-color: var(--color-bg);
     -webkit-text-size-adjust: 100%;
+    /* The sticky bottom bar covers about 120px: a focused element scrolls clear of it. */
+    scroll-padding-bottom: 8rem;
   }
 
   body {
@@ -394,12 +398,17 @@
   }
 
   :focus-visible {
-    outline: 3px solid var(--color-sun);
+    outline: 3px solid var(--color-focus);
     outline-offset: 2px;
   }
 
   [data-surface="cream"] :focus-visible {
     outline-color: var(--color-ink);
+  }
+
+  /* The map clips its children: the ring would be cut off outside the canvas. */
+  .maplibregl-canvas:focus-visible {
+    outline-offset: -3px;
   }
 
   dialog {

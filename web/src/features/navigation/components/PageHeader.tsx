@@ -58,7 +58,7 @@ export function PageHeader({ trailing, children }: PageHeaderProps) {
           )}
         </div>
       )}
-      <h1 className="sr-only">{info?.page.title}</h1>
+      <h1 tabIndex={-1} className="sr-only">{info?.page.title}</h1>
     </>
   );
 }

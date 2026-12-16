@@ -1,7 +1,7 @@
 import type { Locator, Page } from "@playwright/test";
 
 export function seasonTrigger(page: Page): Locator {
-  return page.getByRole("button", { name: /^Stagione \d{4}: cambia stagione$/ });
+  return page.getByRole("button", { name: /^(LIVE|ARCHIVIO|PROSSIMA) \d{4} cambia stagione$/ });
 }
 
 export function seasonPopover(page: Page): Locator {

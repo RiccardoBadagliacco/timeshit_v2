@@ -2,7 +2,7 @@ import type { LeaderboardRowOut } from "@/lib/api/types";
 import { cn } from "@/lib/cn";
 import { formatKg, playerName } from "@/lib/format";
 import type { OpenDuel } from "../hooks/useDuelSheet";
-import { rowLabel, rowMeta } from "../lib/format";
+import { rowMeta } from "../lib/format";
 import { PlayerAvatar } from "./PlayerAvatar";
 
 const PLACES: Record<number, { height: string; rank: string; delay: string }> = {
@@ -32,17 +32,17 @@ export function PodiumSpot({ row, onDuel }: PodiumSpotProps) {
         </svg>
       )}
       <PlayerAvatar player={row.user} size="md" />
-      <span aria-hidden="true" className={cn("font-display leading-none", place.rank)}>
+      <span className={cn("font-display leading-none", place.rank)}>
         #{row.rank}
       </span>
-      <span aria-hidden="true" className="text-body font-black break-all">
+      <span className="text-body font-black break-all">
         {playerName(row.user)}
         {row.is_me && " (tu)"}
       </span>
-      <span aria-hidden="true" className="text-body font-black">
+      <span className="text-body font-black">
         {formatKg(row.kg)} kg
       </span>
-      <span aria-hidden="true" className={cn("text-caption", first || row.is_me ? "text-ink" : "text-mute")}>
+      <span className={cn("text-caption", first || row.is_me ? "text-ink" : "text-mute")}>
         {rowMeta(row)}
       </span>
     </>
@@ -55,14 +55,10 @@ export function PodiumSpot({ row, onDuel }: PodiumSpotProps) {
   return (
     <li className={cn("animate-pop-in", place.delay)}>
       {row.is_me ? (
-        <div className={box}>
-          {body}
-          <span className="sr-only">{rowLabel(row)}</span>
-        </div>
+        <div className={box}>{body}</div>
       ) : (
         <button
           type="button"
-          aria-label={rowLabel(row)}
           aria-haspopup="dialog"
           onClick={(event) => onDuel(row.user, event.currentTarget)}
           className={cn("press cursor-pointer", first ? "press-drop-6" : "", box)}

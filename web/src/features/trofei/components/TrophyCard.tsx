@@ -1,12 +1,11 @@
 "use client";
 
-import { useId } from "react";
 import { Chip } from "@/components/ui/Chip";
 import { ProgressBar } from "@/components/ui/ProgressBar";
 import { stagger } from "@/components/ui/stagger";
 import { cn } from "@/lib/cn";
 import type { OpenTrophy } from "../hooks/useTrophyDetail";
-import { counterText, formatUnlockDate, rarityText, trophyLabel } from "../lib/format";
+import { counterText, formatUnlockDate, rarityText } from "../lib/format";
 import { trophyState, type TrophyState } from "../lib/trophyState";
 import type { AchievementOut } from "../types";
 import { TrophyGlyph, type GlyphTone } from "./TrophyGlyph";
@@ -39,17 +38,17 @@ interface TrophyCardProps {
 
 export function TrophyCard({ trophy, index, onOpen }: TrophyCardProps) {
   const state = trophyState(trophy);
-  const descriptionId = useId();
   const done = state === "done";
   const date = formatUnlockDate(trophy.unlocked_at, "short");
   const rarity = rarityText(trophy.unlocked_by_pct);
 
   const content = (
     <>
+      <span className="sr-only">Trofeo</span>
       <TrophyGlyph emoji={trophy.emoji} tone={GLYPH_TONES[state]} muted={state !== "done"} celebrate={done} />
       <span className="flex min-w-0 flex-1 flex-col gap-1">
         <span className={cn("font-display text-lead leading-[1.15]", done && "pr-16")}>{trophy.title}</span>
-        <span id={descriptionId} className={cn("text-body leading-[1.3]", done ? "text-ink-mute" : "text-mute")}>
+        <span className={cn("text-body leading-[1.3]", done ? "text-ink-mute" : "text-mute")}>
           {trophy.description}
         </span>
         {done && (
@@ -73,11 +72,9 @@ export function TrophyCard({ trophy, index, onOpen }: TrophyCardProps) {
           </span>
         )}
       </span>
+      {!done && state !== "soon" && <span className="sr-only">bloccato</span>}
       {done && (
-        <span
-          aria-hidden="true"
-          className="absolute top-2.5 right-2.5 rotate-6 animate-pop rounded-lg border-2 border-ink bg-sun px-2 py-1 font-display text-caption leading-none text-ink anim-delay-500"
-        >
+        <span className="absolute top-2.5 right-2.5 rotate-6 animate-pop rounded-lg border-2 border-ink bg-sun px-2 py-1 font-display text-caption leading-none text-ink anim-delay-500">
           FATTO
         </span>
       )}
@@ -93,8 +90,6 @@ export function TrophyCard({ trophy, index, onOpen }: TrophyCardProps) {
       ) : (
         <button
           type="button"
-          aria-label={trophyLabel(trophy)}
-          aria-describedby={descriptionId}
           onClick={(event) => onOpen(trophy.code, event.currentTarget)}
           className={cn(layout, "press cursor-pointer", SHELLS[state])}
         >

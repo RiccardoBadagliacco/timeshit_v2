@@ -19,7 +19,7 @@ test("a bare / lands on the current season with the season in the URL", async ({
   await mockApi(page);
   await page.goto("/");
   await expect(page).toHaveURL(/\/wc\/\?season=2026$/);
-  await expect(seasonTrigger(page)).toHaveAccessibleName("Stagione 2026: cambia stagione");
+  await expect(seasonTrigger(page)).toHaveAccessibleName("LIVE 2026 cambia stagione");
 });
 
 test("switching season updates the URL and refetches with the new season", async ({ page }) => {

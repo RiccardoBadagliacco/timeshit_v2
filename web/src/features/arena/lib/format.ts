@@ -41,9 +41,3 @@ export function rowMeta(row: LeaderboardRowOut): string {
   const share = row.share_pct === null ? "" : ` · ${formatPercent(row.share_pct)}`;
   return `${row.entries} log${share}`;
 }
-
-/** "3° posto, Martina, 54,72 kg": the accessible name of a leaderboard entry. */
-export function rowLabel(row: LeaderboardRowOut): string {
-  const me = row.is_me ? " (tu)" : "";
-  return `${row.rank}° posto, ${playerName(row.user)}${me}, ${formatKg(row.kg)} kg`;
-}

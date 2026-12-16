@@ -27,11 +27,15 @@ const DEFAULT_ZOOM = 4.4;
 const FIT_MAX_ZOOM = 15;
 const MAX_ZOOM = 18;
 const FIT_MS = 600;
+const ZOOM_MS = 300;
 // Opening a cluster must at least gain this much zoom, or the sessions are listed instead of going nowhere.
 const MIN_ZOOM_GAIN = 0.5;
 
 // The canvas itself is focusable: say how to move it without a pointer.
 const LOCALE = { "Map.Title": "Area della mappa: frecce per spostarsi, più e meno per lo zoom" };
+
+const CONTROL =
+  "press press-drop-3 flex size-11 cursor-pointer items-center justify-center rounded-tile border-3 border-ink bg-cream text-ink shadow-press";
 
 type Status = "loading" | "ready" | "error";
 
@@ -199,6 +203,12 @@ export default function GeoCanvas({ sessions, config, fitKey, canRecenter }: Geo
     });
   }, []);
 
+  const zoomBy = useCallback((direction: "in" | "out") => {
+    const options = { duration: reducedRef.current ? 0 : ZOOM_MS };
+    if (direction === "in") mapRef.current?.zoomIn(options);
+    else mapRef.current?.zoomOut(options);
+  }, []);
+
   useEffect(() => {
     sessionsRef.current = sessions;
   }, [sessions]);
@@ -305,15 +315,20 @@ export default function GeoCanvas({ sessions, config, fitKey, canRecenter }: Geo
           )}
         </MapPopup>
       )}
-      {status === "ready" && canRecenter && (
-        <button
-          type="button"
-          aria-label="Ricentra la mappa sui log"
-          onClick={() => fit(true)}
-          className="press press-drop-3 absolute top-14 right-3 z-10 flex size-11 cursor-pointer items-center justify-center rounded-tile border-3 border-ink bg-cream text-ink shadow-press"
-        >
-          <Icon name="locate" size={22} />
-        </button>
+      {status === "ready" && (
+        <div className="absolute top-14 right-3 z-10 flex flex-col gap-2">
+          {canRecenter && (
+            <button type="button" aria-label="Ricentra la mappa sui log" onClick={() => fit(true)} className={CONTROL}>
+              <Icon name="locate" size={22} />
+            </button>
+          )}
+          <button type="button" aria-label="Ingrandisci la mappa" onClick={() => zoomBy("in")} className={CONTROL}>
+            <Icon name="plus" size={22} />
+          </button>
+          <button type="button" aria-label="Riduci la mappa" onClick={() => zoomBy("out")} className={CONTROL}>
+            <Icon name="minus" size={22} />
+          </button>
+        </div>
       )}
     </>
   );

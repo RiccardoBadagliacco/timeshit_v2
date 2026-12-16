@@ -12,7 +12,7 @@ export function ChartBlock({ title, caption, children }: ChartBlockProps) {
   return (
     <div role="group" aria-labelledby={headingId} className="flex flex-col gap-2">
       <div className="flex items-baseline justify-between gap-2">
-        <h3 id={headingId} className="m-0 text-label font-black tracking-label text-sun uppercase">
+        <h3 id={headingId} className="m-0 text-label font-black tracking-label text-accent uppercase">
           {title}
         </h3>
         {caption && <p className="m-0 text-right text-label font-bold text-mute">{caption}</p>}

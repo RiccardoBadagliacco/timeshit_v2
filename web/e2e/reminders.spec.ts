@@ -140,13 +140,13 @@ test("a refused tap is not sent again by the tap that follows it", async ({ page
   expect(reminders.puts[1]?.body).toEqual({ golden_hour: true, water: true, overtake: true, sunday_bulletin: true });
 });
 
-test("each switch says when the bot writes", async ({ page }) => {
+test("each switch is named by its title and says when the bot writes", async ({ page }) => {
   const { api } = await openReminders(page);
 
-  await expect(toggle(page, WATER)).toHaveAccessibleDescription("Dalle 9 alle 21, ogni 2 ore: un bicchiere d’acqua per ricordarti di bere");
-  await expect(toggle(page, GOLDEN)).toHaveAccessibleDescription("Alle 10:00, se oggi non hai ancora registrato");
-  await expect(toggle(page, OVERTAKE)).toHaveAccessibleDescription("Quando qualcuno ti supera o ti si avvicina a meno di 1 kg");
-  await expect(toggle(page, SUNDAY)).toHaveAccessibleDescription("Il riepilogo della settimana alle 21:00");
+  await expect(toggle(page, WATER)).toHaveAccessibleName(/Dalle 9 alle 21, ogni 2 ore: un bicchiere d’acqua per ricordarti di bere$/);
+  await expect(toggle(page, GOLDEN)).toHaveAccessibleName(/Alle 10:00, se oggi non hai ancora registrato$/);
+  await expect(toggle(page, OVERTAKE)).toHaveAccessibleName(/Quando qualcuno ti supera o ti si avvicina a meno di 1 kg$/);
+  await expect(toggle(page, SUNDAY)).toHaveAccessibleName(/Il riepilogo della settimana alle 21:00$/);
   await expect(page.getByText("Di notte il bot sta zitto: nessun messaggio dalle 22 alle 8.")).toBeVisible();
   await expect(page.getByText(/Acqua di oggi|bicchieri su/)).toHaveCount(0);
   expect(api.requests.filter((request) => request.path.startsWith("/water"))).toEqual([]);

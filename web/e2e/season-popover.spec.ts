@@ -53,7 +53,7 @@ test("picking a season closes the popover, updates the URL and gives the focus b
   await expect(seasonPopover(page)).toHaveCount(0);
   await expect(seasonTrigger(page)).toBeFocused();
   await expect(seasonTrigger(page)).toContainText("ARCHIVIO");
-  await expect(seasonTrigger(page)).toHaveAttribute("aria-label", "Stagione 2025: cambia stagione");
+  await expect(seasonTrigger(page)).toHaveAccessibleName("ARCHIVIO 2025 cambia stagione");
 });
 
 test("Escape, the close button and a click outside close the popover", async ({ page }) => {
