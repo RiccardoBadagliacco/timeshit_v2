@@ -5,7 +5,7 @@ from urllib.parse import urlsplit
 
 from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import JSONResponse
+from fastapi.responses import JSONResponse, Response
 
 from app.auth.deps import DEV_AUTH_HEADER, build_resolvers
 from app.auth.membership import MembershipChecker, TelegramMembershipChecker
@@ -149,6 +149,11 @@ def create_app(
     @app.get("/health")
     def health() -> dict[str, str]:
         return {"status": "ok"}
+
+    # Uptime monitors (UptimeRobot) probe with HEAD by default; kept out of the contract.
+    @app.head("/health", include_in_schema=False)
+    def health_head() -> Response:
+        return Response(status_code=200)
 
     app.include_router(auth_router)
     app.include_router(seasons_router)
