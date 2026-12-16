@@ -12,7 +12,7 @@ const OWNED: readonly [string, string][] = [
   ["/bollettino/", "Bollettino"],
   ["/log/", "WC"],
   ["/wrapped/", "Tu"],
-  ["/arena/sfida/", "Arena"],
+  ["/arena/", "Arena"],
   ["/wc/", "WC"],
   ["/mappa/", "Gruppo"],
   ["/tu/", "Tu"],

@@ -89,13 +89,13 @@ test("a duel asks for the opponent by handle and shows who wins each category", 
   await expect(sheet).toBeHidden();
   await expect(trigger).toBeFocused();
 
-  const challenge = page.getByRole("button", { name: "Sfida Martina" });
-  await challenge.click();
+  const opener = page.getByRole("button", { name: "Sfida Martina" });
+  await opener.click();
   const duel = page.getByRole("dialog", { name: "Tu contro Martina" });
   await expect(duel).toContainText("Punteggio: tu 2, Martina 1");
   await duel.getByRole("button", { name: "Chiudi" }).click();
   await expect(duel).toBeHidden();
-  await expect(challenge).toBeFocused();
+  await expect(opener).toBeFocused();
   expect(arena.duelCalls().at(-1)?.query.opponent).toBe(PLAYERS.martina.handle);
 });
 
