@@ -28,13 +28,7 @@ export function TrofeiView() {
 
   return (
     <div className="flex flex-col gap-4">
-      <PageHeader
-        subtitle={
-          <>
-            I trofei <span className="text-accent">del trono</span>
-          </>
-        }
-      />
+      <PageHeader />
       {body}
     </div>
   );

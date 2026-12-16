@@ -19,7 +19,6 @@ test("the screen shows the shared bucket, the podium, the caller highlighted and
   const { api, arena } = await openArena(page);
 
   await expect(page.getByRole("heading", { name: "Classifica", level: 1 })).toBeVisible();
-  await expect(page.getByText("Il secchio comune")).toBeVisible();
   const bucket = page.getByRole("region", { name: "Il secchio comune" });
   await expect(bucket).toContainText("416,62 kg");
   await expect(bucket).toContainText("41,7%");

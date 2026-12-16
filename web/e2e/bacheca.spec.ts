@@ -32,7 +32,6 @@ test("the feed lists the group's posts, newest first, with who, when, XP and the
   const { api, feed } = await openFeed(page);
 
   await expect(page.getByRole("heading", { level: 1, name: "Bacheca" })).toBeVisible();
-  await expect(page.getByText("La bacheca del gruppo")).toBeVisible();
   await expect(posts(page)).toHaveCount(5);
   const first = post(page, "@G4lbanino, oggi · 09:05");
   await expect(first).toContainText("+55 XP");
@@ -275,7 +274,7 @@ test("the skeleton takes the place of the first posts: the list does not jump wh
   // The challenge card has its own placeholder above the feed's; this season has no challenge, so it settles to nothing and the
   // feed's placeholder moves up by its height. Measure only once it is gone, or the list is compared with a shifted shape.
   await expect(page.getByRole("status").filter({ hasText: "Caricamento sfida" })).toHaveCount(0);
-  const heading = await page.getByRole("heading", { level: 1 }).boundingBox();
+  const segments = await page.getByRole("navigation", { name: "Viste di Gruppo" }).boundingBox();
   const shape = await loading.locator('span[aria-hidden="true"]').first().boundingBox();
   const skeletonHeight = (await loading.boundingBox())!.height;
 
@@ -284,7 +283,7 @@ test("the skeleton takes the place of the first posts: the list does not jump wh
   await expect(loading).toHaveCount(0);
   // The entrance slide moves the cards by up to 14px until it has finished.
   await page.evaluate(() => Promise.all(document.getAnimations().map((animation) => animation.finished)));
-  expect(await page.getByRole("heading", { level: 1 }).boundingBox()).toEqual(heading);
+  expect(await page.getByRole("navigation", { name: "Viste di Gruppo" }).boundingBox()).toEqual(segments);
   const firstCard = (await posts(page).first().boundingBox())!;
   expect(firstCard.y).toBe(shape!.y);
   expect(Math.abs(firstCard.height - shape!.height)).toBeLessThanOrEqual(8);

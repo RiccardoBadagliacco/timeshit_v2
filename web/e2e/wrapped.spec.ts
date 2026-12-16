@@ -132,7 +132,6 @@ test("a season that has not started says so and offers no way to log", async ({ 
   await openWrapped(page, 2027);
 
   await expect(page.getByRole("heading", { level: 1, name: "Wrapped" })).toBeVisible();
-  await expect(page.getByText("Poop Wrapped 2027")).toBeVisible();
   await expect(page.getByText("La stagione 2027 non è ancora iniziata", { exact: true })).toBeVisible();
   await expect(page.getByText("Nessuna seduta", { exact: false })).toHaveCount(0);
   await expect(page.getByText("Quell'anno il trono è rimasto vuoto")).toHaveCount(0);
@@ -148,7 +147,6 @@ test("a closed season without sessions shows an empty state and no recap", async
   await page.goto("/wrapped/?season=2025");
 
   await expect(page.getByRole("heading", { level: 1, name: "Wrapped" })).toBeVisible();
-  await expect(page.getByText("Poop Wrapped 2025")).toBeVisible();
   await expect(page.getByText("Nessuna seduta registrata nel 2025", { exact: true })).toBeVisible();
   await expect(page.getByText("Quell'anno il trono è rimasto vuoto")).toBeVisible();
   await expect(page.getByRole("link", { name: "Vai al WC" })).toHaveCount(0);
@@ -307,7 +305,6 @@ test("a failing request shows an error and retry loads the recap", async ({ page
   const error = page.getByRole("alert").filter({ hasText: "Wrapped non disponibile" });
   await expect(error).toBeVisible({ timeout: 10_000 });
   await expect(page.getByRole("heading", { level: 1, name: "Wrapped" })).toBeVisible();
-  await expect(page.getByText("Poop Wrapped 2025")).toBeVisible();
   const retry = page.getByRole("button", { name: "Riprova" });
   expect((await retry.boundingBox())?.height).toBeGreaterThanOrEqual(44);
   wrapped.failing = false;

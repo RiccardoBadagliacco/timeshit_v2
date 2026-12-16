@@ -64,9 +64,9 @@ test("the card lives under the Sfida segment of the Arena, and the Bacheca keeps
   await expect(card(page)).toBeVisible();
   await expect(page.getByRole("heading", { level: 1, name: "Sfida" })).toBeVisible();
   await expect(page.getByRole("navigation", { name: "Viste di Arena" }).getByRole("link", { name: "Sfida" })).toHaveAttribute("aria-current", "page");
-  const heading = (await page.getByRole("heading", { level: 1 }).boundingBox())!;
+  const segments = (await page.getByRole("navigation", { name: "Viste di Arena" }).boundingBox())!;
   const box = (await card(page).boundingBox())!;
-  expect(box.y).toBeGreaterThan(heading.y + heading.height);
+  expect(box.y).toBeGreaterThan(segments.y + segments.height);
 
   await mockFeed(page);
   await page.getByRole("navigation", { name: "Sezioni" }).getByRole("link", { name: "Gruppo" }).click();

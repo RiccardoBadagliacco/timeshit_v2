@@ -25,14 +25,7 @@ export function ArenaView() {
 
   return (
     <div className="flex flex-col gap-4">
-      <PageHeader
-        subtitle={
-          <>
-            Il secchio <span className="text-accent">comune</span>
-          </>
-        }
-        trailing={isArchive && <ArchiveBadge season={season} />}
-      />
+      <PageHeader trailing={isArchive && <ArchiveBadge season={season} />} />
       {body}
     </div>
   );
