@@ -1,5 +1,4 @@
-import type { AchievementOut, CounterOut, TargetOut } from "../types";
-import { trophyState } from "./trophyState";
+import type { CounterOut } from "../types";
 
 const SHORT_DATE = new Intl.DateTimeFormat("it-IT", {
   timeZone: "Europe/Rome",
@@ -34,24 +33,4 @@ export function rarityText(percent: number | null): string | null {
 // The API already clamps current to target; the min() keeps the display coherent should that ever change.
 export function counterText(counter: CounterOut): string {
   return `${Math.min(counter.current, counter.target)}/${counter.target}`;
-}
-
-// The card's accessible name: status first, so a list of trophies can be scanned by ear.
-export function trophyLabel(trophy: AchievementOut): string {
-  const name = `Trofeo ${trophy.title}`;
-  const state = trophyState(trophy);
-  if (state === "done") {
-    const date = formatUnlockDate(trophy.unlocked_at, "long");
-    return date ? `${name}, sbloccato il ${date}` : `${name}, sbloccato`;
-  }
-  if (state === "soon") return `${name}, presto disponibile`;
-  if (state === "progress" && trophy.progress) {
-    return `${name}, bloccato, ${trophy.progress.current} su ${trophy.progress.target}`;
-  }
-  return `${name}, bloccato`;
-}
-
-export function targetLabel(target: TargetOut): string {
-  const { current, target: goal } = target.progress;
-  return `Trofeo ${target.title}, bloccato, ${current} su ${goal}`;
 }

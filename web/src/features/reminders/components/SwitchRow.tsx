@@ -1,4 +1,3 @@
-import { useId } from "react";
 import { cn } from "@/lib/cn";
 import type { SwitchDef } from "../lib/switches";
 
@@ -9,15 +8,11 @@ interface SwitchRowProps {
 }
 
 export function SwitchRow({ def, on, onToggle }: SwitchRowProps) {
-  const titleId = useId();
-  const descriptionId = useId();
   return (
     <button
       type="button"
       role="switch"
       aria-checked={on}
-      aria-labelledby={titleId}
-      aria-describedby={descriptionId}
       onClick={() => onToggle(!on)}
       className={cn(
         "press flex min-h-16 w-full cursor-pointer items-center gap-3 rounded-key border-2 px-3 py-3 text-left",
@@ -25,10 +20,10 @@ export function SwitchRow({ def, on, onToggle }: SwitchRowProps) {
       )}
     >
       <span className="flex min-w-0 flex-1 flex-col gap-1">
-        <span id={titleId} className="text-lead leading-tight font-black">
+        <span className="text-lead leading-tight font-black">
           {def.title}
         </span>
-        <span id={descriptionId} className="text-caption">
+        <span className="text-caption">
           {def.description}
         </span>
       </span>

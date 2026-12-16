@@ -38,7 +38,7 @@ export function StatsView() {
       <PageHeader
         subtitle={
           <>
-            I numeri <span className="text-sun">del gruppo</span>
+            I numeri <span className="text-accent">del gruppo</span>
           </>
         }
       >

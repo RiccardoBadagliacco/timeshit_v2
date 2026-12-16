@@ -29,7 +29,7 @@ test("the screen shows the summary, what is in the crosshairs and every trophy b
   const targets = page.getByRole("region", { name: "Nel mirino" });
   const targetButtons = targets.getByRole("button");
   await expect(targetButtons).toHaveCount(3);
-  await expect(targetButtons.nth(0)).toHaveAccessibleName("Trofeo Roccia Solida, bloccato, 3 su 10");
+  await expect(targetButtons.nth(0)).toHaveAccessibleName(/^Trofeo Roccia Solida .*3\/10 bloccato$/);
   await expect(targetButtons.nth(0)).toContainText("Consistenza dura");
   await expect(targetButtons.nth(0)).toContainText("3/10");
   for (const button of await targetButtons.all()) {
@@ -38,22 +38,22 @@ test("the screen shows the summary, what is in the crosshairs and every trophy b
 
   const totals = page.getByRole("region", { name: "Totali" });
   await expect(totals).toContainText("1 su 3 sbloccati");
-  const done = totals.getByRole("button", { name: "Trofeo Primi Passi, sbloccato il 14 marzo 2026" });
+  const done = totals.getByRole("button", { name: /^Trofeo Primi Passi .*Sbloccato il 14 mar 2026/ });
   await expect(done).toContainText("Primi Passi");
   await expect(done).toContainText("Sbloccato il 14 mar 2026");
   await expect(done).toContainText("Sbloccato dal 87,5% dei giocatori");
   await expect(done).toContainText("FATTO");
 
-  const locked = totals.getByRole("button", { name: "Trofeo Maratoneta dello Scarico, bloccato, 11 su 250" });
+  const locked = totals.getByRole("button", { name: /^Trofeo Maratoneta dello Scarico .*11\/250 bloccato$/ });
   await expect(locked).toContainText("Log totali");
   await expect(locked).toContainText("11/250");
   await expect(locked).not.toContainText("FATTO");
 
-  const owl = page.getByRole("region", { name: "Orari" }).getByRole("button", { name: "Trofeo Gufo Notturno, bloccato" });
+  const owl = page.getByRole("region", { name: "Orari" }).getByRole("button", { name: /^Trofeo Gufo Notturno .*bloccato$/ });
   await expect(owl).toBeVisible();
   await expect(owl).not.toContainText("/");
 
-  const soon = page.getByRole("region", { name: "Esplorazione" }).getByRole("button", { name: "Trofeo Giramondo, presto disponibile" });
+  const soon = page.getByRole("region", { name: "Esplorazione" }).getByRole("button", { name: /^Trofeo Giramondo .*PRESTO DISPONIBILE$/ });
   await expect(soon).toContainText("PRESTO DISPONIBILE");
 
   expect(api.unhandled).toEqual([]);
@@ -66,7 +66,7 @@ test("dates are read in Rome time, not in the device time zone", async ({ browse
 
   // 2025-12-31T23:30Z is 15:30 on December 31st in Los Angeles but already January 1st in Rome.
   const pipes = page.getByRole("region", { name: "Dimensioni" }).getByRole("button", { name: /^Trofeo Distruttore di Tubi/ });
-  await expect(pipes).toHaveAccessibleName("Trofeo Distruttore di Tubi, sbloccato il 1 gennaio 2026");
+  await expect(pipes).toHaveAccessibleName(/^Trofeo Distruttore di Tubi .*Sbloccato il 1 gen 2026/);
   await expect(pipes).toContainText("Sbloccato il 1 gen 2026");
   await context.close();
 });
@@ -87,7 +87,7 @@ test("a locked secret trophy stays a mystery and a revealed one shows as a norma
   expect(html).not.toContain(SECRET_CODE);
 
   const special = page.getByRole("region", { name: "Speciali" });
-  const revealed = special.getByRole("button", { name: "Trofeo Trono d'Oro, sbloccato il 1 giugno 2026" });
+  const revealed = special.getByRole("button", { name: /^Trofeo Trono d'Oro .*Sbloccato il 1 giu 2026/ });
   await revealed.click();
   const sheet = page.getByRole("dialog", { name: "Trono d'Oro" });
   await expect(sheet).toContainText("SEGRETO SVELATO");
@@ -98,7 +98,7 @@ test("tapping a trophy opens its detail and closing it gives the focus back to t
   await openTrophies(page);
   const card = page
     .getByRole("region", { name: "Totali" })
-    .getByRole("button", { name: "Trofeo Maratoneta dello Scarico, bloccato, 11 su 250" });
+    .getByRole("button", { name: /^Trofeo Maratoneta dello Scarico .*11\/250 bloccato$/ });
 
   await card.click();
   const sheet = page.getByRole("dialog", { name: "Maratoneta dello Scarico" });

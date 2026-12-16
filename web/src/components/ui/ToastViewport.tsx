@@ -19,6 +19,7 @@ export function ToastViewport({ toasts, onDismiss, onRemove }: ToastViewportProp
     <div
       role="status"
       aria-live="polite"
+      aria-atomic="false"
       className="pointer-events-none fixed inset-x-0 top-0 z-50 mx-auto flex max-w-app flex-col items-center gap-2 px-4 pt-[max(0.75rem,env(safe-area-inset-top))]"
     >
       {toasts.map((toast) => (

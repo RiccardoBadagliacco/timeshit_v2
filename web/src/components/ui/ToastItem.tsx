@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, type AnimationEvent } from "react";
+import { useEffect, useRef, useState, type AnimationEvent, type FocusEvent } from "react";
 import { cn } from "@/lib/cn";
 import { AchievementToast } from "./AchievementToast";
 import { ErrorToast } from "./ErrorToast";
@@ -13,10 +13,11 @@ const LIFETIME_MS: Record<ToastVariant, number> = {
   xp: 2400,
   achievement: 4800,
   levelup: 4800,
-  success: 4000,
-  error: 5000,
+  success: 5000,
+  error: 10000,
 };
 
+// A toast waits while it is hovered or holds focus (WCAG 2.2.1): the rest of its time is kept, so errors can be read at leisure.
 // If the exit animation never reports back (hidden tab, animations forced off), the toast is removed anyway.
 const EXIT_FALLBACK_MS = 600;
 
@@ -31,10 +32,20 @@ interface ToastItemProps {
 export function ToastItem({ id, spec, leaving, onDismiss, onRemove }: ToastItemProps) {
   const { variant } = spec;
 
+  const [hovered, setHovered] = useState(false);
+  const [focused, setFocused] = useState(false);
+  const paused = hovered || focused;
+  const remaining = useRef(LIFETIME_MS[variant]);
+
   useEffect(() => {
-    const timer = window.setTimeout(() => onDismiss(id), LIFETIME_MS[variant]);
-    return () => window.clearTimeout(timer);
-  }, [id, variant, onDismiss]);
+    if (paused) return;
+    const startedAt = Date.now();
+    const timer = window.setTimeout(() => onDismiss(id), remaining.current);
+    return () => {
+      window.clearTimeout(timer);
+      remaining.current = Math.max(remaining.current - (Date.now() - startedAt), 0);
+    };
+  }, [id, paused, onDismiss]);
 
   useEffect(() => {
     if (!leaving) return;
@@ -47,6 +58,10 @@ export function ToastItem({ id, spec, leaving, onDismiss, onRemove }: ToastItemP
     if (leaving && event.target === event.currentTarget) onRemove(id);
   }
 
+  function leaveFocus(event: FocusEvent<HTMLDivElement>) {
+    if (!event.currentTarget.contains(event.relatedTarget)) setFocused(false);
+  }
+
   const close = () => onDismiss(id);
   const dismissible = variant !== "xp";
   const enter = variant === "achievement" || variant === "levelup" ? "animate-pop-in" : "animate-toast-in";
@@ -55,6 +70,10 @@ export function ToastItem({ id, spec, leaving, onDismiss, onRemove }: ToastItemP
   return (
     <div
       onAnimationEnd={removeAfterExit}
+      onPointerEnter={() => setHovered(true)}
+      onPointerLeave={() => setHovered(false)}
+      onFocus={() => setFocused(true)}
+      onBlur={leaveFocus}
       className={cn("relative flex max-w-full", dismissible ? "pointer-events-auto" : "pointer-events-none", leaving ? exit : enter)}
     >
       {spec.variant === "xp" && <XpToast amount={spec.amount} />}

@@ -22,10 +22,10 @@ export function ChoiceTile({ name, code, label, glyph, checked, disabled, index,
   return (
     <label
       className={cn(
-        "press relative flex h-[84px] min-w-0 animate-pop-in cursor-pointer flex-col items-center gap-1 rounded-tile border-2 border-line bg-surface px-1 py-2 text-center text-caption leading-tight font-black text-fg shadow-hud",
+        "press relative flex h-[84px] min-w-0 animate-pop-in cursor-pointer flex-col items-center gap-1 rounded-tile border-2 border-dim bg-surface px-1 py-2 text-center text-caption leading-tight font-black text-fg shadow-hud",
         alignEnd ? "justify-end pb-2" : "justify-center",
         "has-[:checked]:translate-y-[3px] has-[:checked]:border-3 has-[:checked]:border-ink has-[:checked]:bg-sun has-[:checked]:text-ink has-[:checked]:shadow-active",
-        "has-[:focus-visible]:outline-3 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-sun",
+        "has-[:focus-visible]:outline-3 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-focus",
         "has-[:disabled]:cursor-not-allowed has-[:disabled]:opacity-60",
         stagger(index),
       )}

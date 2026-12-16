@@ -51,7 +51,7 @@ export function PageHeader({ subtitle, trailing, children }: PageHeaderProps) {
         <div className="flex items-end justify-between gap-2">
           <div className="flex min-w-0 flex-col gap-1">
             {segmented && <p className="m-0 text-label leading-none font-black tracking-label text-mute uppercase">{info.section.label}</p>}
-            <h1 className="m-0 font-display text-heading leading-[1.05]">{info?.page.title}</h1>
+            <h1 tabIndex={-1} className="m-0 font-display text-heading leading-[1.05] focus:outline-hidden">{info?.page.title}</h1>
           </div>
           {trailing}
         </div>
