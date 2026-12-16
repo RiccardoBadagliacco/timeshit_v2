@@ -52,10 +52,7 @@ export const NAV_SECTIONS: readonly NavSection[] = [
     label: "Arena",
     href: "/arena/",
     icon: "arena",
-    pages: [
-      { href: "/arena/", title: "Classifica" },
-      { href: "/arena/sfida/", title: "Sfida" },
-    ],
+    pages: [{ href: "/arena/", title: "Classifica" }],
   },
   {
     id: "wc",

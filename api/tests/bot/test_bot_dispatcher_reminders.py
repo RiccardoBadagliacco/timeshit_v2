@@ -583,7 +583,6 @@ def bulletin_payload(user_id: int, **extra) -> dict[str, Any]:
             "active_days": 6,
             "score": 72,
             "peak_hour": 7,
-            "challenge": {"team": "Mattinieri", "lead": 12, "trail": 9},
         }
         | extra,
     )
@@ -601,7 +600,7 @@ def test_the_sunday_bulletin_reads_like_the_spec(sessions, user, fake_bot, make_
     assert sent.chat_id == TELEGRAM_ID
     assert sent.text == (
         "Bollettino della settimana 8–14 mar: 9 sedute in 6 giorni su 7, "
-        "regolarità 72/100, picco alle 7:00. Sfida: Squadra Mattinieri 12–9."
+        "regolarità 72/100, picco alle 7:00."
     )
 
 
@@ -609,26 +608,17 @@ def test_the_sunday_bulletin_reads_like_the_spec(sessions, user, fake_bot, make_
     ("extra", "expected"),
     [
         (
-            {"score": None, "peak_hour": None, "challenge": None, "entries": 1, "active_days": 1},
+            {"score": None, "peak_hour": None, "entries": 1, "active_days": 1},
             "Bollettino della settimana 8–14 mar: 1 seduta in 1 giorno su 7, "
             "regolarità: ancora presto.",
         ),
         (
-            {"challenge": {"team": None, "lead": 5, "trail": 5}},
-            "Bollettino della settimana 8–14 mar: 9 sedute in 6 giorni su 7, "
-            "regolarità 72/100, picco alle 7:00. Sfida: pari 5–5.",
-        ),
-        (
-            {
-                "week_from": "2027-03-29",
-                "week_to": "2027-04-04",
-                "challenge": {"team": "<b>X</b>", "lead": 1, "trail": 0},
-            },
+            {"week_from": "2027-03-29", "week_to": "2027-04-04"},
             "Bollettino della settimana 29 mar – 4 apr: 9 sedute in 6 giorni su 7, "
-            "regolarità 72/100, picco alle 7:00. Sfida: Squadra &lt;b&gt;X&lt;/b&gt; 1–0.",
+            "regolarità 72/100, picco alle 7:00.",
         ),
     ],
-    ids=["early-week", "draw", "month-change-and-escaping"],
+    ids=["early-week", "month-change"],
 )
 def test_the_sunday_bulletin_variants(
     sessions, user, fake_bot, make_dispatcher, clock, extra, expected
@@ -647,85 +637,6 @@ def test_a_bulletin_the_user_did_not_opt_into_is_never_sent(
     add_row(sessions, "sunday_bulletin", bulletin_payload(user))
     run(dispatcher(make_dispatcher, fake_bot).run_once())
     assert fake_bot.sent == []
-
-
-# challenge messages for the group
-
-CHALLENGE = {
-    "season_year": 2027,
-    "week_start": "2027-03-08",
-    "week_end": "2027-03-14",
-    "team_a": "Mattinieri",
-    "team_b": "Nottambuli",
-    "score_a": 14,
-    "score_b": 11,
-    "winner": "a",
-}
-
-
-def test_the_challenge_start_is_announced_in_the_group(sessions, fake_bot, make_dispatcher, clock):
-    outbox_id = add_row(
-        sessions, "challenge_started", CHALLENGE | {"score_a": None, "winner": None}
-    )
-    run(dispatcher(make_dispatcher, fake_bot).run_once())
-    [sent] = fake_bot.sent
-    assert sent.chat_id == GROUP_ID and sent.reply_markup is None
-    assert sent.text == (
-        "Nuova sfida: Squadra Mattinieri contro Squadra Nottambuli. "
-        "Vince chi registra più log fuori dalla propria fascia oraria. Finisce domenica."
-    )
-    assert get(sessions, outbox_id).sent_at is not None
-
-
-@pytest.mark.parametrize(
-    ("override", "expected"),
-    [
-        ({}, "Sfida chiusa: vince Squadra Mattinieri 14 a 11."),
-        (
-            {"winner": "b", "score_a": 9, "score_b": 12},
-            "Sfida chiusa: vince Squadra Nottambuli 12 a 9.",
-        ),
-        ({"winner": "draw", "score_a": 10, "score_b": 10}, "Sfida chiusa: pareggio 10 a 10."),
-        ({"team_a": "Squadra Mattinieri"}, "Sfida chiusa: vince Squadra Mattinieri 14 a 11."),
-        (
-            {"team_a": "<script>alert(1)</script> & co"},
-            "Sfida chiusa: vince Squadra &lt;script&gt;alert(1)&lt;/script&gt; &amp; co 14 a 11.",
-        ),
-    ],
-    ids=["a-wins", "b-wins", "draw", "already-prefixed", "escaped"],
-)
-def test_the_challenge_result_is_announced_in_the_group(
-    sessions, fake_bot, make_dispatcher, clock, override, expected
-):
-    add_row(sessions, "challenge_closed", CHALLENGE | override)
-    run(dispatcher(make_dispatcher, fake_bot).run_once())
-    [sent] = fake_bot.sent
-    assert sent.chat_id == GROUP_ID and sent.text == expected and sent.parse_mode == "HTML"
-
-
-@pytest.mark.parametrize(
-    "override",
-    [{"winner": None}, {"winner": "c"}, {"score_a": "14"}, {"score_b": None}, {"score_a": True}],
-)
-def test_a_closed_challenge_with_a_garbled_result_says_nothing(
-    sessions, fake_bot, make_dispatcher, clock, override
-):
-    outbox_id = add_row(sessions, "challenge_closed", CHALLENGE | override)
-    run(dispatcher(make_dispatcher, fake_bot).run_once())
-    assert fake_bot.sent == [] and get(sessions, outbox_id).sent_at is not None
-
-
-def test_a_challenge_message_held_for_nine_waits_for_nine(
-    sessions, fake_bot, make_dispatcher, clock
-):
-    nine = dt.datetime(2027, 3, 15, 8, 0, tzinfo=UTC)
-    add_row(sessions, "challenge_started", CHALLENGE, next_attempt_at=nine)
-    dm = dispatcher(make_dispatcher, fake_bot)
-    clock.now = nine - dt.timedelta(minutes=1)
-    assert run(dm.run_once()) == 0 and fake_bot.sent == []
-    clock.now = nine
-    run(dm.run_once())
-    assert len(fake_bot.sent) == 1 and fake_bot.sent[0].chat_id == GROUP_ID
 
 
 def test_existing_group_sends_do_not_carry_a_markup_argument(

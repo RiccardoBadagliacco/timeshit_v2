@@ -1,7 +1,6 @@
 import type { Locator, Page } from "@playwright/test";
 import { mockApi } from "./fixtures/api";
 import { PLAYERS } from "./fixtures/arena";
-import { mockChallenge } from "./fixtures/challenge";
 import { inlineStyled } from "./fixtures/dom";
 import { FEED_2026_PAGE_1, FEED_2026_PAGE_2, NEXT_CURSOR, mockFeed, type FeedMockOptions } from "./fixtures/feed";
 import { chooseSeason } from "./fixtures/season";
@@ -11,7 +10,6 @@ import { CSRF } from "./fixtures/wc";
 async function openFeed(page: Page, season = 2026, options: FeedMockOptions = {}) {
   const api = await mockApi(page);
   const feed = await mockFeed(page, options);
-  await mockChallenge(page, { bySeason: { 2026: null, 2025: null } });
   await page.goto(`/bacheca/?season=${season}`);
   return { api, feed };
 }
@@ -271,9 +269,6 @@ test("the skeleton takes the place of the first posts: the list does not jump wh
   await expect(loading).toHaveAttribute("aria-busy", "true");
   await expect(loading.locator('span[aria-hidden="true"]').first()).toBeVisible();
   await expect(posts(page)).toHaveCount(0);
-  // The challenge card has its own placeholder above the feed's; this season has no challenge, so it settles to nothing and the
-  // feed's placeholder moves up by its height. Measure only once it is gone, or the list is compared with a shifted shape.
-  await expect(page.getByRole("status").filter({ hasText: "Caricamento sfida" })).toHaveCount(0);
   const segments = await page.getByRole("navigation", { name: "Viste di Gruppo" }).boundingBox();
   const shape = await loading.locator('span[aria-hidden="true"]').first().boundingBox();
   const skeletonHeight = (await loading.boundingBox())!.height;

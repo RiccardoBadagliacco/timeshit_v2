@@ -18,8 +18,6 @@ EXPECTED_TABLES = {
     "geo_city",
     "reminder_pref",
     "reminder_log",
-    "challenge_week",
-    "challenge_member",
 }
 
 
