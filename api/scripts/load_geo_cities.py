@@ -109,6 +109,10 @@ def load_geo_cities(session: Session, path: Path = DEFAULT_FILE) -> LoadResult:
             for row in read_rows(path):
                 copy.write_row(row)
                 total += 1
+        # Without a key and stats on the stage, the planner can pick a nested-loop anti-join
+        # for PRUNE: 160k x 160k rows, which never finishes.
+        cursor.execute(f"ALTER TABLE {STAGE} ADD PRIMARY KEY (geoname_id)")
+        cursor.execute(f"ANALYZE {STAGE}")
     if total == 0:
         raise ValueError(f"{path.name} has no rows, refusing to prune the whole table")
     inserted, updated = session.execute(text(UPSERT)).one()
