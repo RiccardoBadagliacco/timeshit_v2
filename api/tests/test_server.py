@@ -137,6 +137,12 @@ def test_the_api_lives_under_the_prefix(client):
     assert response.json() == {"status": "ok"}
 
 
+def test_health_answers_head_for_uptime_monitors(client):
+    response = client.head("/api/health")
+    assert response.status_code == 200
+    assert response.content == b""
+
+
 def test_the_api_is_not_also_served_at_the_root(client):
     response = client.get("/health")
     assert response.status_code == 404
