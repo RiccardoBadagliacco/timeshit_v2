@@ -44,6 +44,10 @@ class ApiSettings(BaseSettings):
     MAP_PUBLIC_PREFIX: str = Field(default="/api", pattern=r"^/$|^(/[A-Za-z0-9._-]+){1,4}$")
     # Per user, per minute: one screen of tiles and labels is a few dozen requests.
     MAP_RATE_PER_MIN: int = Field(default=600, ge=10, le=10_000)
+    # Single-origin deploy (app.server): the Next static export is served by this process, which
+    # also needs the CSP policies `npm run build` generated next to it. Unset = API only.
+    STATIC_DIR: str | None = None
+    STATIC_CSP_FILE: str | None = None
 
     # Comma-separated Telegram ids of the owner(s); they unlock the admin-only pages. Never logged.
     ADMIN_TELEGRAM_IDS: Annotated[frozenset[int], NoDecode] = frozenset()
