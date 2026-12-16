@@ -29,6 +29,7 @@ package = false
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 pythonpath = ["."]
+faulthandler_timeout = 120
 
 [tool.ruff]
 line-length = 100
