@@ -95,6 +95,7 @@ pagina (niente `cooperativeGestures`: un dito muove la mappa) e dentro Telegram 
 Nei test e2e `e2e/fixtures/maps.ts` risponde a `/api/maps/*` con uno stile minimo e tile vuoti; il progetto Playwright concede il WebGL software a Chromium (`--enable-unsafe-swiftshader`).
 
 ## Deploy (Caddy)
+Su Render non serve Caddy: il `Dockerfile` della radice costruisce `out/` e l'API lo serve da sola con le stesse CSP (`csp.generated.json`), vedi `api/README.md`, "Deploy su Render". Quanto segue vale per un Caddy davanti.
 `npm run build` scrive `csp.generated.txt`: snippet con tre matcher e tre CSP da incollare nel sito che serve `out/` (script-src con gli hash
 degli script inline di Next, `style-src 'self'`, `manifest-src 'self'`, `connect-src 'self'` salvo `/login`):
 - app (tutto tranne le due pagine sotto): `script-src` con `https://telegram.org`, `worker-src 'self'` (il worker della mappa), `frame-ancestors` Telegram, `img-src` solo host delle foto profilo Telegram

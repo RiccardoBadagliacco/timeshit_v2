@@ -1,0 +1,54 @@
+# Render Blueprint: the whole app as one free Docker web service (see "Deploy su Render" in api/README.md).
+# Secrets are `sync: false`: Render asks for them once, in the dashboard, when the Blueprint is created.
+services:
+  - type: web
+    name: timeshit
+    runtime: docker
+    plan: free
+    region: frankfurt
+    branch: main
+    autoDeployTrigger: commit
+    dockerfilePath: ./Dockerfile
+    dockerContext: .
+    # Never touches the database, so it answers while Supabase is slow; UptimeRobot pings it too.
+    healthCheckPath: /api/health
+    envVars:
+      - key: ENV
+        value: production
+      - key: RUN_BOT_IN_PROCESS
+        value: "true"
+      - key: SCHEDULER_ENABLED
+        value: "true"
+      - key: STATIC_DIR
+        value: /app/web/out
+      - key: STATIC_CSP_FILE
+        value: /app/web/csp.generated.json
+      - key: MAP_CACHE_DIR
+        value: /tmp/map-cache
+
+      # Supabase session pooler (port 5432): postgresql+psycopg://USER:PASSWORD@HOST:5432/postgres
+      - key: DATABASE_URL
+        sync: false
+      - key: TELEGRAM_BOT_TOKEN
+        sync: false
+      # 16-256 characters of A-Z a-z 0-9 _ -
+      - key: TELEGRAM_WEBHOOK_SECRET
+        sync: false
+      # Negative id of the group whose members may log in.
+      - key: TELEGRAM_GROUP_CHAT_ID
+        sync: false
+      # Comma-separated Telegram ids of the owner(s).
+      - key: ADMIN_TELEGRAM_IDS
+        sync: false
+      # Bare public origin, e.g. https://timeshit.onrender.com (no path, no trailing slash).
+      - key: WEBAPP_ORIGIN
+        sync: false
+      # WEBAPP_ORIGIN + /api/telegram/webhook
+      - key: TELEGRAM_WEBHOOK_URL
+        sync: false
+      # Public values read at build time (Render passes them to docker build as build args): the
+      # bot's @username without the @ and the number before the colon in its token. Not secrets.
+      - key: NEXT_PUBLIC_BOT_USERNAME
+        sync: false
+      - key: NEXT_PUBLIC_BOT_ID
+        sync: false

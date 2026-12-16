@@ -82,3 +82,44 @@ rimanda nell'header `X-Telegram-Bot-Api-Secret-Token`. Il dispatcher e' sicuro c
 (`FOR UPDATE SKIP LOCKED`).
 
 Per rimettere in coda una riga fallita: `UPDATE outbox SET failed_at = NULL, attempts = 0 WHERE id = ...;`
+
+## Deploy su Render
+
+Un solo servizio web Docker (piano free, Francoforte): `render.yaml` (Blueprint) e `Dockerfile` stanno nella radice del repo. Il container fa
+`alembic upgrade head` e poi un solo processo, `uvicorn app.server:create_server --factory` (`app/server.py`):
+
+- `/api/*` arriva all'API con il prefisso tolto, come faceva Caddy: le rotte e `contracts/openapi.json` restano senza `/api`;
+- tutto il resto e' l'export statico di Next (`STATIC_DIR`): `/x/` serve `x/index.html`, un percorso inesistente `404.html` con status 404, mai un elenco di cartelle.
+  La Content-Security-Policy di ogni pagina e' quella che `npm run build` scrive in `csp.generated.json` (`STATIC_CSP_FILE`: senza o illeggibile l'app non parte);
+  `/_next/static/*` e' `immutable`, il resto `no-cache` con ETag;
+- con `RUN_BOT_IN_PROCESS=true` il lifespan fa quello che fa `python -m app.bot webhook`: valida la config, registra il webhook (`setWebhook`), avvia il
+  dispatcher dell'outbox come task di fondo e lo scheduler (se `SCHEDULER_ENABLED`); allo spegnimento li ferma e chiude la sessione del bot.
+  uvicorn possiede SIGINT/SIGTERM: il bot non installa gestori di segnale.
+
+**Un solo worker.** Con piu' worker ognuno avvierebbe il proprio dispatcher e il proprio scheduler: sono sicuri in parallelo (`SKIP LOCKED`, lock advisory,
+chiave primaria di `reminder_log`) ma sarebbe lavoro doppio. Il `Dockerfile` passa `--workers 1`; non alzarlo.
+
+### Variabili d'ambiente
+
+Quelle senza valore in `render.yaml` (`sync: false`) si compilano nel dashboard alla creazione del Blueprint. Mai valori reali nel repo.
+
+| Variabile | Valore |
+| --- | --- |
+| `DATABASE_URL` | Supabase, **session pooler** porta **5432** (non il transaction pooler 6543), driver `postgresql+psycopg://USER:PASSWORD@HOST:5432/postgres` |
+| `TELEGRAM_BOT_TOKEN`, `TELEGRAM_GROUP_CHAT_ID`, `ADMIN_TELEGRAM_IDS` | come in `.env.example` |
+| `WEBAPP_ORIGIN` | origine pubblica nuda, es. `https://timeshit.onrender.com` (niente path ne' `/` finale) |
+| `TELEGRAM_WEBHOOK_SECRET` | 16-256 caratteri `A-Za-z0-9_-` |
+| `TELEGRAM_WEBHOOK_URL` | `WEBAPP_ORIGIN` + `/api/telegram/webhook` |
+| `NEXT_PUBLIC_BOT_USERNAME`, `NEXT_PUBLIC_BOT_ID` | pubblici (non segreti), letti dal build: username del bot senza `@` e il numero prima dei due punti nel token. Render li passa a `docker build` come build arg; cambiarli richiede un nuovo deploy |
+| `ENV`, `RUN_BOT_IN_PROCESS`, `SCHEDULER_ENABLED`, `STATIC_DIR`, `STATIC_CSP_FILE`, `MAP_CACHE_DIR` | gia' valorizzate in `render.yaml` (la cache delle mappe sta in `/tmp`: si perde a ogni riavvio) |
+
+`COOKIE_SECURE` resta `true` (default) e `DEV_AUTH_TELEGRAM_ID` non va impostata: l'API rifiuta di partire altrimenti. Il container si fida di `X-Forwarded-For`/`-Proto`
+da qualunque peer (`--forwarded-allow-ips '*'`, solo il proxy di Render lo raggiunge); `FORWARDED_ALLOW_IPS` lo restringe senza ricostruire l'immagine.
+
+### Dopo il primo deploy
+
+- Il free tier si spegne dopo 15 minuti senza traffico e col servizio spento il bot non riceve gli update: un monitor UptimeRobot (HTTP, ogni 5 minuti) su
+  `https://<servizio>.onrender.com/api/health`. L'endpoint non tocca il database.
+- `geo_city` non si carica da sola (il file `data/geo/cities1000.tsv.gz` non entra nell'immagine): da un computer con `DATABASE_URL` di Supabase nel `.env`,
+  `uv run --env-file ../.env python -m scripts.load_geo_cities` (vedi "Citta' e Paesi").
+- Login dal browser: BotFather `/setdomain` col dominio pubblico del servizio.
