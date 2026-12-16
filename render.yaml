@@ -25,6 +25,11 @@ services:
         value: /app/web/csp.generated.json
       - key: MAP_CACHE_DIR
         value: /tmp/map-cache
+      # Supabase free session pooler allows ~15 clients: stay well below it.
+      - key: DB_POOL_SIZE
+        value: "4"
+      - key: DB_MAX_OVERFLOW
+        value: "2"
 
       # Supabase session pooler (port 5432): postgresql+psycopg://USER:PASSWORD@HOST:5432/postgres
       - key: DATABASE_URL

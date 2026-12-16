@@ -77,6 +77,9 @@ class ApiSettings(BaseSettings):
 class Settings(ApiSettings):
     DATABASE_URL: str
     SOURCE_DATABASE_URL: str | None = None
+    # Supabase's free session pooler caps clients per role: keep pool + overflow under it.
+    DB_POOL_SIZE: int = Field(default=5, ge=1, le=50)
+    DB_MAX_OVERFLOW: int = Field(default=10, ge=0, le=50)
     # Delivery tries per outbox row before it is parked as failed (it is never deleted).
     BOT_OUTBOX_MAX_ATTEMPTS: int = Field(default=8, ge=1, le=100)
     BOT_OUTBOX_BATCH_SIZE: int = Field(default=10, ge=1, le=50)
