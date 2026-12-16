@@ -13,12 +13,12 @@ export function SubmitErrorPanel({ error, pending, onRetry }: SubmitErrorPanelPr
   return (
     <div
       data-error-kind={error.kind}
-      className="flex animate-shake items-center gap-3 rounded-hud border-3 border-ink bg-danger px-3 py-2.5 text-ink shadow-danger"
+      className="flex animate-shake items-center gap-3 rounded-hud border-3 border-ink bg-danger px-3 py-3 text-ink shadow-danger"
     >
       <Icon name="alert" size={24} />
-      <div className="flex min-w-0 flex-1 flex-col gap-0.5">
+      <div className="flex min-w-0 flex-1 flex-col gap-1">
         <p className="m-0 font-display text-lead leading-tight">{error.title}</p>
-        <p className="m-0 text-small font-bold">{error.description}</p>
+        <p className="m-0 text-caption font-bold">{error.description}</p>
       </div>
       {error.retryable && (
         <Button variant="light" disabled={pending} onClick={onRetry}>

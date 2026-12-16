@@ -22,10 +22,10 @@ export function Countdown({ startsAt, now }: CountdownProps) {
         {parts.map((part) => (
           <p
             key={part.label}
-            className="m-0 flex flex-col items-center gap-[3px] rounded-key bg-ink px-1 py-2.5 text-sun"
+            className="m-0 flex flex-col items-center gap-1 rounded-key bg-ink px-1 py-3 text-sun"
           >
             <span className="font-display text-heading leading-none">{part.value}</span>
-            <span className="text-tiny font-black tracking-label text-cream">{part.label}</span>
+            <span className="text-caption font-black tracking-label text-cream">{part.label}</span>
           </p>
         ))}
       </div>

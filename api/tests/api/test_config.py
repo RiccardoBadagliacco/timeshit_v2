@@ -11,7 +11,6 @@ TOP_KEYS = {
     "timezone",
     "base_xp",
     "default_weight_g",
-    "water_goal_ml",
     "consistency",
     "size",
     "shape",
@@ -29,7 +28,6 @@ def test_default_is_current_season_with_exact_shape(client, auth):
     assert set(body) == TOP_KEYS
     assert body["season"] == 2026
     assert body["timezone"] == "Europe/Rome"
-    assert body["water_goal_ml"] == 2000
     assert body["level_curve"] == {"kind": "linear", "xp_per_level": 100}
     assert body["consistency"][0] == {"code": "dura", "label": "Dura", "emoji": "🪨", "xp": 15}
     assert body["size"][-1] == {

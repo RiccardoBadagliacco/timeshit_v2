@@ -4,7 +4,7 @@ export const ICON_PATHS = {
   log: "M4 6h16v14H4zM4 10h16M8 3v5M16 3v5",
   arena: "M5 7h14l-2 13H7zM4 7h16M9 7a3 3 0 0 1 6 0",
   bacheca: "M4 5h16v11H9l-5 4zM8 9h8M8 12h5",
-  more: "M4 6h4v4H4zM10 6h4v4h-4zM16 6h4v4h-4zM4 14h4v4H4zM10 14h4v4h-4zM16 14h4v4h-4z",
+  user: "M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4 21c0-4 4-6 8-6s8 2 8 6",
   trofei: "M8 4h8v5a4 4 0 0 1-8 0zM8 6H5a3 3 0 0 0 3 4M16 6h3a3 3 0 0 1-3 4M12 13v4M8 20h8",
   mappa:
     "M12 21s-6-6-6-11a6 6 0 0 1 12 0c0 5-6 11-6 11zM12 12.5a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5z",
@@ -35,6 +35,7 @@ export const ICON_PATHS = {
   rispetto: "M8 4h8v5a4 4 0 0 1-8 0zM12 13v4M8 20h8",
   naso: "M9 4v9a3 3 0 1 0 6 0V4M6 20l3-4M18 20l-3-4",
   hourglass: "M6 3h12M6 21h12M7 3c0 5 5 6 5 9s-5 4-5 9M17 3c0 5-5 6-5 9s5 4 5 9",
+  tema: "M20 14.5A8.5 8.5 0 0 1 9.5 4 8.5 8.5 0 1 0 20 14.5z",
 } as const;
 
 export type IconName = keyof typeof ICON_PATHS;

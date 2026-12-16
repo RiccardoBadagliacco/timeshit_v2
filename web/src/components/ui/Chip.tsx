@@ -19,8 +19,8 @@ const TILTS: Record<ChipTilt, string> = {
 };
 
 const SIZES: Record<ChipSize, string> = {
-  sm: "border-2 px-2.5 py-1.5 text-label tracking-badge",
-  md: "border-3 px-2.5 py-2 text-body",
+  sm: "border-2 px-3 py-2 text-label tracking-badge",
+  md: "border-3 px-3 py-2 text-body",
 };
 
 interface ChipProps {
@@ -34,7 +34,7 @@ export function Chip({ tone = "ink", tilt = "none", size = "sm", children }: Chi
   return (
     <span
       className={cn(
-        "inline-flex shrink-0 items-center gap-1.5 rounded-chip font-display leading-none",
+        "inline-flex shrink-0 items-center gap-2 rounded-chip font-display leading-none",
         SIZES[size],
         TONES[tone],
         TILTS[tilt],

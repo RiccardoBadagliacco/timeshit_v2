@@ -1,5 +1,6 @@
 "use client";
 
+import { Button } from "@/components/ui/Button";
 import { Sheet } from "@/components/ui/Sheet";
 import type { InstallPlatform } from "../lib/detectPlatform";
 import { InstallStep } from "./InstallStep";
@@ -8,14 +9,17 @@ interface InstallInstructionsSheetProps {
   open: boolean;
   onClose: () => void;
   platform: InstallPlatform;
+  /** Set while the browser has an install dialog ready: it needs a tap, so the sheet carries the button. */
+  onInstall?: () => void;
 }
 
 // No install API here (iOS) or no captured prompt (Android): the user has to go through the browser menu.
-export function InstallInstructionsSheet({ open, onClose, platform }: InstallInstructionsSheetProps) {
+export function InstallInstructionsSheet({ open, onClose, platform, onInstall }: InstallInstructionsSheetProps) {
   const ios = platform === "ios";
   return (
     <Sheet open={open} onClose={onClose} title="Installa Timeshit">
-      <ol aria-label="Come installare" className="m-0 flex list-none flex-col gap-2.5 p-0">
+      {onInstall && <Button onClick={onInstall}>Installa ora</Button>}
+      <ol aria-label="Come installare" className="m-0 flex list-none flex-col gap-2 p-0">
         {ios ? (
           <>
             <InstallStep number={1} icon="share" title="Tocca Condividi" description="Il quadrato con la freccia, in Safari" />
@@ -30,7 +34,7 @@ export function InstallInstructionsSheet({ open, onClose, platform }: InstallIns
           </>
         )}
       </ol>
-      <p className="m-0 text-small font-bold text-ink-mute">
+      <p className="m-0 text-caption font-bold text-ink-mute">
         Nell&apos;app installata accedi con il pulsante Telegram (il link magico si apre {ios ? "in Safari" : "nel browser"}).
       </p>
     </Sheet>

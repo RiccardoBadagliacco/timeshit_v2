@@ -1,6 +1,7 @@
 "use client";
 
 import { ErrorState } from "@/components/ui/ErrorState";
+import { PageHeader } from "@/features/navigation/components/PageHeader";
 import { useSeason } from "@/features/season/hooks/useSeason";
 import { useWrapped } from "../hooks/useWrapped";
 import { WrappedContent } from "./WrappedContent";
@@ -11,28 +12,26 @@ export function WrappedView() {
   const { season, kind } = useSeason();
   const { data, isPending, isError, refetch } = useWrapped(season);
 
-  if (data && data.total > 0) return <WrappedContent data={data} />;
-  if (isPending) return <WrappedSkeleton />;
+  let body;
+  if (data && data.total > 0) body = <WrappedContent data={data} />;
+  else if (isPending) body = <WrappedSkeleton />;
+  else if (data) body = <WrappedEmpty season={season} kind={kind} />;
+  else if (isError) {
+    body = (
+      <ErrorState title="Wrapped non disponibile" description="Non riusciamo a caricare il tuo riepilogo." onRetry={() => void refetch()} />
+    );
+  }
 
-  // The recap card carries its own h1: every other state gets a plain one.
   return (
     <div className="flex flex-col gap-4">
-      <h1 className="m-0 font-display text-heading leading-[1.05]">
-        Poop Wrapped
-        <br />
-        <span className="text-sun">{season}</span>
-      </h1>
-      {data ? (
-        <WrappedEmpty season={season} kind={kind} />
-      ) : (
-        isError && (
-          <ErrorState
-            title="Wrapped non disponibile"
-            description="Non riusciamo a caricare il tuo riepilogo."
-            onRetry={() => void refetch()}
-          />
-        )
-      )}
+      <PageHeader
+        subtitle={
+          <>
+            Poop Wrapped <span className="text-accent">{season}</span>
+          </>
+        }
+      />
+      {body}
     </div>
   );
 }

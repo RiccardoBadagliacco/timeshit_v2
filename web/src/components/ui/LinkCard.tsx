@@ -24,13 +24,13 @@ export function LinkCard({ href, tone, title, description, leading }: LinkCardPr
     <Link
       href={href}
       className={cn(
-        "press press-drop-6 flex items-center gap-3 rounded-link border-3 border-ink px-4 py-3.5 text-ink no-underline",
+        "press press-drop-6 flex items-center gap-3 rounded-link border-3 border-ink px-4 py-4 text-ink no-underline",
         TONES[tone],
       )}
     >
       {leading}
-      <span className="flex min-w-0 flex-1 flex-col gap-[3px]">
-        <span className="font-display text-sub leading-none">{title}</span>
+      <span className="flex min-w-0 flex-1 flex-col gap-1">
+        <span className="font-display text-title leading-none">{title}</span>
         <span className="text-body font-black">{description}</span>
       </span>
       <Icon name="arrow-right" size={26} strokeWidth={3} />

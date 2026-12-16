@@ -14,10 +14,11 @@ from aiogram.methods import SendMessage
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
+from app.bot import scheduler
 from app.bot.dispatcher import OutboxDispatcher
-from app.bot.formatting import GOLDEN_HOUR_TEXT
-from app.models import AppUser, Outbox, PoopEntry, ReminderPref, Season, WaterLog
-from app.models.water import MAX_WATER_LOG_ML
+from app.bot.formatting import GOLDEN_HOUR_TEXT, water_text
+from app.models import AppUser, Outbox, PoopEntry, ReminderPref
+from app.services import reminder_rules as rules
 from tests.bot.conftest import GROUP_ID, NOW, add_entry, add_user
 
 Sessions = Callable[[], Session]
@@ -56,18 +57,6 @@ def pref(sessions: Sessions, user_id: int) -> ReminderPref | None:
         return session.get(ReminderPref, user_id)
 
 
-def drink(sessions: Sessions, user_id: int, ml: int, at: dt.datetime = NOW) -> None:
-    with sessions() as session:
-        season = session.scalar(select(Season).where(Season.year == 2027))
-        while ml > 0:
-            part = min(ml, MAX_WATER_LOG_ML)
-            session.add(
-                WaterLog(user_id=user_id, season_id=season.id, occurred_at=at, amount_ml=part)
-            )
-            ml -= part
-        session.commit()
-
-
 def dispatcher(make_dispatcher, bot, **overrides) -> OutboxDispatcher:
     return make_dispatcher(bot, origin=ORIGIN, **overrides)
 
@@ -87,8 +76,8 @@ def golden(sessions, user_id, slot="2027-03-10", due=GOLDEN_DUE) -> int:
     return add_row(sessions, "golden_hour", reminder("golden_hour", user_id, slot, due))
 
 
-def water(sessions, user_id, slot="2027-03-10T15", due=WATER_DUE, goal=2000) -> int:
-    return add_row(sessions, "water", reminder("water", user_id, slot, due, goal_ml=goal))
+def water(sessions, user_id, slot="2027-03-10T15", due=WATER_DUE) -> int:
+    return add_row(sessions, "water", reminder("water", user_id, slot, due))
 
 
 # golden hour
@@ -150,55 +139,59 @@ def test_a_log_of_another_day_or_a_deleted_one_does_not_cancel_it(
 # water
 
 
-def test_water_reports_what_has_been_drunk_when_it_goes_out_not_when_it_was_queued(
+def test_water_is_a_plain_nudge_to_the_private_chat(
     sessions, user, fake_bot, make_dispatcher, clock
 ):
     clock.now = WATER_DUE + dt.timedelta(minutes=2)
-    drink(sessions, user, 750, at=WATER_DUE - dt.timedelta(hours=1))
     water(sessions, user)
 
     run(dispatcher(make_dispatcher, fake_bot).run_once())
 
     [sent] = fake_bot.sent
-    assert sent.chat_id == TELEGRAM_ID
-    assert sent.text == "Bevi, campione: sei a 0,75 L su 2 L. Un bicchiere adesso."
+    assert sent.chat_id == TELEGRAM_ID != GROUP_ID
+    assert sent.text == water_text(15)
+    assert sent.text.startswith("💧 <b>ORA DELL'ACQUA</b> · 15:00\n\n<blockquote><i>Calo")
+    assert "<code>▰▰▰▰▱▱▱</code>  <b>4/7</b> · 1,1 L su 2 L" in sent.text
+    assert sent.parse_mode == "HTML"
     assert sent.reply_markup is None
 
 
-@pytest.mark.parametrize(
-    ("slot", "due_hour", "drunk", "sent"),
-    [
-        ("2027-03-10T15", 14, 1076, True),
-        ("2027-03-10T15", 14, 1077, False),
-        ("2027-03-10T11", 10, 461, True),
-        ("2027-03-10T11", 10, 462, False),
-        ("2027-03-10T21", 20, 1999, True),
-        ("2027-03-10T21", 20, 2000, False),
-        ("2027-03-10T09", 8, 153, True),
-        ("2027-03-10T09", 8, 154, False),
-    ],
-)
-def test_water_is_rechecked_against_the_pace_of_its_own_slot(
-    sessions, user, fake_bot, make_dispatcher, clock, slot, due_hour, drunk, sent
+@pytest.mark.parametrize("hour", rules.WATER_HOURS)
+def test_water_goes_out_at_every_slot_whatever_the_hour(
+    sessions, user, fake_bot, make_dispatcher, clock, hour
 ):
-    due = dt.datetime(2027, 3, 10, due_hour, 0, tzinfo=UTC)
+    due = rules.rome_at(dt.date(2027, 3, 10), hour)
     clock.now = due + dt.timedelta(minutes=1)
-    drink(sessions, user, drunk, at=due - dt.timedelta(minutes=30))
-    outbox_id = water(sessions, user, slot=slot, due=due)
+    outbox_id = water(sessions, user, slot=f"2027-03-10T{hour:02d}", due=due)
 
     run(dispatcher(make_dispatcher, fake_bot).run_once())
 
-    assert len(fake_bot.sent) == (1 if sent else 0)
+    assert [(m.chat_id, m.text) for m in fake_bot.sent] == [(TELEGRAM_ID, water_text(hour))]
     assert get(sessions, outbox_id).sent_at is not None
 
 
-def test_water_without_a_goal_in_the_payload_is_dropped(
-    sessions, user, fake_bot, make_dispatcher, clock
-):
+def test_water_with_an_unreadable_slot_is_dropped(sessions, user, fake_bot, make_dispatcher, clock):
     clock.now = WATER_DUE
-    outbox_id = add_row(sessions, "water", reminder("water", user, "2027-03-10T15", WATER_DUE))
+    outbox_id = water(sessions, user, slot="soon")
     run(dispatcher(make_dispatcher, fake_bot).run_once())
     assert fake_bot.sent == [] and get(sessions, outbox_id).sent_at is not None
+
+
+def test_water_queued_by_the_scheduler_reaches_only_the_private_chat_of_enabled_members(
+    sessions, fake_bot, make_dispatcher, clock
+):
+    users = {n: add_user(sessions, telegram_id=500 + i) for i, n in enumerate("abcd")}
+    with sessions() as session:
+        session.add(ReminderPref(user_id=users["b"], water=False))
+        session.add(ReminderPref(user_id=users["c"], dm_blocked_at=NOW - dt.timedelta(days=2)))
+        session.commit()
+    assert scheduler.water(sessions, NOW + dt.timedelta(minutes=2)) == 2
+    clock.now = NOW + dt.timedelta(minutes=3)
+
+    run(dispatcher(make_dispatcher, fake_bot).run_once())
+
+    assert sorted(m.chat_id for m in fake_bot.sent) == [500, 503]
+    assert all(m.chat_id != GROUP_ID and m.text == water_text(11) for m in fake_bot.sent)
 
 
 # staleness and eligibility at send time
@@ -242,7 +235,7 @@ def test_a_reminder_more_than_an_hour_late_is_dropped_and_marked_done(
 def test_malformed_reminders_are_dropped_not_retried(
     sessions, user, fake_bot, make_dispatcher, at_half_past_ten_rome, kind, broken
 ):
-    payload = reminder(kind, user, "2027-03-10", GOLDEN_DUE, goal_ml=2000) | broken
+    payload = reminder(kind, user, "2027-03-10", GOLDEN_DUE) | broken
     payload = {k: v for k, v in payload.items() if v is not None}
     outbox_id = add_row(sessions, kind, payload)
 
@@ -747,3 +740,42 @@ def test_unknown_kinds_are_still_skipped(sessions, fake_bot, make_dispatcher, cl
     outbox_id = add_row(sessions, "mystery", {"user_id": 1})
     run(make_dispatcher(fake_bot).run_once())
     assert fake_bot.sent == [] and get(sessions, outbox_id).sent_at is not None
+
+
+# water is only ever a DM
+
+
+@pytest.mark.parametrize("refusal", [forbidden, chat_not_found], ids=["blocked", "never-started"])
+def test_water_for_a_user_who_refuses_dms_is_dropped_and_never_falls_back_to_the_group(
+    sessions, user, fake_bot, make_dispatcher, clock, refusal
+):
+    clock.now = WATER_DUE + dt.timedelta(minutes=1)
+    fake_bot.send_errors.append(refusal())
+    first = water(sessions, user)
+
+    run(dispatcher(make_dispatcher, fake_bot).run_once())
+
+    assert fake_bot.sent == [] and fake_bot.calls == 1
+    assert get(sessions, first).sent_at is not None
+    assert pref(sessions, user).dm_blocked_at == clock.now
+
+    second = water(sessions, user, slot="2027-03-10T17", due=WATER_DUE + dt.timedelta(minutes=2))
+    run(dispatcher(make_dispatcher, fake_bot).run_once())
+
+    assert fake_bot.sent == [] and fake_bot.calls == 1
+    assert get(sessions, second).sent_at is not None
+
+
+def test_water_for_a_user_with_a_blocked_dm_is_not_sent_anywhere(
+    sessions, user, fake_bot, make_dispatcher, clock
+):
+    clock.now = WATER_DUE + dt.timedelta(minutes=1)
+    with sessions() as session:
+        session.add(ReminderPref(user_id=user, dm_blocked_at=WATER_DUE))
+        session.commit()
+    outbox_id = water(sessions, user)
+
+    run(dispatcher(make_dispatcher, fake_bot).run_once())
+
+    assert fake_bot.sent == [] and fake_bot.calls == 0
+    assert get(sessions, outbox_id).sent_at is not None

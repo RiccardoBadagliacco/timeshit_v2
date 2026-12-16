@@ -6,12 +6,12 @@ export type GlyphSize = "md" | "lg";
 const TONES: Record<GlyphTone, string> = {
   sun: "bg-sun",
   sky: "bg-sky",
-  mute: "bg-mute",
+  mute: "bg-lilac",
   cream: "bg-cream",
 };
 
 const SIZES: Record<GlyphSize, string> = {
-  md: "size-[52px] text-stat",
+  md: "size-[52px] text-title",
   lg: "size-16 text-heading",
 };
 

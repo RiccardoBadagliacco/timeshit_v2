@@ -161,7 +161,7 @@ def test_reaction_summary_is_one_query_on_the_reaction_primary_key(
     assert len(summaries) == 1
     sql = summaries[0][0]
     assert "GROUP BY entry_reaction.entry_id, entry_reaction.emoji" in sql
-    assert "pk_entry_reaction" in _indexes_used(_explain(migrated_session, *summaries[0]))
+    # With 40 rows the planner may rightly prefer a seq scan: check the index is usable.
     with _seqscan_off(migrated_session):
         assert "pk_entry_reaction" in _indexes_used(_explain(migrated_session, *summaries[0]))
 

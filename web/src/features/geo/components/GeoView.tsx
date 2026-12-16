@@ -1,9 +1,11 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useMemo } from "react";
 import { ErrorState } from "@/components/ui/ErrorState";
 import { useConfig } from "@/features/config/hooks/useConfig";
+import { PageHeader } from "@/features/navigation/components/PageHeader";
 import { useSeason } from "@/features/season/hooks/useSeason";
+import { useSearchParamState } from "@/lib/navigation/useSearchParamState";
 import { useGeo } from "../hooks/useGeo";
 import { sessionsOf } from "../lib/markers";
 import type { GeoScope } from "../types";
@@ -13,7 +15,9 @@ import { GeoSkeleton } from "./GeoSkeleton";
 
 export function GeoView() {
   const { season, kind, isArchive } = useSeason();
-  const [scope, setScope] = useState<GeoScope>("all");
+  const [vista, setVista] = useSearchParamState("vista");
+  const scope: GeoScope = vista === "io" ? "mine" : "all";
+  const setScope = (next: GeoScope) => setVista(next === "mine" ? "io" : "tutti");
   const { data, isPending, isError, isPlaceholderData, refetch } = useGeo(season, scope);
   const config = useConfig(season);
   const sessions = useMemo(() => sessionsOf(data, scope), [data, scope]);
@@ -40,9 +44,13 @@ export function GeoView() {
 
   return (
     <div className="flex flex-1 flex-col gap-4">
-      <h1 className="m-0 font-display text-heading leading-[1.05]">
-        Territorio <span className="text-sun">marcato</span>
-      </h1>
+      <PageHeader
+        subtitle={
+          <>
+            Territorio <span className="text-accent">marcato</span>
+          </>
+        }
+      />
       <GeoMap
         scope={scope}
         onScope={setScope}

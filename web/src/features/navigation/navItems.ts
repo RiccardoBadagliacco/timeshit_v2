@@ -1,33 +1,76 @@
 import type { IconName } from "@/components/ui/iconPaths";
 
-export interface NavTabItem {
+export interface NavPage {
+  href: string;
+  title: string;
+}
+
+export type NavChildGroup = "traguardi" | "impostazioni";
+
+export interface NavChild extends NavPage {
+  id: string;
+  icon: IconName;
+  description: string;
+  /** The section of Tu the row sits in. */
+  group: NavChildGroup;
+  /** Shown in the Tu list only to admins. */
+  adminOnly?: boolean;
+}
+
+export interface NavSection {
   id: string;
   label: string;
   href: string;
   icon: IconName;
+  /** The central, raised tab. */
+  primary?: boolean;
+  /** Top-level pages of the section; with more than one they become the segmented selector. */
+  pages: readonly NavPage[];
+  /** Second-level pages: the back controls lead from them to the section's first page. */
+  children?: readonly NavChild[];
 }
 
-export interface NavMoreItem {
-  id: string;
-  href: string;
-  icon: IconName;
-  title: (season: number) => string;
-  description: string;
-  trophyCount?: boolean;
-}
-
-// Order and labels follow the Nav mockup: four tabs plus "Altro".
-export const NAV_TABS: readonly NavTabItem[] = [
-  { id: "wc", label: "WC", href: "/wc/", icon: "wc" },
-  { id: "log", label: "Diario", href: "/log/", icon: "log" },
-  { id: "arena", label: "Arena", href: "/arena/", icon: "arena" },
-  { id: "bacheca", label: "Bacheca", href: "/bacheca/", icon: "bacheca" },
+// Second-level pages under Tu: Tu lists each one in the section named by its group, in this order.
+export const TU_CHILDREN: readonly NavChild[] = [
+  { id: "trofei", href: "/trofei/", title: "Trofei", icon: "trofei", description: "I tuoi traguardi sbloccati", group: "traguardi" },
+  { id: "wall", href: "/wall/", title: "Wall of WC", icon: "arena", description: "I premi di ogni stagione", group: "traguardi", adminOnly: true },
+  { id: "promemoria", href: "/promemoria/", title: "Promemoria", icon: "promemoria", description: "Quando ti scrive il bot", group: "impostazioni" },
 ];
 
-export const NAV_MORE: readonly NavMoreItem[] = [
-  { id: "trofei", href: "/trofei/", icon: "trofei", title: () => "Trofei", description: "I tuoi traguardi sbloccati", trophyCount: true },
-  { id: "mappa", href: "/mappa/", icon: "mappa", title: () => "Mappa", description: "Dove hai marcato il territorio" },
-  { id: "bollettino", href: "/bollettino/", icon: "bollettino", title: () => "Bollettino", description: "Orari, giorni, città e tutte le tue statistiche" },
-  { id: "promemoria", href: "/promemoria/", icon: "promemoria", title: () => "Promemoria", description: "Quando ti scrive il bot, e l’acqua di oggi" },
-  { id: "wrapped", href: "/wrapped/", icon: "wrapped", title: (season) => `Poop Wrapped ${season}`, description: "Il tuo anno sul trono" },
+// Bottom bar, left to right: WC sits in the middle as the raised primary button.
+export const NAV_SECTIONS: readonly NavSection[] = [
+  {
+    id: "log",
+    label: "Diario",
+    href: "/log/",
+    icon: "log",
+    pages: [
+      { href: "/log/", title: "Calendario" },
+      { href: "/bollettino/", title: "Bollettino" },
+      { href: "/wrapped/", title: "Wrapped" },
+    ],
+  },
+  {
+    id: "arena",
+    label: "Arena",
+    href: "/arena/",
+    icon: "arena",
+    pages: [
+      { href: "/arena/", title: "Classifica" },
+      { href: "/arena/sfida/", title: "Sfida" },
+    ],
+  },
+  { id: "wc", label: "WC", href: "/wc/", icon: "wc", primary: true, pages: [{ href: "/wc/", title: "WC" }] },
+  {
+    id: "gruppo",
+    label: "Gruppo",
+    href: "/bacheca/",
+    icon: "bacheca",
+    pages: [
+      { href: "/bacheca/", title: "Bacheca" },
+      { href: "/mappa/", title: "Mappa" },
+      { href: "/stats/", title: "Stats" },
+    ],
+  },
+  { id: "tu", label: "Tu", href: "/tu/", icon: "user", pages: [{ href: "/tu/", title: "Tu" }], children: TU_CHILDREN },
 ];

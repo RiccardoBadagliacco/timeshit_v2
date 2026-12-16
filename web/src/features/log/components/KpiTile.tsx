@@ -13,11 +13,11 @@ export function KpiTile({ value, label, index }: KpiTileProps) {
   return (
     <div
       className={cn(
-        "flex min-w-0 animate-pop-in flex-col items-center gap-[3px] rounded-tile border-2 border-line bg-surface px-1 py-2.5 text-center",
+        "flex min-w-0 animate-pop-in flex-col items-center gap-1 rounded-tile border-2 border-line bg-surface px-1 py-3 text-center",
         stagger(index),
       )}
     >
-      <AnimatedNumber value={value} className="font-display text-stat leading-none text-sun" />
+      <AnimatedNumber value={value} className="font-display text-heading leading-none text-accent" />
       <span className="text-label leading-tight font-black tracking-kpi text-mute">{label}</span>
     </div>
   );

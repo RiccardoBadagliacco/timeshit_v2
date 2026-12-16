@@ -34,19 +34,19 @@ export function WrappedHero({ data }: WrappedHeroProps) {
   return (
     <section
       aria-labelledby={headingId}
-      className="relative flex animate-pop-in flex-col gap-4 overflow-hidden rounded-card border-3 border-ink bg-sun px-4.5 py-5 text-ink shadow-sun"
+      className="relative flex animate-pop-in flex-col gap-4 overflow-hidden rounded-card border-3 border-ink bg-sun px-4 py-6 text-ink shadow-sun"
     >
       <PoopMascot size={150} className="absolute -top-2.5 -right-5.5 rotate-14 motion-safe:animate-float" />
       <div className="relative z-10 flex flex-col gap-1">
         <div className="flex max-w-55 flex-col gap-1">
-          {name && <p className="m-0 text-small leading-none font-black tracking-label">{name}</p>}
-          <h1 id={headingId} className="m-0 font-display text-hero-lg leading-[0.95] uppercase">
+          {name && <p className="m-0 text-caption leading-none font-black tracking-label">{name}</p>}
+          <h2 id={headingId} className="m-0 font-display text-stat leading-[0.95] uppercase">
             Poop
             <br />
             Wrapped
-          </h1>
+          </h2>
         </div>
-        <p className="m-0 font-display text-stat leading-tight">
+        <p className="m-0 font-display text-title leading-tight">
           {data.partial ? `Il tuo ${data.season} finora` : `Il tuo ${data.season} sul trono`}
         </p>
       </div>
@@ -57,13 +57,13 @@ export function WrappedHero({ data }: WrappedHeroProps) {
           </Chip>
         </div>
       )}
-      <p className="relative z-10 m-0 flex -rotate-2 flex-col rounded-hud bg-ink px-4 py-3.5 text-cream">
+      <p className="relative z-10 m-0 flex -rotate-2 flex-col rounded-hud bg-ink px-4 py-4 text-cream">
         <span className="font-display text-display leading-none text-sun">
           <AnimatedNumber value={data.total} format={formatInteger} />
         </span>
         <span className="text-lead font-black">{data.total === 1 ? "seduta messa a verbale" : "sedute messe a verbale"}</span>
       </p>
-      <dl className="relative z-10 m-0 grid grid-cols-2 gap-2.5">
+      <dl className="relative z-10 m-0 grid grid-cols-2 gap-2">
         <WrappedStat
           label="Peso totale"
           value={<AnimatedNumber value={toCentiKg(data.kg)} format={formatCentiKg} />}

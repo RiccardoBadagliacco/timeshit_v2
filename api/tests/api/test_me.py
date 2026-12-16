@@ -24,6 +24,7 @@ ME_KEYS = {
     "rank_title",
     "achievements_unlocked",
     "achievements_total",
+    "is_admin",
 }
 ROME_PROFILE = {"username": "mario", "first_name": "Mario", "photo_url": "https://t.me/i/u.jpg"}
 
@@ -49,6 +50,7 @@ def test_no_stats_means_zeros_and_exact_shape(client, auth):
         "rank_title": "Novizio del WC",
         "achievements_unlocked": 0,
         "achievements_total": 68,
+        "is_admin": False,
     }
 
 

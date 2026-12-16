@@ -17,6 +17,8 @@ export default defineConfig({
     // Specs about motion opt back in with `test.use({ reducedMotion: "no-preference" })`.
     reducedMotion: "reduce",
     timezoneId: "Europe/Rome",
+    // The app follows the system theme by default; the suite checks the dark one, theme.spec.ts covers light.
+    colorScheme: "dark",
     trace: "retain-on-failure",
   },
   // The map needs WebGL. Recent Chromium falls back to software rendering (SwiftShader) on a machine without a GPU only when told it may;

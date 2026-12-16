@@ -47,6 +47,7 @@ export function meFor(year: number): MeOut {
     rank_title: "Novizio del WC",
     achievements_unlocked: 22,
     achievements_total: 68,
+    is_admin: false,
     ...base,
   };
 }
@@ -56,7 +57,6 @@ export const CONFIG: ConfigOut = {
   timezone: "Europe/Rome",
   base_xp: 50,
   default_weight_g: 150,
-  water_goal_ml: 2000,
   consistency: [
     { code: "normal", label: "Normale", emoji: "x", xp: 5 },
     { code: "hard", label: "Dura", emoji: "x", xp: 10 },

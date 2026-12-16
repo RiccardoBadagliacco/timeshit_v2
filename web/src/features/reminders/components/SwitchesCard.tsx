@@ -25,19 +25,19 @@ export function SwitchesCard({ reminders, failed, onToggle, onRetry }: SwitchesC
   if (reminders) {
     body = (
       <>
-        <div role="group" aria-labelledby={headingId} className="flex flex-col gap-2.5">
+        <div role="group" aria-labelledby={headingId} className="flex flex-col gap-2">
           {SWITCHES.map((def) => (
             <SwitchRow key={def.field} def={def} on={reminders[def.field]} onToggle={(value) => onToggle(def.field, value)} />
           ))}
         </div>
-        <p className="m-0 text-small text-mute">Di notte il bot sta zitto: nessun messaggio dalle 22 alle 8.</p>
+        <p className="m-0 text-caption text-mute">Di notte il bot sta zitto: nessun messaggio dalle 22 alle 8.</p>
       </>
     );
   } else if (failed) {
     body = <ErrorState compact title="Promemoria non disponibili" onRetry={onRetry} />;
   } else {
     body = (
-      <SkeletonRegion label="Caricamento promemoria" className="flex flex-col gap-2.5">
+      <SkeletonRegion label="Caricamento promemoria" className="flex flex-col gap-2">
         {SWITCHES.map((def, index) => (
           <Skeleton key={def.field} radius="key" className={SKELETON_ROWS[index]} />
         ))}
@@ -49,8 +49,8 @@ export function SwitchesCard({ reminders, failed, onToggle, onRetry }: SwitchesC
   }
 
   return (
-    <section aria-labelledby={headingId} className="flex flex-col gap-2.5 rounded-link border-2 border-line bg-surface p-3.5">
-      <h2 id={headingId} className="m-0 font-display text-sub leading-tight">
+    <section aria-labelledby={headingId} className="flex flex-col gap-2 rounded-link border-2 border-line bg-surface p-4">
+      <h2 id={headingId} className="m-0 font-display text-title leading-tight">
         Quando ti scrive il bot
       </h2>
       {body}

@@ -6,8 +6,8 @@ import { rowLabel, rowMeta } from "../lib/format";
 import { PlayerAvatar } from "./PlayerAvatar";
 
 const PLACES: Record<number, { height: string; rank: string; delay: string }> = {
-  1: { height: "min-h-[204px]", rank: "text-season-big", delay: "stagger-3" },
-  2: { height: "min-h-[168px]", rank: "text-stat", delay: "stagger-1" },
+  1: { height: "min-h-[204px]", rank: "text-stat", delay: "stagger-3" },
+  2: { height: "min-h-[168px]", rank: "text-heading", delay: "stagger-1" },
   3: { height: "min-h-[152px]", rank: "text-title", delay: "stagger-2" },
 };
 
@@ -23,7 +23,7 @@ export function PodiumSpot({ row, onDuel }: PodiumSpotProps) {
     ? "border-3 border-ink bg-cream text-ink shadow-entry"
     : first
       ? "border-3 border-ink bg-sun text-ink shadow-sun"
-      : "border-2 border-line bg-surface text-cream";
+      : "border-2 border-line bg-surface text-fg";
   const body = (
     <>
       {first && (
@@ -42,7 +42,7 @@ export function PodiumSpot({ row, onDuel }: PodiumSpotProps) {
       <span aria-hidden="true" className="text-body font-black">
         {formatKg(row.kg)} kg
       </span>
-      <span aria-hidden="true" className={cn("text-small", first || row.is_me ? "text-ink" : "text-mute")}>
+      <span aria-hidden="true" className={cn("text-caption", first || row.is_me ? "text-ink" : "text-mute")}>
         {rowMeta(row)}
       </span>
     </>

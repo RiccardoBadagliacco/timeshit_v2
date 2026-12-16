@@ -532,13 +532,10 @@ class OutboxDispatcher:
             if self._cfg.origin:
                 markup = texts.app_keyboard(self._cfg.origin)
         elif row.kind == rules.WATER:
-            day, hour, goal = _slot_day(slot), _slot_hour(slot), _int(payload.get("goal_ml"))
-            if day is None or hour is None or goal is None:
+            hour = _slot_hour(slot)
+            if _slot_day(slot) is None or hour is None:
                 return self._skip(row, "malformed")
-            drunk = rules.drunk_on(session, [user_id], day).get(user_id, 0)
-            if not rules.is_behind(drunk, goal, hour):
-                return self._skip(row, "no longer behind")
-            text = formatting.water_text(drunk_ml=drunk, goal_ml=goal)
+            text = formatting.water_text(hour)
         elif row.kind in (rules.OVERTAKE, rules.OVERTAKE_CLOSE):
             rank, gap = _int(payload.get("rank")), _int(payload.get("gap_g"))
             actor = _int(payload.get("actor_user_id"))

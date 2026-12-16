@@ -1,11 +1,13 @@
 import re
 from functools import lru_cache
+from typing import Annotated
 
 from pydantic import Field, SecretStr, field_validator
-from pydantic_settings import BaseSettings, SettingsConfigDict
+from pydantic_settings import BaseSettings, NoDecode, SettingsConfigDict
 
 # Telegram allows 1-256 of these in secret_token; short secrets are too guessable to be worth it.
 _WEBHOOK_SECRET = re.compile(r"[A-Za-z0-9_-]{16,256}")
+_TELEGRAM_ID = re.compile(r"[0-9]{1,18}")
 
 
 class ApiSettings(BaseSettings):
@@ -42,6 +44,19 @@ class ApiSettings(BaseSettings):
     MAP_PUBLIC_PREFIX: str = Field(default="/api", pattern=r"^/$|^(/[A-Za-z0-9._-]+){1,4}$")
     # Per user, per minute: one screen of tiles and labels is a few dozen requests.
     MAP_RATE_PER_MIN: int = Field(default=600, ge=10, le=10_000)
+
+    # Comma-separated Telegram ids of the owner(s); they unlock the admin-only pages. Never logged.
+    ADMIN_TELEGRAM_IDS: Annotated[frozenset[int], NoDecode] = frozenset()
+
+    @field_validator("ADMIN_TELEGRAM_IDS", mode="before")
+    @classmethod
+    def _admin_ids_csv(cls, v: object) -> object:
+        if not isinstance(v, str):
+            return v
+        parts = [p.strip() for p in v.split(",") if p.strip()]
+        if not all(_TELEGRAM_ID.fullmatch(p) for p in parts):
+            raise ValueError("must be comma-separated integers")
+        return frozenset(int(p) for p in parts)
 
     @field_validator("TELEGRAM_WEBHOOK_SECRET")
     @classmethod

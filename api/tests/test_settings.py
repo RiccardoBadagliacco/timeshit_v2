@@ -74,3 +74,29 @@ def test_map_proxy_defaults_and_public_prefix_shape():
     for bad in ("api", "/api/", "/a b", "//x", "/api?x=1", "https://evil.example/api"):
         with pytest.raises(ValidationError):
             ApiSettings(_env_file=None, MAP_PUBLIC_PREFIX=bad)
+
+
+@pytest.mark.parametrize(
+    ("raw", "ids"),
+    [
+        (None, frozenset()),
+        ("", frozenset()),
+        ("  ", frozenset()),
+        ("42", frozenset({42})),
+        ("42, 7,42,", frozenset({42, 7})),
+        (" 1 ,2 ,3", frozenset({1, 2, 3})),
+    ],
+)
+def test_admin_telegram_ids_are_comma_separated_ints(monkeypatch, raw, ids):
+    monkeypatch.delenv("ADMIN_TELEGRAM_IDS", raising=False)
+    if raw is not None:
+        monkeypatch.setenv("ADMIN_TELEGRAM_IDS", raw)
+    assert ApiSettings(_env_file=None).ADMIN_TELEGRAM_IDS == ids
+
+
+@pytest.mark.parametrize("raw", ["abc", "1;2", "1,x", "-5", "[1,2]", "1 2"])
+def test_admin_telegram_ids_reject_anything_else_without_echoing_it(monkeypatch, raw):
+    monkeypatch.setenv("ADMIN_TELEGRAM_IDS", raw)
+    with pytest.raises(ValidationError) as exc:
+        ApiSettings(_env_file=None)
+    assert raw not in str(exc.value)

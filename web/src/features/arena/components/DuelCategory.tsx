@@ -12,7 +12,7 @@ interface DuelCategoryProps {
   index: number;
 }
 
-const CELL = "flex-1 rounded-cell border-2 px-2 py-1.5 text-center font-display text-lead leading-none tabular-nums";
+const CELL = "flex-1 rounded-cell border-2 px-2 py-2 text-center font-display text-lead leading-none tabular-nums";
 
 export function DuelCategory({ label, mine, theirs, winner, opponentName, index }: DuelCategoryProps) {
   const verdict = winner === "tie" ? "pari" : winner === "me" ? "vinci tu" : `vince ${opponentName}`;

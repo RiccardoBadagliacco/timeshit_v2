@@ -22,11 +22,10 @@ interface FutureSeasonProps {
   info: SeasonOut;
   /** The season running now, if any: its bucket closes where this one opens. */
   current: SeasonOut | null;
-  onGoCurrent: (year: number) => void;
 }
 
 // A season that has not started takes no sessions: the screen announces the reset instead of showing the log form.
-export function FutureSeason({ season, info, current, onGoCurrent }: FutureSeasonProps) {
+export function FutureSeason({ season, info, current }: FutureSeasonProps) {
   const now = useNow(CLOCK_STEP_MS);
   const me = useMe(current?.year ?? season);
   const queryClient = useQueryClient();
@@ -46,20 +45,11 @@ export function FutureSeason({ season, info, current, onGoCurrent }: FutureSeaso
   return (
     <div className="flex flex-col gap-4">
       <SeasonResetCard year={season} previousYear={previousYear} startsAt={startsAt} now={now} />
-      <div className="grid animate-slide-up grid-cols-2 gap-2.5 stagger-1">
+      <div className="grid animate-slide-up grid-cols-2 gap-2 stagger-1">
         <ResetList title="SI AZZERA" items={RESET_ITEMS} tone="dark" />
         <ResetList title="RESTA TUO" items={keptItems(previousYear, me.data)} tone="light" />
       </div>
       {current && <FutureArena current={current.year} next={season} />}
-      {current && (
-        <button
-          type="button"
-          onClick={() => onGoCurrent(current.year)}
-          className="press press-drop-6 flex min-h-14 w-full cursor-pointer items-center justify-center rounded-entry border-3 border-ink bg-sun font-display text-sub text-ink shadow-sun"
-        >
-          Torna al {current.year} e registra
-        </button>
-      )}
     </div>
   );
 }

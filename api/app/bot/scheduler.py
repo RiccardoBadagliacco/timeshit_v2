@@ -24,7 +24,6 @@ from sqlalchemy import exists, text
 from sqlalchemy.orm import Session
 
 from app.db_locks import try_lock_shared_for_app_write
-from app.gamification import load_season_config
 from app.models import AppUser, Outbox, PoopEntry, Season
 from app.schemas.challenge import ChallengeOut
 from app.services import bulletin as bulletin_svc
@@ -120,7 +119,7 @@ def golden_hour(sessions: Sessions, now: dt.datetime | None = None) -> int:
 
 
 def water(sessions: Sessions, now: dt.datetime | None = None) -> int:
-    """At the water slots: a nudge for whoever is under the day's pace. Returns the DMs queued."""
+    """At the water slots: a nudge for everyone with the switch on. Returns the DMs queued."""
     now = now or _now()
     local = now.astimezone(rules.ROME)
     hour = local.hour
@@ -129,20 +128,15 @@ def water(sessions: Sessions, now: dt.datetime | None = None) -> int:
     with _job(sessions, rules.WATER) as session:
         if session is None:
             return 0
-        season = _live_season(session, now)
-        if season is None:
+        if _live_season(session, now) is None:
             return 0
-        goal = load_season_config(season.year).water_goal_ml
         ids = list(session.scalars(rules.reachable_members(rules.WATER)))
-        drunk = rules.drunk_on(session, ids, local.date())
-        behind = [uid for uid in ids if rules.is_behind(drunk.get(uid, 0), goal, hour)]
         return _enqueue(
             session,
             rules.WATER,
             f"{local.date().isoformat()}T{hour:02d}",
             rules.rome_at(local.date(), hour),
-            behind,
-            lambda _uid: {"goal_ml": goal},
+            ids,
         )
 
 

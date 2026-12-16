@@ -8,7 +8,7 @@ const ROWS = ["r4", "r5", "r6"] as const;
 export function ArenaSkeleton() {
   return (
     <SkeletonRegion label="Caricamento arena" className="flex flex-col gap-4">
-      <div className="flex gap-3.5">
+      <div className="flex gap-3">
         <Skeleton radius="tile" className="h-[336px] w-[150px] flex-none" />
         <div className="flex min-w-0 flex-1 flex-col gap-1">
           {STEPS.map((step) => (
@@ -18,11 +18,11 @@ export function ArenaSkeleton() {
       </div>
       <Skeleton radius="card" className="h-[168.4px]" />
       <Skeleton radius="card" className="h-[289.3px]" />
-      <div className="flex h-[45px] flex-col justify-center gap-1.5">
+      <div className="flex h-[45px] flex-col justify-center gap-2">
         <Skeleton shape="line" className="h-5 w-32" />
         <Skeleton shape="line" className="h-3 w-48" />
       </div>
-      <div className="grid grid-cols-3 items-end gap-2.5">
+      <div className="grid grid-cols-3 items-end gap-2">
         <Skeleton radius="tile" className="h-[168px]" />
         <Skeleton radius="tile" className="h-[204px]" />
         <Skeleton radius="tile" className="h-[153px]" />

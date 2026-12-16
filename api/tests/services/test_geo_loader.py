@@ -3,7 +3,8 @@ import gzip
 from pathlib import Path
 
 import pytest
-from sqlalchemy import func, select
+from sqlalchemy import func, select, text
+from sqlalchemy.exc import OperationalError
 
 from app.models import GeoCity, PoopEntry
 from app.services.places import resolve_place
@@ -146,9 +147,31 @@ def test_the_committed_dataset_is_well_formed():
     assert by_id[2643743] == ("London", "Londra", "GB")
 
 
+BLOCKERS = """
+SELECT a.pid, a.state, a.xact_start, left(a.query, 200) AS query,
+       l.locktype, l.relation::regclass AS relation, l.mode, l.granted
+FROM pg_stat_activity a JOIN pg_locks l ON l.pid = a.pid
+WHERE a.datname = current_database() AND a.pid <> pg_backend_pid()
+ORDER BY a.pid
+"""
+
+
+def load_or_explain_the_wait(session):
+    # The api job used to hang here on CI only: fail fast and say who holds the lock.
+    session.execute(text("SET LOCAL lock_timeout = '30s'"))
+    session.execute(text("SET LOCAL statement_timeout = '90s'"))
+    preexisting = session.scalar(select(func.count()).select_from(GeoCity))
+    try:
+        return load_geo_cities(session)
+    except OperationalError as exc:
+        with session.get_bind().engine.connect() as probe:
+            rows = probe.execute(text(BLOCKERS)).all()
+        pytest.fail(f"{exc.orig!r}; geo_city had {preexisting} rows before; other sessions: {rows}")
+
+
 def test_the_real_dataset_loads_idempotently_and_resolves_milan(svc_session):
-    first = load_geo_cities(svc_session)
-    again = load_geo_cities(svc_session)
+    first = load_or_explain_the_wait(svc_session)
+    again = load_or_explain_the_wait(svc_session)
 
     assert first.inserted == first.rows > 150_000
     assert (again.inserted, again.updated, again.unchanged) == (0, 0, first.rows)

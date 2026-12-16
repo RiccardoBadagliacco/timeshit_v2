@@ -26,3 +26,4 @@ class MeOut(BaseModel):
     rank_title: str
     achievements_unlocked: int
     achievements_total: int
+    is_admin: bool

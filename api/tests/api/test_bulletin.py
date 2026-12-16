@@ -11,6 +11,16 @@ from app.services.seasons import season_by_year
 from tests.api.arena_support import assert_no_internals
 from tests.api.bulletin_support import add_city, at, log
 from tests.api.conftest import JAN_2_2027
+from tests.services.metro_support import (
+    AGRIGENTO,
+    CIACULLI,
+    CINISI,
+    LISSONE,
+    MENFI,
+    MILANO,
+    PALERMO,
+    add_geo_cities,
+)
 
 THURSDAY = at(2026, 12, 17, 13, 0)
 D = dt.date
@@ -479,6 +489,74 @@ def test_places_list_the_top_ten_cities_but_count_them_all(migrated_session, me,
     assert places["countries"] == [{"code": "IT", "n": sum(range(1, 13))}]
 
 
+def test_places_fold_suburbs_into_their_metro(migrated_session, me, other, bulletin, clock):
+    clock.now = at(2026, 12, 14, 12, 0)
+    add_geo_cities(migrated_session)
+    for town, when in [
+        (CIACULLI, at(2026, 3, 10, 8, 0)),
+        (PALERMO, at(2026, 2, 1, 8, 0)),
+        (CINISI, at(2026, 6, 15, 8, 0)),
+        (MENFI, at(2026, 5, 5, 8, 0)),
+        (AGRIGENTO, at(2026, 5, 6, 8, 0)),
+        (LISSONE, at(2026, 7, 7, 8, 0)),
+        (MILANO, at(2026, 7, 8, 8, 0)),
+    ]:
+        log(migrated_session, me, when, city_id=town[0], country="IT")
+    log(migrated_session, other, at(2026, 9, 9, 8, 0), city_id=CIACULLI[0], country="IT")
+
+    places = bulletin()["places"]
+
+    assert places["cities_count"] == 4
+    assert places["cities"] == [
+        {
+            "geoname_id": PALERMO[0],
+            "name": "Palermo",
+            "country_code": "IT",
+            "n": 3,
+            "first_date": "2026-02-01",
+            "last_date": "2026-06-15",
+        },
+        {
+            "geoname_id": MILANO[0],
+            "name": "Milano",
+            "country_code": "IT",
+            "n": 2,
+            "first_date": "2026-07-07",
+            "last_date": "2026-07-08",
+        },
+        {
+            "geoname_id": AGRIGENTO[0],
+            "name": "Agrigento",
+            "country_code": "IT",
+            "n": 1,
+            "first_date": "2026-05-06",
+            "last_date": "2026-05-06",
+        },
+        {
+            "geoname_id": MENFI[0],
+            "name": "Menfi",
+            "country_code": "IT",
+            "n": 1,
+            "first_date": "2026-05-05",
+            "last_date": "2026-05-05",
+        },
+    ]
+    assert places["countries"] == [{"code": "IT", "n": 7}]
+    assert places["countries_count"] == 1
+
+
+def test_a_metro_row_that_folds_towns_of_one_visit_day_counts_each_log(
+    migrated_session, me, bulletin, clock
+):
+    clock.now = at(2026, 12, 14, 12, 0)
+    add_geo_cities(migrated_session)
+    log(migrated_session, me, at(2026, 4, 4, 8, 0), city_id=CIACULLI[0], country="IT")
+    log(migrated_session, me, at(2026, 4, 4, 18, 0), city_id=PALERMO[0], country="IT")
+    [palermo] = bulletin()["places"]["cities"]
+    assert (palermo["name"], palermo["n"]) == ("Palermo", 2)
+    assert (palermo["first_date"], palermo["last_date"]) == ("2026-04-04", "2026-04-04")
+
+
 def countries_config(year: int = 2026):
     cfg = load_season_config(year)
     ladder = [
@@ -557,7 +635,7 @@ def test_a_busy_year_costs_a_handful_of_queries(busy_year, me, clock, sql_log):
     season = season_by_year(busy_year, 2026)
     sql_log.clear()
     out = svc.bulletin(busy_year, me.id, season, clock.now)
-    assert len(sql_log) <= 6
+    assert len(sql_log) <= 7
     assert out.totals.entries == 2300
     assert out.totals.weight_g == 2300 * 180
     assert sum(out.hours) == sum(out.weekdays) == 2300
@@ -573,7 +651,7 @@ def test_the_archived_worst_case_stays_within_the_budget(
     season = season_by_year(busy_year, 2026)
     sql_log.clear()
     out = svc.bulletin(busy_year, me.id, season, clock.now)
-    assert len(sql_log) <= 8
+    assert len(sql_log) <= 9
     assert out.places.next_trophy is not None
     assert out.days_in_period < 365
 

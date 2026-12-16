@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { ErrorState } from "@/components/ui/ErrorState";
+import { PageHeader } from "@/features/navigation/components/PageHeader";
 import { useMe } from "@/features/profile/hooks/useMe";
 import { useSeason } from "@/features/season/hooks/useSeason";
 import { useCreateEntry } from "../hooks/useCreateEntry";
@@ -10,13 +11,12 @@ import { OutcomeCard } from "./OutcomeCard";
 import { ReadOnlyNotice } from "./ReadOnlyNotice";
 import { StatTileSkeleton } from "./StatTileSkeleton";
 import { StreakTile } from "./StreakTile";
-import { WaterTile } from "./WaterTile";
 import { WcHeader } from "./WcHeader";
 import { WcHeaderSkeleton } from "./WcHeaderSkeleton";
 import { WcLogForm } from "./WcLogForm";
 
 export function WcView() {
-  const { season, info, isWritable, kind, seasons, setSeason } = useSeason();
+  const { season, info, isWritable, kind, seasons } = useSeason();
   const me = useMe(season);
   const create = useCreateEntry();
   const { clear } = create;
@@ -30,7 +30,15 @@ export function WcView() {
     clear();
   }, [season, clear]);
 
-  if (kind === "upcoming") return <FutureSeason season={season} info={info} current={current} onGoCurrent={setSeason} />;
+  const pageHeader = <PageHeader />;
+  if (kind === "upcoming") {
+    return (
+      <div className="flex flex-col gap-4">
+        {pageHeader}
+        <FutureSeason season={season} info={info} current={current} />
+      </div>
+    );
+  }
 
   let header = <WcHeaderSkeleton />;
   if (me.data) header = <WcHeader me={me.data} now={now} />;
@@ -38,12 +46,10 @@ export function WcView() {
 
   return (
     <div className="flex flex-col gap-4">
+      {pageHeader}
       {header}
-      <div className="grid grid-cols-2 gap-2">
-        {me.data ? <StreakTile me={me.data} /> : <StatTileSkeleton label="Caricamento serie" />}
-        {writable && <WaterTile season={season} />}
-      </div>
-      {!writable && <ReadOnlyNotice season={season} currentSeason={currentSeason} onGoCurrent={setSeason} />}
+      {me.data ? <StreakTile me={me.data} /> : <StatTileSkeleton label="Caricamento serie" />}
+      {!writable && <ReadOnlyNotice season={season} currentSeason={currentSeason} />}
       {create.created ? (
         <OutcomeCard
           created={create.created}

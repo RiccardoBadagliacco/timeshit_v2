@@ -10,6 +10,7 @@ import { PoopMascot } from "@/components/ui/PoopMascot";
 import { Screen } from "@/components/ui/Screen";
 import { Loader } from "@/components/ui/Loader";
 import { BOT_ID, BOT_URL, BOT_USERNAME } from "@/lib/env";
+import { useInstallPrompt } from "@/features/install/hooks/useInstallPrompt";
 import { useTelegram } from "@/lib/telegram";
 import { postWidgetLogin } from "../api";
 import { loginFailure, type LoginFailure } from "../lib/loginErrors";
@@ -20,6 +21,7 @@ const HOME = "/wc/";
 
 export function LoginView() {
   const telegram = useTelegram();
+  const { installed } = useInstallPrompt();
   const router = useRouter();
   const [failure, setFailure] = useState<LoginFailure | null>(null);
   const [signingIn, setSigningIn] = useState(false);
@@ -59,16 +61,17 @@ export function LoginView() {
     );
   }
 
+  const intro = installed ? "Accedi con Telegram per usare l'app." : "Entra con il tuo account Telegram.";
   return (
     <Screen>
       <div className="flex flex-col items-center gap-2 text-center">
         <PoopMascot size={64} className="motion-safe:animate-float" />
         <h1 className="m-0 font-display text-heading leading-[1.05]">
           Accedi a<br />
-          <span className="text-sun">Timeshit</span>
+          <span className="text-accent">Timeshit</span>
         </h1>
         <p className="m-0 max-w-[30ch] text-body text-mute">
-          Entra con il tuo account Telegram. Possono accedere solo i membri del gruppo.
+          {intro} Possono accedere solo i membri del gruppo.
         </p>
       </div>
 

@@ -17,13 +17,13 @@ export function SeasonResetCard({ year, previousYear, startsAt, now }: SeasonRes
       aria-labelledby="wc-reset-title"
       className="relative flex animate-slide-up flex-col gap-3 overflow-hidden rounded-card border-3 border-ink bg-sun p-4 text-ink shadow-sun-lg"
     >
-      <p className="relative z-10 m-0 -rotate-2 self-start rounded-key bg-ink px-2.5 py-1.5 font-display text-label leading-none tracking-badge text-sun">
+      <p className="relative z-10 m-0 -rotate-2 self-start rounded-key bg-ink px-3 py-2 font-display text-label leading-none tracking-badge text-sun">
         STAGIONE {year} · IN ARRIVO
       </p>
-      <h1 id="wc-reset-title" className="relative z-10 m-0 max-w-[230px] font-display text-heading leading-[0.95]">
+      <h2 id="wc-reset-title" className="relative z-10 m-0 max-w-[230px] font-display text-heading leading-[0.95]">
         Il trono si azzera.
-      </h1>
-      <p className="relative z-10 m-0 max-w-[240px] text-[14px] leading-[1.35] font-black">
+      </h2>
+      <p className="relative z-10 m-0 max-w-[240px] text-body leading-[1.35] font-black">
         Il {handover.closingDay} alle {handover.closingTime} il secchio {previousYear} viene tirato davanti a tutti: il Grande
         Sciacquone. Dal {handover.openingDay} si riparte da zero kg.
       </p>

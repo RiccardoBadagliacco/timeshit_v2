@@ -10,7 +10,7 @@ import { ScopeToggle } from "./ScopeToggle";
 // MapLibre is large and only this screen needs it: it is fetched when the map is first shown, not with the app.
 const GeoCanvas = dynamic(() => import("./GeoCanvas"), { ssr: false });
 
-const LABEL = "m-0 rounded-chip border-2 border-line bg-surface px-2.5 py-1.5 text-label font-black tracking-badge text-mute";
+const LABEL = "m-0 rounded-chip border-2 border-line bg-surface px-3 py-2 text-label font-black tracking-badge text-mute";
 const LINK = "underline decoration-line underline-offset-2";
 
 // Your own homes are on your map; other players' never are.
@@ -46,7 +46,7 @@ export function GeoMap({ scope, onScope, sessions, config, fitKey, archiveYear, 
         {archiveYear !== null && <p className={LABEL}>ARCHIVIO {archiveYear}</p>}
       </div>
       {overlay}
-      <p className="absolute right-3 bottom-[76px] z-10 m-0 max-w-[calc(100%-1.5rem)] rounded-chip bg-surface/85 px-2 py-1 text-right text-tiny leading-snug font-bold text-mute">
+      <p data-attribution className="absolute right-3 bottom-[76px] z-10 m-0 max-w-[calc(100%-1.5rem)] rounded-chip bg-surface/85 px-2 py-1 text-right text-caption leading-snug font-bold text-mute">
         ©{" "}
         <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer" className={LINK}>
           OpenStreetMap contributors

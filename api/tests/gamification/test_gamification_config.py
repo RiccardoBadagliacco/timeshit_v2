@@ -57,7 +57,6 @@ def test_season_configs_validate(year):
     cfg = load_season_config(year)
     assert cfg.year == year
     assert cfg.timezone == "Europe/Rome"
-    assert cfg.water_goal_ml == 2000
     assert {k: v.weight_g for k, v in cfg.size.items()} == {
         "piccola": 120,
         "media": 180,

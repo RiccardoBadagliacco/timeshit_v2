@@ -26,20 +26,20 @@ export function LastSessionCard({ entry, config, picks, now, onRepeat }: LastSes
     <section
       aria-labelledby="wc-last-title"
       className={cn(
-        "relative mt-2 flex animate-slide-up flex-col gap-3 rounded-hud border-3 border-ink p-3.5 text-ink transition-colors duration-base",
+        "relative mt-2 flex animate-slide-up flex-col gap-3 rounded-hud border-3 border-ink p-4 text-ink transition-colors duration-base",
         copied ? "bg-sky shadow-sky" : "bg-sun shadow-sun",
       )}
     >
-      <p className="absolute -top-3.5 left-3.5 m-0 -rotate-2 rounded-chip bg-ink px-2.5 py-1.5 font-display text-label leading-none tracking-badge text-sun">
+      <p className="absolute -top-3.5 left-3.5 m-0 -rotate-2 rounded-chip bg-ink px-3 py-2 font-display text-label leading-none tracking-badge text-sun">
         ULTIMA SEDUTA · {lastSessionStamp(entry.local_date, entry.occurred_at, now)}
       </p>
-      <div className="flex items-center justify-between gap-2.5 pt-1">
+      <div className="flex items-center justify-between gap-2 pt-1">
         <h2 id="wc-last-title" className="m-0 font-display text-title leading-none">
           Come l&apos;ultima volta?
         </h2>
-        <span className="rounded-chip bg-ink px-2 py-1 font-display text-small leading-none text-cream">+{entry.xp} XP</span>
+        <span className="rounded-chip bg-ink px-2 py-1 font-display text-caption leading-none whitespace-nowrap text-cream">+{entry.xp} XP</span>
       </div>
-      <div className="grid grid-cols-4 gap-2">
+      <div className="grid grid-cols-2 gap-2">
         {STEP_ORDER.map((step) => {
           const code = entry[step];
           return (
@@ -57,7 +57,7 @@ export function LastSessionCard({ entry, config, picks, now, onRepeat }: LastSes
         onClick={onRepeat}
         aria-pressed={copied}
         className={cn(
-          "press flex min-h-[52px] cursor-pointer items-center justify-center gap-2.5 rounded-tile border-3 border-ink font-display text-name",
+          "press flex min-h-[52px] cursor-pointer items-center justify-center gap-2 rounded-tile border-3 border-ink font-display text-title",
           copied ? "translate-y-[3px] bg-cream text-ink shadow-press" : "press-drop-4 bg-ink text-sun shadow-trigger-idle",
         )}
       >

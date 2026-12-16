@@ -24,10 +24,10 @@ export function AchievementToast({ title, description, onClose }: AchievementToa
         </span>
         <Confetti />
       </div>
-      <div className="relative flex min-w-0 flex-1 flex-col gap-0.5">
+      <div className="relative flex min-w-0 flex-1 flex-col gap-1">
         <p className="m-0 text-label leading-none font-black tracking-label text-ink-mute">TROFEO SBLOCCATO</p>
         <p className="m-0 font-display text-lead leading-tight">{title}</p>
-        {description && <p className="m-0 text-small font-bold text-ink-mute">{description}</p>}
+        {description && <p className="m-0 text-caption font-bold text-ink-mute">{description}</p>}
       </div>
       <ToastCloseButton onClose={onClose} />
     </div>

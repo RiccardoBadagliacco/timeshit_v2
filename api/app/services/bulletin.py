@@ -10,7 +10,7 @@ from sqlalchemy import Integer, and_, cast, func, select
 from sqlalchemy.orm import Session
 
 from app.gamification import SeasonConfig, load_season_config
-from app.models import GeoCity, PoopEntry, Season, UserAchievement, UserSeasonStats
+from app.models import PoopEntry, Season, UserAchievement, UserSeasonStats
 from app.schemas.bulletin import (
     BulletinCountOut,
     BulletinOut,
@@ -23,6 +23,7 @@ from app.schemas.bulletin import (
     PlacesOut,
     RegularityOut,
 )
+from app.services.metro import metros_of
 from app.services.reminder_rules import ROME
 from app.services.wrapped import LOCAL_TZ
 
@@ -75,7 +76,7 @@ def local_hour():
     return cast(func.extract("hour", _local_time()), Integer)
 
 
-def _minute_of_day():
+def minute_of_day():
     return local_hour() * 60 + cast(func.extract("minute", _local_time()), Integer)
 
 
@@ -107,22 +108,26 @@ def _period(session: Session, season: Season, now: dt.datetime) -> Period:
     return Period(first, max(first, last))
 
 
-def circular_timing(minutes: Sequence[int]) -> float:
-    """1 minus the circular standard deviation of clock times over 180 min, floored at 0.
+def circular_spread_min(minutes: Sequence[int]) -> float:
+    """Circular standard deviation of clock times, in minutes; infinite when they cancel out.
 
     Minutes are mapped to angles so 23:50 and 00:10 are 20 minutes apart, not 23 hours.
     """
-    if len(minutes) < 2:
-        return 1.0
     angles = [math.tau * m / MINUTES_IN_DAY for m in minutes]
     resultant = math.hypot(
         sum(math.cos(a) for a in angles) / len(angles),
         sum(math.sin(a) for a in angles) / len(angles),
     )
     if resultant <= 0:
-        return 0.0
-    spread_min = math.sqrt(-2 * math.log(min(1.0, resultant))) * MINUTES_IN_DAY / math.tau
-    return max(0.0, 1 - spread_min / TIMING_SPREAD_MIN)
+        return math.inf
+    return math.sqrt(-2 * math.log(min(1.0, resultant))) * MINUTES_IN_DAY / math.tau
+
+
+def circular_timing(minutes: Sequence[int]) -> float:
+    """1 minus the circular standard deviation of clock times over 180 min, floored at 0."""
+    if len(minutes) < 2:
+        return 1.0
+    return max(0.0, 1 - circular_spread_min(minutes) / TIMING_SPREAD_MIN)
 
 
 def _window(
@@ -140,7 +145,7 @@ def _window(
             PoopEntry.local_date,
             PoopEntry.consistency,
             func.count(),
-            func.min(_minute_of_day()),
+            func.min(minute_of_day()),
         )
         .where(
             *_mine(season_id, user_id),
@@ -300,6 +305,37 @@ def _ranked(
     )
 
 
+def _metro_cities(session: Session, season_id: int, user_id: int) -> list[CityCountOut]:
+    """The user's cities, one per metro (`services.metro`): counts summed, dates merged. Most
+    visited first."""
+    rows = session.execute(
+        select(
+            PoopEntry.city_id,
+            func.count(),
+            func.min(PoopEntry.local_date),
+            func.max(PoopEntry.local_date),
+        )
+        .where(*_mine(season_id, user_id), PoopEntry.city_id.is_not(None))
+        .group_by(PoopEntry.city_id)
+    ).all()
+    metros = metros_of(session, {city_id for city_id, *_ in rows})
+    merged: dict[int, CityCountOut] = {}
+    for city_id, n, first_date, last_date in rows:
+        metro = metros.get(city_id)
+        if metro is None:
+            continue
+        seen = merged.get(metro.geoname_id)
+        merged[metro.geoname_id] = CityCountOut(
+            geoname_id=metro.geoname_id,
+            name=metro.name,
+            country_code=metro.country_code,
+            n=n + (seen.n if seen else 0),
+            first_date=min(first_date, seen.first_date) if seen else first_date,
+            last_date=max(last_date, seen.last_date) if seen else last_date,
+        )
+    return sorted(merged.values(), key=lambda c: (-c.n, c.name, c.geoname_id))
+
+
 def _places(
     session: Session, cfg: SeasonConfig, season: Season, user_id: int, mix: _Mix
 ) -> PlacesOut:
@@ -309,43 +345,15 @@ def _places(
         .group_by(PoopEntry.country_code)
         .order_by(func.count().desc(), PoopEntry.country_code)
     ).all()
-    per_city = (
-        select(
-            GeoCity.geoname_id,
-            func.coalesce(GeoCity.name_it, GeoCity.name).label("name"),
-            GeoCity.country_code,
-            func.count().label("n"),
-            func.min(PoopEntry.local_date).label("first_date"),
-            func.max(PoopEntry.local_date).label("last_date"),
-        )
-        .join(GeoCity, GeoCity.geoname_id == PoopEntry.city_id)
-        .where(*_mine(season.id, user_id))
-        .group_by(GeoCity.geoname_id)
-        .subquery()
-    )
-    cities = session.execute(
-        select(per_city, func.count().over().label("total"))
-        .order_by(per_city.c.n.desc(), per_city.c.name, per_city.c.geoname_id)
-        .limit(CITIES_LIMIT)
-    ).all()
+    cities = _metro_cities(session, season.id, user_id)
     return PlacesOut(
         with_position=mix.with_position,
         without_position=mix.entries - mix.with_position,
         unresolved=mix.unresolved,
         countries=[CountryCountOut(code=code, n=n) for code, n in countries],
-        cities=[
-            CityCountOut(
-                geoname_id=c.geoname_id,
-                name=c.name,
-                country_code=c.country_code,
-                n=c.n,
-                first_date=c.first_date,
-                last_date=c.last_date,
-            )
-            for c in cities
-        ],
+        cities=cities[:CITIES_LIMIT],
         countries_count=len(countries),
-        cities_count=cities[0].total if cities else 0,
+        cities_count=len(cities),
         next_trophy=_next_trophy(session, cfg, season.id, user_id, len(countries)),
     )
 

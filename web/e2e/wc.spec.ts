@@ -2,6 +2,7 @@ import type { Page } from "@playwright/test";
 import { mockApi } from "./fixtures/api";
 import { mockArena } from "./fixtures/arena";
 import { SEASONS, type SeasonOut } from "./fixtures/data";
+import { chooseSeason } from "./fixtures/season";
 import { expect, test } from "./fixtures/test";
 import { CSRF, mockWc } from "./fixtures/wc";
 
@@ -24,14 +25,6 @@ async function fillSteps(page: Page, location = "Lavoro") {
 
 function flush(page: Page) {
   return page.getByRole("button", { name: "FLUSH IT!" });
-}
-
-function waterTile(page: Page) {
-  return page.getByRole("link", { name: /Acqua di oggi/ });
-}
-
-function addGlass(page: Page) {
-  return page.getByRole("button", { name: /Aggiungi un bicchiere d'acqua/ });
 }
 
 test("logging a session sends the codes, shows the outcome and fires the XP toast", async ({ page }) => {
@@ -221,44 +214,6 @@ test("a network failure offers a retry and tells offline apart from a server pro
   await expect(page.getByText("Sei offline").first()).toBeVisible();
 });
 
-test("a glass of water shows up at once and goes back if the API refuses it", async ({ page }) => {
-  await mockApi(page);
-  const wc = await mockWc(page);
-  await page.goto("/wc/?season=2026");
-
-  const tile = waterTile(page);
-  await expect(tile).toContainText("0,75 L");
-  await expect(tile).toContainText("obiettivo 2 L");
-  await addGlass(page).click();
-  await expect(tile).toContainText("1 L");
-  expect(wc.postsTo("/water")[0]?.body).toEqual({ amount_ml: 250 });
-  expect(wc.postsTo("/water")[0]?.headers["idempotency-key"]).toMatch(UUID);
-});
-
-test("a refused glass of water is rolled back", async ({ page }) => {
-  await mockApi(page);
-  await mockWc(page, { waterStatus: 503 });
-  await page.goto("/wc/?season=2026");
-
-  const tile = waterTile(page);
-  await expect(tile).toContainText("0,75 L");
-  await addGlass(page).click();
-  await expect(toasts(page)).toContainText("Bicchiere non salvato");
-  await expect(tile).toContainText("0,75 L");
-});
-
-test("a glass over the daily limit says so and is taken back", async ({ page }) => {
-  await mockApi(page);
-  await mockWc(page, { waterStatus: 422 });
-  await page.goto("/wc/?season=2026");
-
-  const tile = waterTile(page);
-  await expect(tile).toContainText("0,75 L");
-  await addGlass(page).click();
-  await expect(toasts(page)).toContainText("Hai raggiunto il limite di acqua per oggi");
-  await expect(tile).toContainText("0,75 L");
-});
-
 test("an archived season shows the screen read-only with no submit", async ({ page }) => {
   await mockApi(page);
   const wc = await mockWc(page);
@@ -268,32 +223,29 @@ test("an archived season shows the screen read-only with no submit", async ({ pa
   await expect(page.getByRole("heading", { name: "Il trono si azzera." })).toHaveCount(0);
   await expect(step(page, "Consistenza").getByRole("radio", { name: "Normale" })).toBeDisabled();
   await expect(flush(page)).toHaveCount(0);
-  await expect(page.getByRole("button", { name: /Aggiungi un bicchiere/ })).toHaveCount(0);
   await expect(page.getByText(/ULTIMA SEDUTA/)).toHaveCount(0);
 
-  await page.getByRole("button", { name: "Vai alla stagione 2026" }).click();
+  await expect(page.getByText("Per registrare, scegli il 2026 dal selettore della stagione in alto.")).toBeVisible();
+  await expect(page.getByRole("button", { name: /Vai alla stagione/ })).toHaveCount(0);
+  await chooseSeason(page, 2026);
   await expect(page).toHaveURL(/season=2026/);
   await expect(flush(page)).toBeVisible();
   expect(wc.posts).toEqual([]);
 });
 
-test("the water tile opens Promemoria for the selected season and the +1 still adds a glass", async ({ page }) => {
-  await mockApi(page);
-  const wc = await mockWc(page);
+test("the streak tile stands alone on its row, full width, and nothing asks the API about water", async ({ page }) => {
+  const api = await mockApi(page);
+  await mockWc(page);
   await page.goto("/wc/?season=2026");
 
-  await expect(waterTile(page)).toHaveAttribute("href", "/promemoria/?season=2026");
-  await expect(addGlass(page)).toHaveText("+1");
-  const box = await addGlass(page).boundingBox();
-  expect(box?.width).toBeGreaterThanOrEqual(44);
-  expect(box?.height).toBeGreaterThanOrEqual(44);
-  await addGlass(page).click();
-  await expect(page).toHaveURL(/\/wc\/\?season=2026$/);
-  expect(wc.postsTo("/water")).toHaveLength(1);
-
-  await waterTile(page).click();
-  await expect(page).toHaveURL(/\/promemoria\/\?season=2026$/);
-  await expect(page.getByRole("heading", { level: 1, name: "Promemoria" })).toBeVisible();
+  const streak = page.getByText("STREAK", { exact: true }).locator("xpath=..");
+  await expect(streak).toBeVisible();
+  await expect(streak).toContainText("record");
+  const tile = (await streak.boundingBox())!;
+  const form = (await page.getByRole("form", { name: "Registra una seduta" }).boundingBox())!;
+  expect(Math.abs(tile.width - form.width)).toBeLessThanOrEqual(2);
+  await expect(page.getByText(/Acqua di oggi/)).toHaveCount(0);
+  expect(api.requests.filter((request) => request.path.startsWith("/water"))).toEqual([]);
 });
 
 test("a season that has not started announces the reset and offers no log form", async ({ page }) => {
@@ -339,13 +291,13 @@ test("a season that has not started announces the reset and offers no log form",
   await expect(page.getByRole("form", { name: "Registra una seduta" })).toHaveCount(0);
   await expect(flush(page)).toHaveCount(0);
   await expect(page.getByRole("radiogroup")).toHaveCount(0);
-  await expect(page.getByRole("link", { name: /Acqua di oggi/ })).toHaveCount(0);
   await expect(page.getByRole("note")).toHaveCount(0);
   expect(api.requestsTo("GET", "/arena").map((request) => request.query.season)).toEqual(["2026"]);
-  for (const path of ["/config", "/entries/last", "/water/today"]) expect(api.requestsTo("GET", path)).toEqual([]);
+  for (const path of ["/config", "/entries/last"]) expect(api.requestsTo("GET", path)).toEqual([]);
   expect(api.requests.filter((request) => request.method === "POST")).toEqual([]);
 
-  await page.getByRole("button", { name: "Torna al 2026 e registra" }).click();
+  await expect(page.getByRole("button", { name: /Torna al/ })).toHaveCount(0);
+  await chooseSeason(page, 2026);
   await expect(page).toHaveURL(/season=2026/);
   await expect(page.getByRole("heading", { name: "Seduta a verbale!" })).toBeVisible();
   await expect(flush(page)).toBeVisible();
@@ -387,7 +339,6 @@ test("the reset card keeps the rest of the screen when the standings fail", asyn
   await expect(page.getByRole("heading", { name: "Il trono si azzera." })).toBeVisible();
   await expect(page.getByText("Classifica non disponibile")).toBeVisible();
   await expect(page.getByRole("region", { name: /Obiettivo del secchio/ })).toHaveCount(0);
-  await expect(page.getByRole("button", { name: "Torna al 2026 e registra" })).toBeVisible();
 
   arena.failing = false;
   await page.getByRole("button", { name: "Riprova" }).click();

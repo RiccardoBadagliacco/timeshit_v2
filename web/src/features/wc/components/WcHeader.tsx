@@ -15,17 +15,17 @@ export function WcHeader({ me, now }: WcHeaderProps) {
   return (
     <section
       aria-labelledby="wc-greeting"
-      className="relative flex animate-slide-up flex-col gap-3.5 overflow-hidden rounded-card border-3 border-ink bg-sky p-4 text-ink shadow-sky"
+      className="relative flex animate-slide-up flex-col gap-3 overflow-hidden rounded-card border-3 border-ink bg-sky p-4 text-ink shadow-sky"
     >
       <div className="relative z-10 flex max-w-[230px] flex-col items-start gap-2">
-        <p className="m-0 flex -rotate-2 items-center gap-1.5 rounded-key bg-ink px-2.5 py-1.5 font-display text-label leading-none tracking-badge text-sun">
+        <p className="m-0 flex -rotate-2 items-center gap-2 rounded-key bg-ink px-3 py-2 font-display text-label leading-none tracking-badge text-sun">
           <Icon name="clock" size={13} strokeWidth={2.5} />
           {clockStamp(now)}
         </p>
-        <h1 id="wc-greeting" className="m-0 font-display text-heading leading-[0.95]">
+        <h2 id="wc-greeting" className="m-0 font-display text-heading leading-[0.95]">
           {logged ? "Seduta a verbale!" : "Il trono ti aspetta."}
-        </h1>
-        <p className="m-0 font-display text-small leading-snug">
+        </h2>
+        <p className="m-0 font-display text-caption leading-snug">
           {logged ? "Il trono ringrazia. Vuoi fare il bis?" : "Oggi ancora niente a verbale. Tutto ok, campione?"}
         </p>
       </div>

@@ -1,10 +1,10 @@
 import Link from "next/link";
 import { Icon } from "@/components/ui/Icon";
 import { cn } from "@/lib/cn";
-import type { NavTabItem } from "../navItems";
+import type { NavSection } from "../navItems";
 
 interface NavTabProps {
-  item: NavTabItem;
+  item: NavSection;
   href: string;
   active: boolean;
 }
@@ -15,7 +15,7 @@ export function NavTab({ item, href, active }: NavTabProps) {
       href={href}
       aria-current={active ? "page" : undefined}
       className={cn(
-        "press relative flex flex-col items-center justify-center gap-[3px] rounded-tile no-underline",
+        "press relative flex flex-col items-center justify-center gap-1 rounded-tile no-underline",
         active ? "text-ink" : "text-idle",
       )}
     >

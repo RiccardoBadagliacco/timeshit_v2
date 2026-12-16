@@ -24,7 +24,7 @@ interface FeedListProps {
 export function FeedList({ rows, config, now, interactive, onToggle, hasMore, loadingMore, moreFailed, onMore }: FeedListProps) {
   return (
     <>
-      <ul aria-label="Post del gruppo" className="m-0 flex list-none flex-col gap-2.5 p-0">
+      <ul aria-label="Post del gruppo" className="m-0 flex list-none flex-col gap-2 p-0">
         {rows.map(({ item, index }, position) => (
           <FeedCard
             key={item.id}

@@ -31,7 +31,8 @@ function chip(card: Locator, label: string) {
 test("the feed lists the group's posts, newest first, with who, when, XP and the session's labels", async ({ page }) => {
   const { api, feed } = await openFeed(page);
 
-  await expect(page.getByRole("heading", { level: 1, name: /La bacheca\s+del gruppo/ })).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1, name: "Bacheca" })).toBeVisible();
+  await expect(page.getByText("La bacheca del gruppo")).toBeVisible();
   await expect(posts(page)).toHaveCount(5);
   const first = post(page, "@G4lbanino, oggi · 09:05");
   await expect(first).toContainText("+55 XP");

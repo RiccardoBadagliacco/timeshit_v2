@@ -28,12 +28,12 @@ export function GroupSection({ data, index }: GroupSectionProps) {
 
   return (
     <section aria-labelledby={headingId} className={cn("flex animate-slide-up flex-col gap-3", stagger(index))}>
-      <h2 id={headingId} className="m-0 font-display text-sub leading-tight">
+      <h2 id={headingId} className="m-0 font-display text-title leading-tight">
         Nel gruppo
       </h2>
       <Card className="flex flex-col gap-4 p-4">
         {compared ? (
-          <ul className="m-0 flex list-none flex-col gap-3.5 p-0">
+          <ul className="m-0 flex list-none flex-col gap-3 p-0">
             <ComparisonRow
               label="Chili"
               mine={kgText(data.kg)}
@@ -53,8 +53,8 @@ export function GroupSection({ data, index }: GroupSectionProps) {
           <p className="m-0 text-body text-mute">Sei l&apos;unico in campo: i confronti arrivano con i primi rivali.</p>
         )}
         {beats && (
-          <div className="flex flex-col gap-2.5">
-            <p className="m-0 text-small leading-tight font-black text-mute">Quanti giocatori superi, in percentuale</p>
+          <div className="flex flex-col gap-2">
+            <p className="m-0 text-caption leading-tight font-black text-mute">Quanti giocatori superi, in percentuale</p>
             <ul className="m-0 flex list-none flex-col gap-3 p-0">
               <BeatsRow label="Chili" percent={beats.kg} />
               <BeatsRow label="Sedute" percent={beats.entries} />
@@ -63,7 +63,7 @@ export function GroupSection({ data, index }: GroupSectionProps) {
             </ul>
           </div>
         )}
-        <p className="m-0 text-small leading-snug font-black text-mute">
+        <p className="m-0 text-caption leading-snug font-black text-mute">
           Il gruppo ({group.players === 1 ? "1 giocatore" : `${formatInteger(group.players)} giocatori`}) ha messo a verbale{" "}
           {kgText(group.total_kg)} in {sessionsText(group.total_entries)}.
         </p>

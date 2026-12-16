@@ -957,10 +957,6 @@
           "timezone": {
             "title": "Timezone",
             "type": "string"
-          },
-          "water_goal_ml": {
-            "title": "Water Goal Ml",
-            "type": "integer"
           }
         },
         "required": [
@@ -968,7 +964,6 @@
           "timezone",
           "base_xp",
           "default_weight_g",
-          "water_goal_ml",
           "consistency",
           "size",
           "shape",
@@ -1072,6 +1067,30 @@
           "count"
         ],
         "title": "DayCount",
+        "type": "object"
+      },
+      "DistributionOut": {
+        "properties": {
+          "code": {
+            "title": "Code",
+            "type": "string"
+          },
+          "count": {
+            "title": "Count",
+            "type": "integer"
+          },
+          "pct": {
+            "description": "Share of the logs that carry this kind of code, in percent.",
+            "title": "Pct",
+            "type": "number"
+          }
+        },
+        "required": [
+          "code",
+          "count",
+          "pct"
+        ],
+        "title": "DistributionOut",
         "type": "object"
       },
       "DuelOut": {
@@ -2099,6 +2118,19 @@
         "title": "LoginResult",
         "type": "object"
       },
+      "MagicLink": {
+        "properties": {
+          "url": {
+            "title": "Url",
+            "type": "string"
+          }
+        },
+        "required": [
+          "url"
+        ],
+        "title": "MagicLink",
+        "type": "object"
+      },
       "MagicLogin": {
         "additionalProperties": false,
         "properties": {
@@ -2124,6 +2156,10 @@
           "achievements_unlocked": {
             "title": "Achievements Unlocked",
             "type": "integer"
+          },
+          "is_admin": {
+            "title": "Is Admin",
+            "type": "boolean"
           },
           "is_writable": {
             "title": "Is Writable",
@@ -2205,7 +2241,8 @@
           "is_writable",
           "rank_title",
           "achievements_unlocked",
-          "achievements_total"
+          "achievements_total",
+          "is_admin"
         ],
         "title": "MeOut",
         "type": "object"
@@ -2877,6 +2914,351 @@
         "title": "SizeOut",
         "type": "object"
       },
+      "StatsCityOut": {
+        "properties": {
+          "count": {
+            "title": "Count",
+            "type": "integer"
+          },
+          "country_code": {
+            "title": "Country Code",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          }
+        },
+        "required": [
+          "name",
+          "country_code",
+          "count"
+        ],
+        "title": "StatsCityOut",
+        "type": "object"
+      },
+      "StatsCountryOut": {
+        "properties": {
+          "code": {
+            "title": "Code",
+            "type": "string"
+          },
+          "count": {
+            "title": "Count",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "code",
+          "count"
+        ],
+        "title": "StatsCountryOut",
+        "type": "object"
+      },
+      "StatsMonthOut": {
+        "properties": {
+          "kg": {
+            "title": "Kg",
+            "type": "number"
+          },
+          "logs": {
+            "title": "Logs",
+            "type": "integer"
+          },
+          "month": {
+            "description": "YYYY-MM, local time.",
+            "title": "Month",
+            "type": "string"
+          }
+        },
+        "required": [
+          "month",
+          "logs",
+          "kg"
+        ],
+        "title": "StatsMonthOut",
+        "type": "object"
+      },
+      "StatsOut": {
+        "properties": {
+          "as_of": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Last local day with a log in the season.",
+            "title": "As Of"
+          },
+          "by_hour": {
+            "description": "Logs per local hour of day, 24 values.",
+            "items": {
+              "type": "integer"
+            },
+            "title": "By Hour",
+            "type": "array"
+          },
+          "by_month": {
+            "description": "Every month from the first to the last with a log, ascending.",
+            "items": {
+              "$ref": "#/components/schemas/StatsMonthOut"
+            },
+            "title": "By Month",
+            "type": "array"
+          },
+          "by_weekday": {
+            "description": "Logs per local weekday, Monday first, 7 values.",
+            "items": {
+              "type": "integer"
+            },
+            "title": "By Weekday",
+            "type": "array"
+          },
+          "cities": {
+            "description": "Top 10, suburbs folded into their metro.",
+            "items": {
+              "$ref": "#/components/schemas/StatsCityOut"
+            },
+            "title": "Cities",
+            "type": "array"
+          },
+          "consistency": {
+            "items": {
+              "$ref": "#/components/schemas/DistributionOut"
+            },
+            "title": "Consistency",
+            "type": "array"
+          },
+          "countries": {
+            "description": "Most logs first.",
+            "items": {
+              "$ref": "#/components/schemas/StatsCountryOut"
+            },
+            "title": "Countries",
+            "type": "array"
+          },
+          "location": {
+            "items": {
+              "$ref": "#/components/schemas/DistributionOut"
+            },
+            "title": "Location",
+            "type": "array"
+          },
+          "players": {
+            "description": "Most logs first.",
+            "items": {
+              "$ref": "#/components/schemas/StatsPlayerOut"
+            },
+            "title": "Players",
+            "type": "array"
+          },
+          "records": {
+            "description": "Empty when nobody has logged.",
+            "items": {
+              "$ref": "#/components/schemas/StatsRecordOut"
+            },
+            "title": "Records",
+            "type": "array"
+          },
+          "season": {
+            "title": "Season",
+            "type": "integer"
+          },
+          "shape": {
+            "description": "Only logs that carry a shape.",
+            "items": {
+              "$ref": "#/components/schemas/DistributionOut"
+            },
+            "title": "Shape",
+            "type": "array"
+          },
+          "size": {
+            "items": {
+              "$ref": "#/components/schemas/DistributionOut"
+            },
+            "title": "Size",
+            "type": "array"
+          },
+          "totals": {
+            "$ref": "#/components/schemas/StatsTotalsOut"
+          }
+        },
+        "required": [
+          "season",
+          "as_of",
+          "totals",
+          "players",
+          "consistency",
+          "size",
+          "location",
+          "shape",
+          "by_hour",
+          "by_weekday",
+          "by_month",
+          "countries",
+          "cities",
+          "records"
+        ],
+        "title": "StatsOut",
+        "type": "object"
+      },
+      "StatsPlayerOut": {
+        "properties": {
+          "kg": {
+            "title": "Kg",
+            "type": "number"
+          },
+          "last_log": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Local day of the player's latest log.",
+            "title": "Last Log"
+          },
+          "logs": {
+            "title": "Logs",
+            "type": "integer"
+          },
+          "logs_per_day": {
+            "title": "Logs Per Day",
+            "type": "number"
+          },
+          "normal_pct": {
+            "description": "Share of the player's logs with a normal consistency.",
+            "title": "Normal Pct",
+            "type": "number"
+          },
+          "share_pct": {
+            "description": "Share of the group's logs, in percent.",
+            "title": "Share Pct",
+            "type": "number"
+          },
+          "streak_max": {
+            "title": "Streak Max",
+            "type": "integer"
+          },
+          "user": {
+            "$ref": "#/components/schemas/PlayerOut"
+          }
+        },
+        "required": [
+          "user",
+          "logs",
+          "kg",
+          "share_pct",
+          "logs_per_day",
+          "streak_max",
+          "normal_pct",
+          "last_log"
+        ],
+        "title": "StatsPlayerOut",
+        "type": "object"
+      },
+      "StatsRecordOut": {
+        "properties": {
+          "code": {
+            "title": "Code",
+            "type": "string"
+          },
+          "date": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Date"
+          },
+          "display": {
+            "description": "The value as shown: \"7\", \"05:12\".",
+            "title": "Display",
+            "type": "string"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          },
+          "user": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PlayerOut"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Null for records of the whole group."
+          },
+          "value": {
+            "title": "Value",
+            "type": "number"
+          }
+        },
+        "required": [
+          "code",
+          "title",
+          "user",
+          "value",
+          "display",
+          "date"
+        ],
+        "title": "StatsRecordOut",
+        "type": "object"
+      },
+      "StatsTotalsOut": {
+        "properties": {
+          "active_days": {
+            "description": "Local days with at least one log.",
+            "title": "Active Days",
+            "type": "integer"
+          },
+          "avg_weight_g": {
+            "description": "Mean weight of one log, in grams.",
+            "title": "Avg Weight G",
+            "type": "integer"
+          },
+          "kg": {
+            "title": "Kg",
+            "type": "number"
+          },
+          "logs": {
+            "title": "Logs",
+            "type": "integer"
+          },
+          "logs_per_day": {
+            "description": "Logs over the days of the season so far.",
+            "title": "Logs Per Day",
+            "type": "number"
+          },
+          "players": {
+            "title": "Players",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "logs",
+          "kg",
+          "players",
+          "active_days",
+          "logs_per_day",
+          "avg_weight_g"
+        ],
+        "title": "StatsTotalsOut",
+        "type": "object"
+      },
       "TargetOut": {
         "description": "A locked, visible trophy with a counter: \"nel mirino\".",
         "properties": {
@@ -3037,41 +3419,237 @@
         "title": "ValidationError",
         "type": "object"
       },
-      "WaterAdd": {
-        "description": "Body of POST /water. Identity and time are the server's, so unknown fields are dropped.",
+      "WallAwardOut": {
         "properties": {
-          "amount_ml": {
-            "default": 250,
-            "maximum": 1500.0,
-            "minimum": 1.0,
-            "title": "Amount Ml",
-            "type": "integer"
+          "code": {
+            "title": "Code",
+            "type": "string"
+          },
+          "icon": {
+            "description": "Stable kebab-case icon key, drawn by the client.",
+            "title": "Icon",
+            "type": "string"
+          },
+          "podium": {
+            "description": "Up to three rank groups; empty if nobody qualifies.",
+            "items": {
+              "$ref": "#/components/schemas/WallPlaceOut"
+            },
+            "title": "Podium",
+            "type": "array"
+          },
+          "subtitle": {
+            "title": "Subtitle",
+            "type": "string"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
           }
         },
-        "title": "WaterAdd",
+        "required": [
+          "code",
+          "title",
+          "icon",
+          "subtitle",
+          "podium"
+        ],
+        "title": "WallAwardOut",
         "type": "object"
       },
-      "WaterToday": {
+      "WallCategoryOut": {
         "properties": {
-          "consumed_ml": {
-            "title": "Consumed Ml",
+          "awards": {
+            "items": {
+              "$ref": "#/components/schemas/WallAwardOut"
+            },
+            "title": "Awards",
+            "type": "array"
+          },
+          "code": {
+            "title": "Code",
+            "type": "string"
+          },
+          "icon": {
+            "description": "Stable kebab-case icon key, drawn by the client.",
+            "title": "Icon",
+            "type": "string"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          }
+        },
+        "required": [
+          "code",
+          "title",
+          "icon",
+          "awards"
+        ],
+        "title": "WallCategoryOut",
+        "type": "object"
+      },
+      "WallEntryOut": {
+        "properties": {
+          "detail": {
+            "description": "Country codes (passaporto) or city names (globetrotter).",
+            "items": {
+              "type": "string"
+            },
+            "title": "Detail",
+            "type": "array"
+          },
+          "display": {
+            "description": "The value as shown: \"504\", \"109,2 kg\", \"±3,4h\", \"71%\".",
+            "title": "Display",
+            "type": "string"
+          },
+          "user": {
+            "$ref": "#/components/schemas/PlayerOut"
+          },
+          "value": {
+            "title": "Value",
+            "type": "number"
+          }
+        },
+        "required": [
+          "user",
+          "value",
+          "display",
+          "detail"
+        ],
+        "title": "WallEntryOut",
+        "type": "object"
+      },
+      "WallMvpOut": {
+        "properties": {
+          "golds": {
+            "title": "Golds",
             "type": "integer"
           },
-          "glasses": {
-            "title": "Glasses",
+          "podiums": {
+            "title": "Podiums",
             "type": "integer"
           },
-          "goal_ml": {
-            "title": "Goal Ml",
+          "user": {
+            "$ref": "#/components/schemas/PlayerOut"
+          }
+        },
+        "required": [
+          "user",
+          "golds",
+          "podiums"
+        ],
+        "title": "WallMvpOut",
+        "type": "object"
+      },
+      "WallOut": {
+        "properties": {
+          "as_of": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Last local day with a log in the season.",
+            "title": "As Of"
+          },
+          "categories": {
+            "items": {
+              "$ref": "#/components/schemas/WallCategoryOut"
+            },
+            "title": "Categories",
+            "type": "array"
+          },
+          "mvp": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/WallMvpOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "season": {
+            "title": "Season",
+            "type": "integer"
+          },
+          "seasons": {
+            "description": "Years with an award set, ascending.",
+            "items": {
+              "type": "integer"
+            },
+            "title": "Seasons",
+            "type": "array"
+          },
+          "totals": {
+            "$ref": "#/components/schemas/WallTotalsOut"
+          }
+        },
+        "required": [
+          "season",
+          "seasons",
+          "as_of",
+          "totals",
+          "categories",
+          "mvp"
+        ],
+        "title": "WallOut",
+        "type": "object"
+      },
+      "WallPlaceOut": {
+        "properties": {
+          "entries": {
+            "description": "Everyone tied on this rank.",
+            "items": {
+              "$ref": "#/components/schemas/WallEntryOut"
+            },
+            "title": "Entries",
+            "type": "array"
+          },
+          "rank": {
+            "enum": [
+              1,
+              2,
+              3
+            ],
+            "title": "Rank",
             "type": "integer"
           }
         },
         "required": [
-          "consumed_ml",
-          "goal_ml",
-          "glasses"
+          "rank",
+          "entries"
         ],
-        "title": "WaterToday",
+        "title": "WallPlaceOut",
+        "type": "object"
+      },
+      "WallTotalsOut": {
+        "properties": {
+          "kg": {
+            "title": "Kg",
+            "type": "number"
+          },
+          "logs": {
+            "title": "Logs",
+            "type": "integer"
+          },
+          "players": {
+            "title": "Players",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "logs",
+          "kg",
+          "players"
+        ],
+        "title": "WallTotalsOut",
         "type": "object"
       },
       "WrappedOut": {
@@ -3480,6 +4058,24 @@
           }
         },
         "summary": "Magic Login"
+      }
+    },
+    "/auth/magic-link": {
+      "post": {
+        "operationId": "issue_magic_link_auth_magic_link_post",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MagicLink"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Issue Magic Link"
       }
     },
     "/auth/sessions": {
@@ -4497,53 +5093,89 @@
         ]
       }
     },
-    "/water": {
-      "post": {
-        "operationId": "add_water_water_post",
+    "/stats": {
+      "get": {
+        "operationId": "get_stats_stats_get",
         "parameters": [
           {
-            "description": "Optional UUID against double taps: the same (user, key) gets the first response back for 10 minutes. Kept in process memory, so it only holds on a single worker.",
-            "in": "header",
-            "name": "Idempotency-Key",
+            "in": "query",
+            "name": "season",
             "required": false,
             "schema": {
               "anyOf": [
                 {
-                  "format": "uuid",
-                  "type": "string"
+                  "maximum": 2100,
+                  "minimum": 2000,
+                  "type": "integer"
                 },
                 {
                   "type": "null"
                 }
               ],
-              "description": "Optional UUID against double taps: the same (user, key) gets the first response back for 10 minutes. Kept in process memory, so it only holds on a single worker.",
-              "title": "Idempotency-Key"
+              "title": "Season"
             }
           }
         ],
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "anyOf": [
-                  {
-                    "$ref": "#/components/schemas/WaterAdd"
-                  },
-                  {
-                    "type": "null"
-                  }
-                ],
-                "title": "Body"
-              }
-            }
-          }
-        },
         "responses": {
-          "201": {
+          "200": {
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/WaterToday"
+                  "$ref": "#/components/schemas/StatsOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "404": {
+            "description": "season_not_found: unknown season"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Get Stats",
+        "tags": [
+          "stats"
+        ]
+      }
+    },
+    "/wall": {
+      "get": {
+        "operationId": "get_wall_wall_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "season",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maximum": 2100,
+                  "minimum": 2000,
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Season"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WallOut"
                 }
               }
             },
@@ -4560,60 +5192,9 @@
             "description": "Validation Error"
           }
         },
-        "summary": "Add Water",
+        "summary": "Get Wall",
         "tags": [
-          "water"
-        ]
-      }
-    },
-    "/water/last": {
-      "delete": {
-        "operationId": "undo_water_water_last_delete",
-        "responses": {
-          "200": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/WaterToday"
-                }
-              }
-            },
-            "description": "Successful Response"
-          },
-          "404": {
-            "description": "nothing_to_undo: no drink logged today"
-          },
-          "409": {
-            "description": "season_closed: no season is running"
-          },
-          "503": {
-            "description": "write_busy: retry after Retry-After"
-          }
-        },
-        "summary": "Undo Water",
-        "tags": [
-          "water"
-        ]
-      }
-    },
-    "/water/today": {
-      "get": {
-        "operationId": "water_today_water_today_get",
-        "responses": {
-          "200": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/WaterToday"
-                }
-              }
-            },
-            "description": "Successful Response"
-          }
-        },
-        "summary": "Water Today",
-        "tags": [
-          "water"
+          "wall"
         ]
       }
     },

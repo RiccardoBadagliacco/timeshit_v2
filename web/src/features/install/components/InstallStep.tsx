@@ -17,12 +17,12 @@ export function InstallStep({ number, icon, title, description }: InstallStepPro
       >
         <Icon name={icon} />
       </span>
-      <span className="flex min-w-0 flex-1 flex-col gap-0.5">
+      <span className="flex min-w-0 flex-1 flex-col gap-1">
         <span aria-hidden="true" className="text-label leading-none font-black tracking-label text-ink-mute">
           PASSO {number}
         </span>
         <span className="font-display text-lead leading-tight">{title}</span>
-        {description && <span className="text-small font-bold text-ink-mute">{description}</span>}
+        {description && <span className="text-caption font-bold text-ink-mute">{description}</span>}
       </span>
     </li>
   );

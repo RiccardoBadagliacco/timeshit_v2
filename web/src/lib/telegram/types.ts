@@ -18,8 +18,12 @@ export interface TelegramHapticFeedback {
   selectionChanged(): void;
 }
 
+export type TelegramEventName = "themeChanged";
+
 export interface TelegramWebApp {
   readonly initData: string;
+  /** "android", "ios", "tdesktop", ... */
+  readonly platform?: string;
   readonly colorScheme: TelegramColorScheme;
   readonly themeParams: TelegramThemeParams;
   readonly BackButton: TelegramBackButton;
@@ -32,8 +36,10 @@ export interface TelegramWebApp {
   isVersionAtLeast(version: string): boolean;
   setHeaderColor(color: string): void;
   setBackgroundColor(color: string): void;
-  onEvent(event: "themeChanged", callback: () => void): void;
-  offEvent(event: "themeChanged", callback: () => void): void;
+  /** Opens the link in the system browser; `try_browser` (Bot API 7.6+) names the preferred one. */
+  openLink(url: string, options?: { try_browser?: string }): void;
+  onEvent(event: TelegramEventName, callback: () => void): void;
+  offEvent(event: TelegramEventName, callback: () => void): void;
 }
 
 export interface TelegramLoginOptions {

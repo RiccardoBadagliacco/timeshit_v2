@@ -129,6 +129,21 @@ def current_user(request: Request, session: Annotated[Session, Depends(get_sessi
 CurrentUser = Annotated[AppUser, Depends(current_user)]
 
 
+def is_admin(request: Request, user: AppUser) -> bool:
+    settings: ApiSettings = request.app.state.settings
+    return user.telegram_id in settings.ADMIN_TELEGRAM_IDS
+
+
+def admin_user(request: Request, user: CurrentUser) -> AppUser:
+    # Not 403: an admin-only route must look exactly like one that does not exist.
+    if not is_admin(request, user):
+        raise HTTPException(status.HTTP_404_NOT_FOUND, detail="Not Found")
+    return user
+
+
+AdminUser = Annotated[AppUser, Depends(admin_user)]
+
+
 def current_identity(request: Request, _: CurrentUser) -> Identity:
     return request.state.identity
 
