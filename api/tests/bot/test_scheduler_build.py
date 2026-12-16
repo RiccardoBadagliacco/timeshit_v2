@@ -7,7 +7,7 @@ from freezegun import freeze_time
 from app.bot import scheduler
 from app.services.reminder_rules import ROME
 
-IDS = {"golden_hour", "water", "sunday_bulletin", "challenge_rollover"}
+IDS = {"golden_hour", "water", "sunday_bulletin", "reminder_log_purge"}
 
 
 def fires_from(job_id: str, start: dt.datetime, count: int) -> list[dt.datetime]:
@@ -63,8 +63,8 @@ def test_the_sunday_bulletin_fires_on_sunday_at_nine_pm():
     assert got[0].weekday() == 6
 
 
-def test_the_rollover_fires_every_day_five_past_midnight():
-    got = fires_from("challenge_rollover", rome(2027, 12, 30, 0, 0), 4)
+def test_the_purge_fires_every_day_five_past_midnight():
+    got = fires_from("reminder_log_purge", rome(2027, 12, 30, 0, 0), 4)
     assert got == [
         rome(2027, 12, 30, 0, 5),
         rome(2027, 12, 31, 0, 5),
@@ -74,10 +74,10 @@ def test_the_rollover_fires_every_day_five_past_midnight():
 
 
 @freeze_time("2027-03-10 12:00:00")
-def test_only_the_rollover_also_runs_once_when_the_scheduler_starts():
+def test_only_the_purge_also_runs_once_when_the_scheduler_starts():
     built = scheduler.build_scheduler(MagicMock())
     first_runs = {j.id: getattr(j, "next_run_time", None) for j in built.get_jobs()}
-    assert first_runs.pop("challenge_rollover") == dt.datetime(2027, 3, 10, 12, 0, tzinfo=dt.UTC)
+    assert first_runs.pop("reminder_log_purge") == dt.datetime(2027, 3, 10, 12, 0, tzinfo=dt.UTC)
     assert set(first_runs.values()) == {None}
 
 

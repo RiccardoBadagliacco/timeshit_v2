@@ -8,6 +8,8 @@ export const ICON_PATHS = {
   trofei: "M8 4h8v5a4 4 0 0 1-8 0zM8 6H5a3 3 0 0 0 3 4M16 6h3a3 3 0 0 1-3 4M12 13v4M8 20h8",
   mappa:
     "M12 21s-6-6-6-11a6 6 0 0 1 12 0c0 5-6 11-6 11zM12 12.5a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5z",
+  plus: "M12 5v14M5 12h14",
+  minus: "M5 12h14",
   locate: "M12 16a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM12 2v3M12 19v3M2 12h3M19 12h3",
   bollettino: "M6 3h9l4 4v14H6zM14 3v5h5M9 12h6M9 16h6",
   promemoria: "M6 16V11a6 6 0 0 1 12 0v5l2 2H4zM10 21h4",
@@ -36,6 +38,8 @@ export const ICON_PATHS = {
   naso: "M9 4v9a3 3 0 1 0 6 0V4M6 20l3-4M18 20l-3-4",
   hourglass: "M6 3h12M6 21h12M7 3c0 5 5 6 5 9s-5 4-5 9M17 3c0 5-5 6-5 9s5 4 5 9",
   tema: "M20 14.5A8.5 8.5 0 0 1 9.5 4 8.5 8.5 0 1 0 20 14.5z",
+  "tema-chiaro": "M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8zM12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4",
+  "tema-auto": "M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM12 3v18M12 8h4.5M12 12h6M12 16h4.5",
 } as const;
 
 export type IconName = keyof typeof ICON_PATHS;

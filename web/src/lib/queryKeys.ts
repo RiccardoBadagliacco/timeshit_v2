@@ -20,6 +20,4 @@ export const queryKeys = {
   wall: (season: number) => ["season", season, "wall"] as const,
   stats: (season: number) => ["season", season, "stats"] as const,
   reminders: () => ["reminders"] as const,
-  challenge: (season: number) => ["season", season, "challenge"] as const,
-  challengeWeeks: (season: number) => ["season", season, "challenge", "weeks"] as const,
 };

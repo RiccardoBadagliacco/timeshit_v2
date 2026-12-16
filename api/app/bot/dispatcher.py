@@ -43,8 +43,6 @@ logger = logging.getLogger(__name__)
 ENTRY_CREATED = "entry_created"
 ENTRY_DELETED = "entry_deleted"
 ACHIEVEMENT_UNLOCKED = "achievement_unlocked"
-CHALLENGE_STARTED = "challenge_started"
-CHALLENGE_CLOSED = "challenge_closed"
 
 MAX_RETRY_AFTER_S = 3600.0
 # Every Telegram call is cut off after this long; the bot's HTTP session uses the same value.
@@ -392,8 +390,6 @@ class OutboxDispatcher:
                 return self._plan_achievement(session, row)
             if row.kind in REMINDER_KINDS:
                 return self._plan_reminder(session, row)
-            if row.kind in (CHALLENGE_STARTED, CHALLENGE_CLOSED):
-                return self._plan_challenge(row)
         logger.info("outbox id=%s kind=%s skipped: unknown kind", row.id, row.kind)
         return Nothing()
 
@@ -481,23 +477,6 @@ class OutboxDispatcher:
                 name=name, title=payload.get("title"), emoji=payload.get("emoji"), secret=secret
             )
         )
-
-    def _plan_challenge(self, row: Claimed) -> Plan:
-        payload = row.payload
-        if row.kind == CHALLENGE_STARTED:
-            return Send(
-                formatting.challenge_started_text(
-                    team_a=payload.get("team_a"), team_b=payload.get("team_b")
-                )
-            )
-        closed = formatting.challenge_closed_text(
-            winner=payload.get("winner"),
-            team_a=payload.get("team_a"),
-            team_b=payload.get("team_b"),
-            score_a=payload.get("score_a"),
-            score_b=payload.get("score_b"),
-        )
-        return Nothing() if closed is None else Send(closed)
 
     def _plan_reminder(self, session: Session, row: Claimed) -> Plan:
         payload = row.payload
@@ -587,7 +566,6 @@ def _bulletin_text(payload: Mapping[str, Any]) -> str | None:
     entries, active_days = _int(payload.get("entries")), _int(payload.get("active_days"))
     if week_from is None or week_to is None or entries is None or active_days is None:
         return None
-    challenge = payload.get("challenge")
     return formatting.sunday_bulletin_text(
         week_from=week_from,
         week_to=week_to,
@@ -595,5 +573,4 @@ def _bulletin_text(payload: Mapping[str, Any]) -> str | None:
         active_days=active_days,
         score=_int(payload.get("score")),
         peak_hour=_int(payload.get("peak_hour")),
-        challenge=challenge if isinstance(challenge, Mapping) else None,
     )

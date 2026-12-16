@@ -35,13 +35,7 @@ export function StatsView() {
 
   return (
     <div className="flex flex-col gap-3">
-      <PageHeader
-        subtitle={
-          <>
-            I numeri <span className="text-sun">del gruppo</span>
-          </>
-        }
-      >
+      <PageHeader>
         <p className="m-0 text-caption font-black text-mute">
           Stagione {season}
           {filled && data.as_of && ` · ${asOfText(data.as_of)}`}

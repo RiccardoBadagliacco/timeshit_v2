@@ -341,15 +341,6 @@ def fake_report(week_from="2027-03-08", week_to="2027-03-14", score=72, peak=7):
     )
 
 
-def fake_week(score_a=12, score_b=9):
-    return SimpleNamespace(
-        teams=[
-            SimpleNamespace(key="a", name="Mattinieri", score=score_a),
-            SimpleNamespace(key="b", name="Nottambuli", score=score_b),
-        ]
-    )
-
-
 @pytest.fixture
 def bulletin_calls(monkeypatch):
     calls = []
@@ -359,7 +350,6 @@ def bulletin_calls(monkeypatch):
         return fake_report()
 
     monkeypatch.setattr(scheduler.bulletin_svc, "bulletin", bulletin)
-    monkeypatch.setattr(scheduler.challenge_svc, "current", lambda *a, **k: fake_week())
     return calls
 
 
@@ -381,7 +371,6 @@ def test_the_sunday_bulletin_is_opt_in(sessions, users, bulletin_calls):
         "active_days": 6,
         "score": 72,
         "peak_hour": 7,
-        "challenge": {"team": "Mattinieri", "lead": 12, "trail": 9},
     }
     assert bulletin_calls == [(users["b"], 2027, SUNDAY)]
     assert logged(sessions) == [(users["b"], "sunday_bulletin", "2027-03-08")]
@@ -396,54 +385,6 @@ def test_the_sunday_bulletin_is_queued_once_per_week(sessions, users, bulletin_c
     assert len(bulletin_calls) == 2
 
 
-@pytest.mark.parametrize(
-    ("week", "line"),
-    [(fake_week(5, 5), {"team": None, "lead": 5, "trail": 5}), (None, None)],
-    ids=["draw", "no-challenge"],
-)
-def test_a_draw_and_a_missing_challenge_are_carried_as_they_are(
-    sessions, users, bulletin_calls, monkeypatch, week, line
-):
-    prefs(sessions, users["a"], sunday_bulletin=True)
-    prefs(sessions, users["b"], sunday_bulletin=True)
-    monkeypatch.setattr(scheduler.challenge_svc, "current", lambda *a, **k: week)
-
-    scheduler.sunday_bulletin(sessions, SUNDAY)
-
-    assert [r.payload["challenge"] for r in outbox(sessions)] == [line, line]
-
-
-def test_the_challenge_is_read_once_for_the_whole_job(sessions, users, bulletin_calls, monkeypatch):
-    for uid in users.values():
-        prefs(sessions, uid, sunday_bulletin=True)
-    reads = []
-
-    def current(session, user_id, season, now, **kwargs):
-        reads.append(user_id)
-        return fake_week()
-
-    monkeypatch.setattr(scheduler.challenge_svc, "current", current)
-
-    assert scheduler.sunday_bulletin(sessions, SUNDAY) == 3
-    assert len(reads) == 1
-
-
-def test_a_failing_challenge_read_costs_the_line_not_the_bulletins(
-    sessions, users, bulletin_calls, monkeypatch, loud_logs
-):
-    for uid in users.values():
-        prefs(sessions, uid, sunday_bulletin=True)
-
-    def current(*args, **kwargs):
-        raise RuntimeError("secret detail")
-
-    monkeypatch.setattr(scheduler.challenge_svc, "current", current)
-
-    assert scheduler.sunday_bulletin(sessions, SUNDAY) == 3
-    assert {r.payload["challenge"] for r in outbox(sessions)} == {None}
-    assert "RuntimeError" in loud_logs.text and "secret detail" not in loud_logs.text
-
-
 def test_one_failing_user_does_not_cost_the_others_their_bulletin(
     sessions, users, monkeypatch, loud_logs
 ):
@@ -456,7 +397,6 @@ def test_one_failing_user_does_not_cost_the_others_their_bulletin(
         return fake_report(peak=None, score=None)
 
     monkeypatch.setattr(scheduler.bulletin_svc, "bulletin", bulletin)
-    monkeypatch.setattr(scheduler.challenge_svc, "current", lambda *a: None)
 
     assert scheduler.sunday_bulletin(sessions, SUNDAY) == 2
 
@@ -477,15 +417,11 @@ def test_the_sunday_bulletin_respects_a_held_lock_and_the_season(sessions, users
     assert bulletin_calls == [] and outbox(sessions) == []
 
 
-# challenge rollover
+# reminder log purge
 
 
-def test_the_rollover_job_closes_the_week_and_trims_the_log(sessions, users, monkeypatch):
+def test_the_purge_job_trims_the_log(sessions, users):
     now = dt.datetime(2027, 3, 14, 23, 5, tzinfo=UTC)
-    called = []
-    monkeypatch.setattr(
-        scheduler.challenge_svc, "rollover", lambda session, at: called.append((session, at))
-    )
     with sessions() as session:
         session.add_all(
             [
@@ -504,36 +440,23 @@ def test_the_rollover_job_closes_the_week_and_trims_the_log(sessions, users, mon
         )
         session.commit()
 
-    assert scheduler.challenge_rollover(sessions, now) is True
+    assert scheduler.reminder_log_purge(sessions, now) is True
 
-    assert [at for _, at in called] == [now]
     assert [s for _, _, s in logged(sessions)] == ["fresh"]
 
 
-def test_the_rollover_job_skips_when_another_run_holds_the_lock(sessions, monkeypatch):
-    called = []
-    monkeypatch.setattr(scheduler.challenge_svc, "rollover", lambda *a: called.append(a))
-    holder = advisory_lock_held_by_another_session(sessions, "challenge_rollover")
-    try:
-        assert scheduler.challenge_rollover(sessions, GOLDEN) is False
-    finally:
-        holder.rollback()
-        holder.close()
-    assert called == []
-
-
-def test_a_failing_rollover_leaves_the_log_untouched(sessions, users, monkeypatch):
-    def boom(session, now):
-        raise RuntimeError("no")
-
-    monkeypatch.setattr(scheduler.challenge_svc, "rollover", boom)
+def test_the_purge_job_skips_when_another_run_holds_the_lock(sessions, users):
     with sessions() as session:
         session.add(ReminderLog(user_id=users["a"], kind="water", slot="old"))
         session.flush()
         session.execute(text("UPDATE reminder_log SET created_at = now() - interval '90 days'"))
         session.commit()
-    with pytest.raises(RuntimeError):
-        scheduler.challenge_rollover(sessions, dt.datetime.now(UTC))
+    holder = advisory_lock_held_by_another_session(sessions, "reminder_log_purge")
+    try:
+        assert scheduler.reminder_log_purge(sessions, GOLDEN) is False
+    finally:
+        holder.rollback()
+        holder.close()
     assert len(logged(sessions)) == 1
 
 

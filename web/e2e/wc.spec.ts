@@ -233,19 +233,22 @@ test("an archived season shows the screen read-only with no submit", async ({ pa
   expect(wc.posts).toEqual([]);
 });
 
-test("the streak tile stands alone on its row, full width, and nothing asks the API about water", async ({ page }) => {
+test("the streak and the calendar link live in the hero, and nothing asks the API about water", async ({ page }) => {
   const api = await mockApi(page);
   await mockWc(page);
   await page.goto("/wc/?season=2026");
 
-  const streak = page.getByText("STREAK", { exact: true }).locator("xpath=..");
-  await expect(streak).toBeVisible();
-  await expect(streak).toContainText("record");
-  const tile = (await streak.boundingBox())!;
-  const form = (await page.getByRole("form", { name: "Registra una seduta" }).boundingBox())!;
-  expect(Math.abs(tile.width - form.width)).toBeLessThanOrEqual(2);
+  const hero = page.getByRole("region", { name: "Seduta a verbale!" });
+  await expect(hero).toContainText("3");
+  await expect(hero).toContainText("di fila");
+  await expect(hero).toContainText("record 5");
+  await expect(page.getByText("STREAK", { exact: true })).toHaveCount(0);
+  await expect(hero.getByRole("link", { name: "Calendario" })).toHaveAttribute("href", "/log/?season=2026");
   await expect(page.getByText(/Acqua di oggi/)).toHaveCount(0);
   expect(api.requests.filter((request) => request.path.startsWith("/water"))).toEqual([]);
+
+  await hero.getByRole("link", { name: "Calendario" }).click();
+  await expect(page).toHaveURL(/\/log\/\?season=2026/);
 });
 
 test("a season that has not started announces the reset and offers no log form", async ({ page }) => {

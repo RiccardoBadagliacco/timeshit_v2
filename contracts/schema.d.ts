@@ -174,40 +174,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/challenge": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Get Challenge */
-        get: operations["get_challenge_challenge_get"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/challenge/weeks": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Get Challenge Weeks */
-        get: operations["get_challenge_weeks_challenge_weeks_get"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/config": {
         parameters: {
             query?: never;
@@ -766,56 +732,6 @@ export interface components {
             label: string;
             /** Xp */
             xp: number;
-        };
-        /**
-         * ChallengeOut
-         * @description One challenge week. `winner` is null until the week is closed.
-         */
-        ChallengeOut: {
-            /** Kind */
-            kind: string;
-            /** Rule */
-            rule: string;
-            /**
-             * Status
-             * @enum {string}
-             */
-            status: "active" | "closed";
-            /** Teams */
-            teams: components["schemas"]["ChallengeTeamOut"][];
-            /** Title */
-            title: string;
-            /**
-             * Week End
-             * Format: date
-             */
-            week_end: string;
-            /**
-             * Week Start
-             * Format: date
-             */
-            week_start: string;
-            /** Winner */
-            winner: ("a" | "b" | "draw") | null;
-        };
-        /** ChallengeTeamOut */
-        ChallengeTeamOut: {
-            /**
-             * Key
-             * @enum {string}
-             */
-            key: "a" | "b";
-            /** Mine */
-            mine: boolean;
-            /** Name */
-            name: string;
-            /**
-             * Score
-             * @description Already scaled by big/small when the teams differ in size.
-             */
-            score: number;
-            /** Size */
-            size: number;
         };
         /** CityCountOut */
         CityCountOut: {
@@ -2220,82 +2136,6 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["BulletinOut"];
-                };
-            };
-            /** @description season_not_found: unknown season or no config for it */
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    get_challenge_challenge_get: {
-        parameters: {
-            query?: {
-                season?: number | null;
-            };
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ChallengeOut"] | null;
-                };
-            };
-            /** @description season_not_found: unknown season or no config for it */
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    get_challenge_weeks_challenge_weeks_get: {
-        parameters: {
-            query?: {
-                season?: number | null;
-            };
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ChallengeOut"][];
                 };
             };
             /** @description season_not_found: unknown season or no config for it */

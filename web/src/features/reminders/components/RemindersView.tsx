@@ -17,13 +17,7 @@ export function RemindersView() {
 
   return (
     <div className="flex flex-col gap-4">
-      <PageHeader
-        subtitle={
-          <>
-            Cosa ti dice <span className="text-accent">il bot</span>
-          </>
-        }
-      >
+      <PageHeader>
         {data && <p className="m-0 text-body leading-[1.35] text-mute">{subtitleText(data.peak_window)}</p>}
         {!data && !reminders.isError && (
           <span aria-hidden="true" className="flex h-[40.5px] flex-col justify-center gap-2">

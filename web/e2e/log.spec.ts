@@ -8,7 +8,6 @@ test("the diary shows the calendar and the KPIs of the current month", async ({ 
   await page.goto("/log/?season=2026");
 
   await expect(page.getByRole("heading", { level: 1, name: "Calendario" })).toBeVisible();
-  await expect(page.getByText("Il registro delle sedute")).toBeVisible();
   await expect(page.getByRole("heading", { name: "Novembre 2026" })).toBeVisible();
   await expect(page.getByText("Loot Totale: 11")).toBeVisible();
   await expect(page).toHaveURL(/season=2026&month=11$/);
@@ -234,15 +233,14 @@ test.describe("360px screen", () => {
   });
 });
 
-test("the Diario segments lead to the bulletin and to Wrapped for the selected season", async ({ page }) => {
+test("the calendar is a second-level page under WC", async ({ page }) => {
   await mockApi(page);
   await page.goto("/log/?season=2026");
 
-  const segments = page.getByRole("navigation", { name: "Viste di Diario" });
-  await expect(segments.getByRole("link", { name: "Calendario" })).toHaveAttribute("aria-current", "page");
-  await expect(segments.getByRole("link", { name: "Bollettino" })).toHaveAttribute("href", "/bollettino/?season=2026");
-  await segments.getByRole("link", { name: "Wrapped" }).click();
-  await expect(page).toHaveURL(/\/wrapped\/\?season=2026$/);
+  const bar = page.getByRole("navigation", { name: "Sezioni" });
+  await expect(bar.getByRole("link", { name: "WC" })).toHaveAttribute("aria-current", "page");
+  await expect(page.getByRole("navigation", { name: /^Viste di/ })).toHaveCount(0);
+  await expect(page.getByRole("link", { name: "Torna a WC" })).toHaveAttribute("href", "/wc/?season=2026");
 });
 
 test("a failing month request shows an error with retry", async ({ page }) => {

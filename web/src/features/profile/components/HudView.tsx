@@ -19,7 +19,6 @@ export function HudView({ me }: HudViewProps) {
     <section aria-label="Il tuo profilo" className="flex min-w-0 flex-1">
       <Link
         href={withSeason("/tu/", season)}
-        aria-label={`${name}, livello ${me.level}: apri il tuo profilo`}
         className="press flex min-w-0 flex-1 items-center gap-2 rounded-tile text-fg no-underline"
       >
         <LevelTile level={me.level} />
@@ -28,6 +27,7 @@ export function HudView({ me }: HudViewProps) {
           <p className="m-0 truncate text-label leading-none font-black text-mute">{me.rank_title}</p>
           <ProgressBar value={me.xp_in_level} max={me.xp_for_next} label={`Esperienza: ${me.xp_in_level} su ${me.xp_for_next}`} />
         </div>
+        <span className="sr-only">apri il tuo profilo</span>
       </Link>
     </section>
   );

@@ -23,7 +23,7 @@ export function SeasonPopover({ ref, seasons, selected, now, onSelect, onClose }
       role="dialog"
       aria-label="Scegli la stagione"
       data-surface="cream"
-      className="absolute inset-x-0 top-[86px] flex max-h-[calc(100dvh-7rem)] origin-top-right animate-popover-in flex-col gap-2 overflow-y-auto rounded-link border-3 border-ink bg-cream p-3 text-ink shadow-sheet"
+      className="absolute inset-x-0 top-[86px] flex max-h-[calc(100dvh-14.5rem)] origin-top-right animate-popover-in flex-col gap-2 overflow-y-auto rounded-link border-3 border-ink bg-cream p-3 text-ink shadow-sheet"
     >
       <div className="flex items-center justify-between gap-2 px-1">
         <h2 className="m-0 font-display text-title leading-none">Cambia stagione</h2>

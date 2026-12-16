@@ -20,7 +20,7 @@ export function StopwatchButton({ seconds, running, disabled, onStart, onStop }:
       disabled={disabled}
       onClick={running ? onStop : onStart}
       aria-pressed={running}
-      aria-label={running ? `Ferma il cronometro, ${time}` : seconds > 0 ? `Riparti col cronometro, durata ${time}` : "Cronometra la seduta"}
+      aria-label={running ? `Ferma il cronometro, ${time}` : seconds > 0 ? `${time} OK, riparti col cronometro` : "Cronometra la seduta"}
       className={cn(
         "press press-drop-3 flex min-h-11 shrink-0 cursor-pointer items-center gap-2 rounded-chip border-3 border-ink px-3 font-display text-lead text-ink shadow-press tabular-nums disabled:cursor-not-allowed disabled:opacity-60",
         running ? "bg-sun" : "bg-cream",

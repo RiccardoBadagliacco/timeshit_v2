@@ -15,7 +15,6 @@ from app.auth.sessions import CSRF_HEADER
 from app.routes.achievements import router as achievements_router
 from app.routes.arena import router as arena_router
 from app.routes.bulletin import router as bulletin_router
-from app.routes.challenge import router as challenge_router
 from app.routes.config import router as config_router
 from app.routes.entries import router as entries_router
 from app.routes.feed import router as feed_router
@@ -164,7 +163,6 @@ def create_app(
     app.include_router(feed_router)
     app.include_router(bulletin_router)
     app.include_router(reminders_router)
-    app.include_router(challenge_router)
     app.include_router(wall_router)
     app.include_router(stats_router)
     if settings.TELEGRAM_WEBHOOK_SECRET is not None:

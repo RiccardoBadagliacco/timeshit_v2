@@ -44,13 +44,7 @@ export function GeoView() {
 
   return (
     <div className="flex flex-1 flex-col gap-4">
-      <PageHeader
-        subtitle={
-          <>
-            Territorio <span className="text-accent">marcato</span>
-          </>
-        }
-      />
+      <PageHeader />
       <GeoMap
         scope={scope}
         onScope={setScope}

@@ -3,7 +3,6 @@ import { mockApi } from "./fixtures/api";
 import { mockArena } from "./fixtures/arena";
 import { mockBulletinApi } from "./fixtures/bulletin";
 import { mockFeed } from "./fixtures/feed";
-import { mockChallenge } from "./fixtures/challenge";
 import { mockGeo } from "./fixtures/geo";
 import { mockMaps } from "./fixtures/maps";
 import { mockReminders } from "./fixtures/reminders";
@@ -105,14 +104,13 @@ const PAGES: [string, (page: Page) => Promise<void>, string][] = [
   ["Bollettino", async (page) => { await mockBulletinApi(page); }, "/bollettino/?season=2026"],
   ["Wrapped", async (page) => { await mockApi(page); await mockWrapped(page); }, "/wrapped/?season=2025"],
   ["Classifica", async (page) => { await mockApi(page); await mockArena(page); }, "/arena/?season=2026"],
-  ["Bacheca", async (page) => { await mockApi(page); await mockFeed(page); await mockChallenge(page, { bySeason: { 2026: null, 2025: null } }); }, "/bacheca/?season=2026"],
+  ["Bacheca", async (page) => { await mockApi(page); await mockFeed(page); }, "/bacheca/?season=2026"],
   ["Mappa", async (page) => { await mockApi(page); await mockGeo(page); await mockMaps(page); }, "/mappa/?season=2026"],
   ["Stats", async (page) => { await mockStatsApi(page); }, "/stats/?season=2026"],
   ["Tu", async (page) => { await mockApi(page); }, "/tu/?season=2026"],
   ["Trofei", async (page) => { await mockApi(page); await mockTrophies(page); }, "/trofei/?season=2026"],
   ["Wall of WC", async (page) => { await mockWallApi(page); }, "/wall/?season=2026"],
   ["Promemoria", async (page) => { await mockApi(page); await mockReminders(page); }, "/promemoria/?season=2026"],
-  ["Sfida", async (page) => { await mockApi(page); await mockChallenge(page); }, "/arena/sfida/?season=2026"],
 ];
 
 for (const [title, mock, url] of PAGES) {

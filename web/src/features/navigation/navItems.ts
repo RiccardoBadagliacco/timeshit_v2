@@ -11,8 +11,8 @@ export interface NavChild extends NavPage {
   id: string;
   icon: IconName;
   description: string;
-  /** The section of Tu the row sits in. */
-  group: NavChildGroup;
+  /** The section of Tu the row sits in (Tu's children only). */
+  group?: NavChildGroup;
   /** Shown in the Tu list only to admins. */
   adminOnly?: boolean;
 }
@@ -33,6 +33,7 @@ export interface NavSection {
 // Second-level pages under Tu: Tu lists each one in the section named by its group, in this order.
 export const TU_CHILDREN: readonly NavChild[] = [
   { id: "trofei", href: "/trofei/", title: "Trofei", icon: "trofei", description: "I tuoi traguardi sbloccati", group: "traguardi" },
+  { id: "wrapped", href: "/wrapped/", title: "Wrapped", icon: "wrapped", description: "Il riassunto della tua stagione", group: "traguardi" },
   { id: "wall", href: "/wall/", title: "Wall of WC", icon: "arena", description: "I premi di ogni stagione", group: "traguardi", adminOnly: true },
   { id: "promemoria", href: "/promemoria/", title: "Promemoria", icon: "promemoria", description: "Quando ti scrive il bot", group: "impostazioni" },
 ];
@@ -40,27 +41,28 @@ export const TU_CHILDREN: readonly NavChild[] = [
 // Bottom bar, left to right: WC sits in the middle as the raised primary button.
 export const NAV_SECTIONS: readonly NavSection[] = [
   {
-    id: "log",
-    label: "Diario",
-    href: "/log/",
-    icon: "log",
-    pages: [
-      { href: "/log/", title: "Calendario" },
-      { href: "/bollettino/", title: "Bollettino" },
-      { href: "/wrapped/", title: "Wrapped" },
-    ],
+    id: "bollettino",
+    label: "Bollettino",
+    href: "/bollettino/",
+    icon: "bollettino",
+    pages: [{ href: "/bollettino/", title: "Bollettino" }],
   },
   {
     id: "arena",
     label: "Arena",
     href: "/arena/",
     icon: "arena",
-    pages: [
-      { href: "/arena/", title: "Classifica" },
-      { href: "/arena/sfida/", title: "Sfida" },
-    ],
+    pages: [{ href: "/arena/", title: "Classifica" }],
   },
-  { id: "wc", label: "WC", href: "/wc/", icon: "wc", primary: true, pages: [{ href: "/wc/", title: "WC" }] },
+  {
+    id: "wc",
+    label: "WC",
+    href: "/wc/",
+    icon: "wc",
+    primary: true,
+    pages: [{ href: "/wc/", title: "WC" }],
+    children: [{ id: "calendario", href: "/log/", title: "Calendario", icon: "log", description: "I tuoi log giorno per giorno" }],
+  },
   {
     id: "gruppo",
     label: "Gruppo",

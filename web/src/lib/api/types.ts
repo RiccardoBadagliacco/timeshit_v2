@@ -47,5 +47,3 @@ export type CityCountOut = components["schemas"]["CityCountOut"];
 export type NextTrophyOut = components["schemas"]["NextTrophyOut"];
 export type RemindersOut = components["schemas"]["RemindersOut"];
 export type RemindersIn = components["schemas"]["RemindersIn"];
-export type ChallengeOut = components["schemas"]["ChallengeOut"];
-export type ChallengeTeamOut = components["schemas"]["ChallengeTeamOut"];

@@ -13,13 +13,7 @@ export function LogView() {
 
   return (
     <div className="flex flex-col gap-4">
-      <PageHeader
-        subtitle={
-          <>
-            Il registro <span className="text-accent">delle sedute</span>
-          </>
-        }
-      />
+      <PageHeader />
       <MonthCalendar
         season={season}
         month={month}

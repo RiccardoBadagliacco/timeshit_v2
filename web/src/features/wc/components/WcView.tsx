@@ -9,8 +9,6 @@ import { useCreateEntry } from "../hooks/useCreateEntry";
 import { FutureSeason } from "./FutureSeason";
 import { OutcomeCard } from "./OutcomeCard";
 import { ReadOnlyNotice } from "./ReadOnlyNotice";
-import { StatTileSkeleton } from "./StatTileSkeleton";
-import { StreakTile } from "./StreakTile";
 import { WcHeader } from "./WcHeader";
 import { WcHeaderSkeleton } from "./WcHeaderSkeleton";
 import { WcLogForm } from "./WcLogForm";
@@ -41,14 +39,13 @@ export function WcView() {
   }
 
   let header = <WcHeaderSkeleton />;
-  if (me.data) header = <WcHeader me={me.data} now={now} />;
+  if (me.data) header = <WcHeader me={me.data} now={now} season={season} />;
   else if (me.isError) header = <ErrorState compact title="Profilo non disponibile" onRetry={() => void me.refetch()} />;
 
   return (
     <div className="flex flex-col gap-4">
       {pageHeader}
       {header}
-      {me.data ? <StreakTile me={me.data} /> : <StatTileSkeleton label="Caricamento serie" />}
       {!writable && <ReadOnlyNotice season={season} currentSeason={currentSeason} />}
       {create.created ? (
         <OutcomeCard

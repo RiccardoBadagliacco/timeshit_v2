@@ -15,7 +15,6 @@ export default function manifest(): MetadataRoute.Manifest {
     start_url: "/wc/",
     scope: "/",
     display: "standalone",
-    orientation: "portrait",
     background_color: BACKGROUND,
     theme_color: BACKGROUND,
     icons: [

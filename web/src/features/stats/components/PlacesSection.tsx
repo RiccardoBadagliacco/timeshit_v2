@@ -12,7 +12,7 @@ interface PlacesSectionProps {
   index: number;
 }
 
-const SUBHEAD = "m-0 text-label font-black tracking-label text-sun uppercase";
+const SUBHEAD = "m-0 text-label font-black tracking-label text-accent uppercase";
 
 function countriesText(count: number): string {
   return count === 1 ? "1 Paese" : `${formatInteger(count)} Paesi`;

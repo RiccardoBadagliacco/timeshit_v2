@@ -105,11 +105,6 @@ def kg(grams: int) -> str:
     return _decimal(grams / 1000)
 
 
-def _team(name: object) -> str:
-    label = clean(name, NAME_MAX)
-    return esc(label if label.lower().startswith("squadra ") else f"Squadra {label}", NAME_MAX + 8)
-
-
 def _count(n: int, one: str, many: str) -> str:
     return f"{n} {one if n == 1 else many}"
 
@@ -174,7 +169,6 @@ def sunday_bulletin_text(
     active_days: int,
     score: int | None,
     peak_hour: int | None,
-    challenge: Mapping[str, Any] | None,
 ) -> str:
     text = (
         f"Bollettino della settimana {week_range(week_from, week_to)}: "
@@ -184,37 +178,4 @@ def sunday_bulletin_text(
     if peak_hour is not None:
         text += f", picco alle {peak_hour}:00"
     text += "."
-    if challenge is not None:
-        lead, trail = challenge.get("lead"), challenge.get("trail")
-        if isinstance(lead, int) and isinstance(trail, int):
-            team = challenge.get("team")
-            who = _team(team) if isinstance(team, str) and clean(team, NAME_MAX) else "pari"
-            text += f" Sfida: {who} {lead}–{trail}."
     return text
-
-
-def challenge_started_text(*, team_a: object, team_b: object) -> str:
-    return (
-        f"Nuova sfida: {_team(team_a)} contro {_team(team_b)}. "
-        "Vince chi registra più log fuori dalla propria fascia oraria. Finisce domenica."
-    )
-
-
-def challenge_closed_text(
-    *, winner: object, team_a: object, team_b: object, score_a: object, score_b: object
-) -> str | None:
-    """None when the payload cannot be told apart from garbage: nothing is announced."""
-    if not (
-        isinstance(score_a, int)
-        and isinstance(score_b, int)
-        and not isinstance(score_a, bool)
-        and not isinstance(score_b, bool)
-    ):
-        return None
-    if winner == "draw":
-        return f"Sfida chiusa: pareggio {score_a} a {score_b}."
-    if winner == "a":
-        return f"Sfida chiusa: vince {_team(team_a)} {score_a} a {score_b}."
-    if winner == "b":
-        return f"Sfida chiusa: vince {_team(team_b)} {score_b} a {score_a}."
-    return None
