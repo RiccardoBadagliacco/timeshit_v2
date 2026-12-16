@@ -56,15 +56,16 @@ WITH up AS (
 SELECT count(*) FILTER (WHERE inserted), count(*) FILTER (WHERE NOT inserted) FROM up
 """
 
-REMOVED = f"""
-SELECT g.geoname_id FROM geo_city g
+# city_id references geo_city, so "not in the stage" is the same set as "pruned below".
+RESET_ENTRIES = f"""
+UPDATE poop_entry e SET city_id = NULL, country_code = NULL, geo_resolved_at = NULL
+WHERE e.city_id IS NOT NULL
+  AND NOT EXISTS (SELECT 1 FROM {STAGE} s WHERE s.geoname_id = e.city_id)
+"""
+PRUNE = f"""
+DELETE FROM geo_city g
 WHERE NOT EXISTS (SELECT 1 FROM {STAGE} s WHERE s.geoname_id = g.geoname_id)
 """
-RESET_ENTRIES = f"""
-UPDATE poop_entry SET city_id = NULL, country_code = NULL, geo_resolved_at = NULL
-WHERE city_id IN ({REMOVED})
-"""
-PRUNE = f"DELETE FROM geo_city WHERE geoname_id IN ({REMOVED})"
 
 
 @dataclass(frozen=True, slots=True)
@@ -116,6 +117,9 @@ def load_geo_cities(session: Session, path: Path = DEFAULT_FILE) -> LoadResult:
     if total == 0:
         raise ValueError(f"{path.name} has no rows, refusing to prune the whole table")
     inserted, updated = session.execute(text(UPSERT)).one()
+    # A first load fills geo_city inside this transaction: without fresh stats the planner
+    # takes it for empty and the prune below turns quadratic (it hung CI for 20 minutes).
+    session.execute(text("ANALYZE geo_city"))
     entries_reset = session.execute(text(RESET_ENTRIES)).rowcount
     pruned = session.execute(text(PRUNE)).rowcount
     session.execute(text(f"DROP TABLE {STAGE}"))
