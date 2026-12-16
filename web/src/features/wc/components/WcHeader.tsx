@@ -28,10 +28,11 @@ export function WcHeader({ me, now, season }: WcHeaderProps) {
         </p>
         <Link
           href={withSeason("/log/", season)}
-          className="press flex min-h-11 items-center gap-2 rounded-key bg-ink px-3 font-display text-label leading-none text-cream no-underline"
+          aria-label="Calendario"
+          title="Calendario"
+          className="press flex size-11 shrink-0 items-center justify-center rounded-key bg-ink text-sun no-underline"
         >
-          <Icon name="log" size={18} className="text-sun" />
-          Calendario
+          <Icon name="log" size={22} />
         </Link>
       </div>
       <div className="flex items-center justify-between gap-2">

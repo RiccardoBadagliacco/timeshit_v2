@@ -7,7 +7,7 @@ export function WcHeaderSkeleton() {
     <SkeletonRegion label="Caricamento del profilo" className="flex h-[186px] flex-col justify-between rounded-card border-2 border-line bg-surface p-4">
       <div className="flex justify-between">
         <Skeleton radius="key" tone="line" className="h-[26px] w-36" />
-        <Skeleton radius="key" tone="line" className="h-11 w-28" />
+        <Skeleton radius="key" tone="line" className="size-11" />
       </div>
       <Skeleton shape="line" className="h-5 w-48" />
       <div className="flex gap-2">
