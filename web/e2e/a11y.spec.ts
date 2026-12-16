@@ -50,8 +50,8 @@ test("a client-side navigation moves the focus to the new page title, the first 
   await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
   await expect(page.getByRole("heading", { level: 1 })).not.toBeFocused();
 
-  await page.getByRole("navigation", { name: "Sezioni" }).getByRole("link", { name: "Diario" }).click();
-  await expect(page).toHaveURL(/\/log\//);
+  await page.getByRole("navigation", { name: "Sezioni" }).getByRole("link", { name: "Arena" }).click();
+  await expect(page).toHaveURL(/\/arena\//);
   await expect(page.getByRole("heading", { level: 1 })).toBeFocused();
 });
 

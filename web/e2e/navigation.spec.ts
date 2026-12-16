@@ -9,8 +9,9 @@ function tabs(page: Page) {
 }
 
 const OWNED: readonly [string, string][] = [
-  ["/log/", "Diario"],
-  ["/bollettino/", "Diario"],
+  ["/bollettino/", "Bollettino"],
+  ["/log/", "WC"],
+  ["/wrapped/", "Tu"],
   ["/arena/sfida/", "Arena"],
   ["/wc/", "WC"],
   ["/mappa/", "Gruppo"],
@@ -22,7 +23,7 @@ test("the bar has five tabs with WC in the middle, and every route lights up the
   await mockApi(page);
   await mockTrophies(page);
   await page.goto("/wc/?season=2026");
-  await expect(tabs(page)).toHaveText(["Diario", "Arena", "WC", "Gruppo", "Tu"]);
+  await expect(tabs(page)).toHaveText(["Bollettino", "Arena", "WC", "Gruppo", "Tu"]);
   await expect(page.getByRole("button", { name: "Altro" })).toHaveCount(0);
 
   for (const [path, label] of OWNED) {
@@ -38,21 +39,21 @@ test("the bar has five tabs with WC in the middle, and every route lights up the
   const wcTab = page.getByRole("navigation", { name: "Sezioni" }).getByRole("link", { name: "WC" });
   const [parked, wc] = [(await sun.boundingBox())!, (await wcTab.boundingBox())!];
   expect(Math.abs(parked.x + parked.width / 2 - (wc.x + wc.width / 2))).toBeLessThanOrEqual(2);
-  await page.goto("/log/?season=2026");
+  await page.goto("/arena/?season=2026");
   await expect(sun).toHaveCSS("opacity", "1");
 });
 
 test("segments switch by replacing the entry, so back leaves the section", async ({ page }) => {
   await mockApi(page);
   await page.goto("/wc/?season=2026");
-  await tabs(page).filter({ hasText: "Diario" }).click();
-  await expect(page.getByRole("heading", { level: 1, name: "Calendario" })).toBeVisible();
+  await tabs(page).filter({ hasText: "Gruppo" }).click();
+  await expect(page.getByRole("heading", { level: 1, name: "Bacheca" })).toBeAttached();
 
-  const segments = page.getByRole("navigation", { name: "Viste di Diario" });
-  await segments.getByRole("link", { name: "Bollettino" }).click();
-  await expect(page).toHaveURL(/\/bollettino\/\?season=2026$/);
-  await expect(segments.getByRole("link", { name: "Bollettino" })).toHaveAttribute("aria-current", "page");
-  await expect(page.getByRole("heading", { level: 1, name: "Bollettino" })).toBeVisible();
+  const segments = page.getByRole("navigation", { name: "Viste di Gruppo" });
+  await segments.getByRole("link", { name: "Stats" }).click();
+  await expect(page).toHaveURL(/\/stats\/\?season=2026$/);
+  await expect(segments.getByRole("link", { name: "Stats" })).toHaveAttribute("aria-current", "page");
+  await expect(page.getByRole("heading", { level: 1, name: "Stats" })).toBeAttached();
 
   await page.goBack();
   await expect(page).toHaveURL(/\/wc\/\?season=2026$/);
@@ -65,8 +66,9 @@ test("Tu lists its pages, the HUD leads there and a second-level page links back
   await expect(page).toHaveURL(/\/tu\/\?season=2026$/);
 
   const goals = page.getByRole("region", { name: "I tuoi traguardi" }).getByRole("link");
-  await expect(goals).toHaveCount(1);
+  await expect(goals).toHaveCount(2);
   await expect(goals.first()).toContainText("22 su 68 sbloccati");
+  await expect(goals.nth(1)).toHaveAttribute("href", "/wrapped/?season=2026");
   const reminders = page.getByRole("region", { name: "Impostazioni" }).getByRole("link", { name: /Promemoria/ });
   await expect(reminders).toHaveAttribute("href", "/promemoria/?season=2026");
   await expect(page.getByRole("button", { name: /Esci/ })).toBeVisible();

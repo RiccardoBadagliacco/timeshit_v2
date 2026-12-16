@@ -143,13 +143,13 @@ test("the trophies row carries the count and a labelled progress bar that is not
 test("the Wall of WC row sits with the goals and only the admin gets it", async ({ page }) => {
   const tu = await openTu(page, { admin: true });
   const goals = tu.getByRole("region", { name: "I tuoi traguardi" });
-  await expect(goals.getByRole("link")).toHaveText([/Trofei/, /Wall of WC/]);
+  await expect(goals.getByRole("link")).toHaveText([/Trofei/, /Wrapped/, /Wall of WC/]);
   await expect(tu.getByRole("region", { name: "Impostazioni" }).getByRole("link")).toHaveCount(1);
 });
 
 test("a player who is not an admin has no Wall of WC row", async ({ page }) => {
   const tu = await openTu(page);
-  await expect(tu.getByRole("region", { name: "I tuoi traguardi" }).getByRole("link")).toHaveCount(1);
+  await expect(tu.getByRole("region", { name: "I tuoi traguardi" }).getByRole("link")).toHaveCount(2);
   await expect(tu.getByRole("link", { name: /Wall of WC/ })).toHaveCount(0);
 });
 

@@ -38,8 +38,8 @@ test.describe("motion on", () => {
     const hud = await page.getByRole("region", { name: "Il tuo profilo" }).elementHandle();
     const nav = await page.getByRole("navigation", { name: "Sezioni" }).elementHandle();
 
-    await page.getByRole("link", { name: "Diario" }).click();
-    await expect(page.getByRole("heading", { level: 1, name: "Calendario" })).toBeVisible();
+    await page.getByRole("navigation", { name: "Sezioni" }).getByRole("link", { name: "Bollettino" }).click();
+    await expect(page.getByRole("heading", { level: 1, name: "Bollettino" })).toBeAttached();
     await page.waitForFunction(
       () => document.getAnimations().some((animation) => animation instanceof CSSAnimation && animation.animationName === "slide-up"),
       null,
@@ -48,7 +48,7 @@ test.describe("motion on", () => {
 
     expect(await hud?.evaluate((element) => element.isConnected)).toBe(true);
     expect(await nav?.evaluate((element) => element.isConnected)).toBe(true);
-    await expect(page.getByRole("link", { name: "Diario" })).toHaveAttribute("aria-current", "page");
+    await expect(page.getByRole("navigation", { name: "Sezioni" }).getByRole("link", { name: "Bollettino" })).toHaveAttribute("aria-current", "page");
   });
 
   test("only decorative animations are endless, and the first click is never blocked by an entrance", async ({ page }) => {
