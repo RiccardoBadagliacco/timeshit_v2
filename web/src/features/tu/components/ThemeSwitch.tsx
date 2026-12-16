@@ -1,20 +1,28 @@
 "use client";
 
 import { useId } from "react";
+import { RowIcon } from "@/components/ui/SheetRow";
 import { cn } from "@/lib/cn";
 import { useThemePreference } from "@/lib/theme/useThemePreference";
 import { THEME_OPTIONS } from "@/lib/theme/theme";
 
+// Same shape as the SheetRow beside it: icon tile and title on top, the three options under them.
 // Native radios: arrow keys, a single tab stop and the checked state come from the browser.
 export function ThemeSwitch() {
   const [preference, setPreference] = useThemePreference();
   const labelId = useId();
 
   return (
-    <div className="flex flex-col gap-2">
-      <p id={labelId} className="m-0 px-1 text-label leading-none font-black tracking-label text-ink-mute uppercase">
-        Tema
-      </p>
+    <div className="flex flex-col gap-3 rounded-tile border-2 border-cream-line px-3 py-3 text-ink">
+      <div className="flex items-center gap-3">
+        <RowIcon icon="tema" />
+        <span className="flex min-w-0 flex-1 flex-col gap-1">
+          <span id={labelId} className="font-display text-lead leading-none">
+            Tema
+          </span>
+          <span className="text-caption font-bold text-ink-mute">Chiaro, scuro o come il telefono</span>
+        </span>
+      </div>
       <div role="radiogroup" aria-labelledby={labelId} className="grid grid-cols-3 gap-2">
         {THEME_OPTIONS.map(({ id, label }) => {
           const checked = preference === id;

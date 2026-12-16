@@ -289,7 +289,7 @@ test("the switches are re-read when the page is opened again", async ({ page }) 
 
   reminders.state = { ...reminders.state, sunday_bulletin: true, dm_status: "blocked" };
   await page.getByRole("navigation", { name: "Sezioni" }).getByRole("link", { name: "Tu" }).click();
-  await page.getByRole("list", { name: "Le tue pagine" }).getByRole("link", { name: /Trofei/ }).click();
+  await page.getByRole("link", { name: /Trofei/ }).click();
   await expect(page).toHaveURL(/\/trofei\//);
   await page.goBack();
   await page.goBack();

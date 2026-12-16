@@ -5,10 +5,14 @@ export interface NavPage {
   title: string;
 }
 
+export type NavChildGroup = "traguardi" | "impostazioni";
+
 export interface NavChild extends NavPage {
   id: string;
   icon: IconName;
   description: string;
+  /** The section of Tu the row sits in. */
+  group: NavChildGroup;
   /** Shown in the Tu list only to admins. */
   adminOnly?: boolean;
 }
@@ -26,11 +30,11 @@ export interface NavSection {
   children?: readonly NavChild[];
 }
 
-// Second-level pages under Tu, in the order of the Tu list. 7b.3 appends `/wall/` here with `adminOnly: true`.
+// Second-level pages under Tu: Tu lists each one in the section named by its group, in this order.
 export const TU_CHILDREN: readonly NavChild[] = [
-  { id: "trofei", href: "/trofei/", title: "Trofei", icon: "trofei", description: "I tuoi traguardi sbloccati" },
-  { id: "promemoria", href: "/promemoria/", title: "Promemoria", icon: "promemoria", description: "Quando ti scrive il bot" },
-  { id: "wall", href: "/wall/", title: "Wall of WC", icon: "arena", description: "I premi di ogni stagione", adminOnly: true },
+  { id: "trofei", href: "/trofei/", title: "Trofei", icon: "trofei", description: "I tuoi traguardi sbloccati", group: "traguardi" },
+  { id: "wall", href: "/wall/", title: "Wall of WC", icon: "arena", description: "I premi di ogni stagione", group: "traguardi", adminOnly: true },
+  { id: "promemoria", href: "/promemoria/", title: "Promemoria", icon: "promemoria", description: "Quando ti scrive il bot", group: "impostazioni" },
 ];
 
 // Bottom bar, left to right: WC sits in the middle as the raised primary button.
