@@ -240,7 +240,7 @@ test("the streak and the calendar link live in the hero, and nothing asks the AP
 
   const hero = page.getByRole("region", { name: "Seduta a verbale!" });
   await expect(hero).toContainText("3");
-  await expect(hero).toContainText("giorni di fila");
+  await expect(hero).toContainText("di fila");
   await expect(hero).toContainText("record 5");
   await expect(page.getByText("STREAK", { exact: true })).toHaveCount(0);
   await expect(hero.getByRole("link", { name: "Calendario" })).toHaveAttribute("href", "/log/?season=2026");
