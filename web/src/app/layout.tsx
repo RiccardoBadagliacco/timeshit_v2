@@ -1,14 +1,25 @@
 import type { ReactNode } from "react";
 import type { Metadata, Viewport } from "next";
-import { Bowlby_One, Nunito } from "next/font/google";
+import localFont from "next/font/local";
 import { AppProviders } from "@/features/shell/components/AppProviders";
 import { THEME_SCRIPT } from "@/lib/theme/themeScript";
 import { TelegramScript } from "@/lib/telegram/TelegramScript";
 import "@/styles/globals.css";
 
-// Self-hosted at build time: the browser never contacts Google Fonts.
-const bowlby = Bowlby_One({ weight: "400", subsets: ["latin"], display: "swap", variable: "--font-bowlby" });
-const nunito = Nunito({ weight: ["700", "900"], subsets: ["latin"], display: "swap", variable: "--font-nunito" });
+// Files live in the repo (Google Fonts latin subset, OFL): neither the build nor the browser
+// contacts Google, so a Google Fonts outage cannot break a deploy.
+const bowlby = localFont({
+  src: "./fonts/bowlby-one-latin-400.woff2",
+  weight: "400",
+  display: "swap",
+  variable: "--font-bowlby",
+});
+const nunito = localFont({
+  src: "./fonts/nunito-latin-variable.woff2",
+  weight: "700 900",
+  display: "swap",
+  variable: "--font-nunito",
+});
 
 export const metadata: Metadata = {
   title: { default: "Timeshit", template: "%s · Timeshit" },

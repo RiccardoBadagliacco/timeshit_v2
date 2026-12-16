@@ -21,6 +21,10 @@ jobs:
         working-directory: api
     env:
       ENV: dev
+      # Docker Hub rate limits anonymous pulls from shared runners: use the AWS public mirror,
+      # and skip the Ryuk reaper image (the runner is thrown away after the job anyway).
+      TEST_POSTGRES_IMAGE: public.ecr.aws/docker/library/postgres:16-alpine
+      TESTCONTAINERS_RYUK_DISABLED: "true"
     steps:
       - uses: actions/checkout@v4
         with:
