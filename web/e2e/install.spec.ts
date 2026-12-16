@@ -64,7 +64,7 @@ function prompts(page: Page) {
 async function openTu(page: Page) {
   await page.getByRole("navigation", { name: "Sezioni" }).getByRole("link", { name: "Tu" }).click();
   const tu = page.getByRole("main");
-  await expect(tu.getByRole("list", { name: "Le tue pagine" })).toBeVisible();
+  await expect(tu.getByRole("heading", { level: 2, name: "Impostazioni" })).toBeVisible();
   return tu;
 }
 
@@ -257,7 +257,7 @@ async function openTelegramTu(page: Page, stub: StubOptions = {}, api: ApiMockOp
   await stubTelegramWebApp(page, stub);
   await page.goto("/tu/?season=2026");
   const tu = page.getByRole("main");
-  await expect(tu.getByRole("list", { name: "Le tue pagine" })).toBeVisible();
+  await expect(tu.getByRole("heading", { level: 2, name: "Impostazioni" })).toBeVisible();
   return { tu, mock };
 }
 

@@ -64,13 +64,14 @@ test("Tu lists its pages, the HUD leads there and a second-level page links back
   await page.getByRole("link", { name: /apri il tuo profilo/ }).click();
   await expect(page).toHaveURL(/\/tu\/\?season=2026$/);
 
-  const rows = page.getByRole("list", { name: "Le tue pagine" }).getByRole("link");
-  await expect(rows).toHaveCount(2);
-  await expect(rows.nth(0)).toContainText("22 su 68 sbloccati");
-  await expect(rows.nth(1)).toHaveAttribute("href", "/promemoria/?season=2026");
+  const goals = page.getByRole("region", { name: "I tuoi traguardi" }).getByRole("link");
+  await expect(goals).toHaveCount(1);
+  await expect(goals.first()).toContainText("22 su 68 sbloccati");
+  const reminders = page.getByRole("region", { name: "Impostazioni" }).getByRole("link", { name: /Promemoria/ });
+  await expect(reminders).toHaveAttribute("href", "/promemoria/?season=2026");
   await expect(page.getByRole("button", { name: /Esci/ })).toBeVisible();
 
-  await rows.nth(1).click();
+  await reminders.click();
   await expect(page.getByRole("heading", { level: 1, name: "Promemoria" })).toBeVisible();
   await page.getByRole("link", { name: "Torna a Tu" }).click();
   await expect(page).toHaveURL(/\/tu\/\?season=2026$/);
@@ -175,7 +176,7 @@ test.describe("inside Telegram", () => {
     await expect(page.getByRole("heading", { level: 1, name: "Tu" })).toBeVisible();
     expect(await backButton(page)).toEqual({ visible: false, handlers: 0 });
 
-    await page.getByRole("list", { name: "Le tue pagine" }).getByRole("link", { name: /Trofei/ }).click();
+    await page.getByRole("link", { name: /Trofei/ }).click();
     await expect(page.getByRole("heading", { level: 1, name: "Trofei" })).toBeVisible();
     await expect(page.getByRole("link", { name: "Torna a Tu" })).toHaveCount(0);
     await expect.poll(() => backButton(page)).toEqual({ visible: true, handlers: 1 });

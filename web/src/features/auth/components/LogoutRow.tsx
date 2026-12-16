@@ -12,10 +12,11 @@ export function LogoutRow() {
 
   return (
     <div className="flex flex-col gap-2">
-      <ul aria-label="Account" className="m-0 flex list-none flex-col gap-2 p-0">
+      <ul className="m-0 flex list-none flex-col gap-2 p-0">
         <li>
           <SheetRow
             icon="logout"
+            tone="danger"
             title="Esci"
             description={status === "pending" ? "Uscita in corso…" : "Chiudi la sessione su questo dispositivo"}
             trailing={null}
@@ -24,7 +25,7 @@ export function LogoutRow() {
         </li>
       </ul>
       {status === "failed" && (
-        <p role="alert" className="m-0 text-caption font-black text-ink">
+        <p role="alert" className="m-0 px-1 text-caption font-black text-danger-edge">
           Uscita non riuscita. Riprova.
         </p>
       )}

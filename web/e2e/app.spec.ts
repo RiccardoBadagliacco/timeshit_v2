@@ -75,7 +75,7 @@ test("inside Telegram the requests carry the signed initData and the logout row 
   expect(first?.headers.authorization).toBe(`tma ${FAKE_INIT_DATA}`);
 
   await page.goto("/tu/?season=2026");
-  await expect(page.getByRole("list", { name: "Le tue pagine" })).toBeVisible();
+  await expect(page.getByRole("heading", { level: 2, name: "Impostazioni" })).toBeVisible();
   await expect(page.getByRole("button", { name: /Esci/ })).toHaveCount(0);
 });
 
