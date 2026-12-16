@@ -8,7 +8,6 @@ test("the diary shows the calendar and the KPIs of the current month", async ({ 
   await page.goto("/log/?season=2026");
 
   await expect(page.getByRole("heading", { level: 1, name: "Calendario" })).toBeVisible();
-  await expect(page.getByText("Il registro delle sedute")).toBeVisible();
   await expect(page.getByRole("heading", { name: "Novembre 2026" })).toBeVisible();
   await expect(page.getByText("Loot Totale: 11")).toBeVisible();
   await expect(page).toHaveURL(/season=2026&month=11$/);

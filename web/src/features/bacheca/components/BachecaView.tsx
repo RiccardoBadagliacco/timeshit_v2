@@ -64,14 +64,7 @@ export function BachecaView() {
 
   return (
     <div className="flex flex-col gap-4">
-      <PageHeader
-        subtitle={
-          <>
-            La bacheca <span className="text-accent">del gruppo</span>
-          </>
-        }
-        trailing={isArchive && <ArchiveBadge season={season} />}
-      />
+      <PageHeader trailing={isArchive && <ArchiveBadge season={season} />} />
       {body}
     </div>
   );

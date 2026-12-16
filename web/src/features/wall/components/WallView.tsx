@@ -41,13 +41,7 @@ export function WallView() {
 
   return (
     <div className="flex flex-col gap-3">
-      <PageHeader
-        subtitle={
-          <>
-            I premi <span className="text-accent">della stagione</span>
-          </>
-        }
-      />
+      <PageHeader />
       {body}
     </div>
   );

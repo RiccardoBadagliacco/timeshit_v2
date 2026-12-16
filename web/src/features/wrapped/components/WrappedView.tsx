@@ -24,13 +24,7 @@ export function WrappedView() {
 
   return (
     <div className="flex flex-col gap-4">
-      <PageHeader
-        subtitle={
-          <>
-            Poop Wrapped <span className="text-accent">{season}</span>
-          </>
-        }
-      />
+      <PageHeader />
       {body}
     </div>
   );

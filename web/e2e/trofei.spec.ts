@@ -19,7 +19,6 @@ test("the screen shows the summary, what is in the crosshairs and every trophy b
   const { api } = await openTrophies(page);
 
   await expect(page.getByRole("heading", { name: "Trofei", level: 1 })).toBeVisible();
-  await expect(page.getByText("I trofei del trono")).toBeVisible();
   await expect(summary(page)).toContainText("4 su 10");
   await expect(summary(page)).toContainText("40%");
   const bar = summary(page).getByRole("progressbar", { name: "Trofei sbloccati" });

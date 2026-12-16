@@ -64,13 +64,7 @@ export function TuView() {
 
   return (
     <div className="flex flex-col gap-6">
-      <PageHeader
-        subtitle={
-          <>
-            Il tuo angolo <span className="text-accent">del trono</span>
-          </>
-        }
-      />
+      <PageHeader />
       {summary}
       <TuSection title="I tuoi traguardi">
         <Card tone="cream" className="p-3">

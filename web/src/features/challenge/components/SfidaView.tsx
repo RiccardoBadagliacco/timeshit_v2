@@ -41,14 +41,7 @@ export function SfidaView() {
 
   return (
     <div className="flex flex-col gap-4">
-      <PageHeader
-        subtitle={
-          <>
-            Squadre a <span className="text-accent">confronto</span>
-          </>
-        }
-        trailing={isArchive && <ArchiveBadge season={season} />}
-      />
+      <PageHeader trailing={isArchive && <ArchiveBadge season={season} />} />
       {body}
     </div>
   );

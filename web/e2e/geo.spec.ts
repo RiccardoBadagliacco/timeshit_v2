@@ -75,7 +75,6 @@ test("the screen opens on the whole group: every session at its exact place, hom
   const { api, geo } = await openMap(page);
 
   await expect(page.getByRole("heading", { level: 1, name: "Mappa" })).toBeVisible();
-  await expect(page.getByText("Territorio marcato")).toBeVisible();
   await expect(scopeButton(page, "TUTTI")).toHaveAttribute("aria-pressed", "true");
   await expect(scopeButton(page, "IO")).toHaveAttribute("aria-pressed", "false");
 
