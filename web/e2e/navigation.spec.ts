@@ -65,11 +65,11 @@ test("Tu lists its pages, the HUD leads there and a second-level page links back
   await page.getByRole("link", { name: /apri il tuo profilo/ }).click();
   await expect(page).toHaveURL(/\/tu\/\?season=2026$/);
 
-  const goals = page.getByRole("region", { name: "I tuoi traguardi" }).getByRole("link");
-  await expect(goals).toHaveCount(2);
-  await expect(goals.first()).toContainText("22 su 68 sbloccati");
-  await expect(goals.nth(1)).toHaveAttribute("href", "/wrapped/?season=2026");
-  const reminders = page.getByRole("region", { name: "Impostazioni" }).getByRole("link", { name: /Promemoria/ });
+  const pages = page.getByRole("list", { name: "Le tue pagine" }).getByRole("link");
+  await expect(pages).toHaveCount(3);
+  await expect(pages.first()).toContainText("22 su 68 sbloccati");
+  await expect(pages.nth(1)).toHaveAttribute("href", "/wrapped/?season=2026");
+  const reminders = pages.filter({ hasText: "Promemoria" });
   await expect(reminders).toHaveAttribute("href", "/promemoria/?season=2026");
   await expect(page.getByRole("button", { name: /Esci/ })).toBeVisible();
 
