@@ -10,56 +10,44 @@ function htmlTheme(page: Page) {
   return page.evaluate(() => document.documentElement.dataset.theme ?? null);
 }
 
-function themeGroup(page: Page) {
-  return page.getByRole("radiogroup", { name: "Tema" });
+type ThemeName = "Automatico" | "Scuro" | "Chiaro";
+
+function themeButton(page: Page) {
+  return page.getByRole("button", { name: /^Tema: / });
 }
 
-function option(page: Page, name: "Automatico" | "Scuro" | "Chiaro") {
-  return themeGroup(page).getByRole("radio", { name, exact: true });
+async function expectTheme(page: Page, name: ThemeName) {
+  await expect(themeButton(page)).toHaveAccessibleName(new RegExp(`^Tema: ${name}\\.`));
 }
 
 async function openTu(page: Page) {
   await mockApi(page);
   await page.goto("/tu/?season=2026");
-  await expect(themeGroup(page)).toBeVisible();
+  await expect(themeButton(page)).toBeVisible();
 }
 
-async function choose(page: Page, name: "Automatico" | "Scuro" | "Chiaro") {
-  // The native radio is visually hidden inside its label: the label is what a finger taps.
-  await themeGroup(page).getByText(name, { exact: true }).click();
-  await expect(option(page, name)).toBeChecked();
+async function choose(page: Page, name: ThemeName) {
+  for (let taps = 0; taps < 3; taps += 1) {
+    const label = (await themeButton(page).getAttribute("aria-label")) ?? "";
+    if (label.startsWith(`Tema: ${name}.`)) return;
+    await themeButton(page).click();
+  }
+  await expectTheme(page, name);
 }
 
 test.describe("choosing the theme in Tu", () => {
-  test("the radiogroup is labelled, has three radios and starts on Automatico", async ({ page }) => {
+  test("one button starts on Automatico and each tap moves to the next option", async ({ page }) => {
     await openTu(page);
-    await expect(themeGroup(page).getByRole("radio")).toHaveCount(3);
-    await expect(option(page, "Automatico")).toBeChecked();
-    await expect(option(page, "Scuro")).not.toBeChecked();
-    await expect(option(page, "Chiaro")).not.toBeChecked();
+    await expectTheme(page, "Automatico");
     expect(await page.evaluate(() => localStorage.getItem("pl_theme"))).toBeNull();
-  });
-
-  test("each option is a 44px touch target", async ({ page }) => {
-    await openTu(page);
-    for (const name of ["Automatico", "Scuro", "Chiaro"] as const) {
-      const box = await themeGroup(page).locator("label", { hasText: name }).boundingBox();
-      expect(box?.height, name).toBeGreaterThanOrEqual(44);
-    }
-  });
-
-  test("arrow keys move through the options", async ({ page }) => {
-    await openTu(page);
-    await option(page, "Automatico").focus();
-    await page.keyboard.press("ArrowRight");
-    await expect(option(page, "Scuro")).toBeChecked();
-    await expect(option(page, "Scuro")).toBeFocused();
-    await page.keyboard.press("ArrowRight");
-    await expect(option(page, "Chiaro")).toBeChecked();
-    expect(await htmlTheme(page)).toBe("light");
-    await page.keyboard.press("ArrowLeft");
-    await expect(option(page, "Scuro")).toBeChecked();
+    await themeButton(page).click();
+    await expectTheme(page, "Scuro");
     expect(await htmlTheme(page)).toBe("dark");
+    await themeButton(page).click();
+    await expectTheme(page, "Chiaro");
+    expect(await htmlTheme(page)).toBe("light");
+    await themeButton(page).click();
+    await expectTheme(page, "Automatico");
   });
 
   test("Chiaro sets data-theme=light, saves the choice and survives a reload", async ({ page }) => {
@@ -70,7 +58,7 @@ test.describe("choosing the theme in Tu", () => {
     await expect(page.locator("body")).toHaveCSS("color", "rgb(29, 26, 66)");
 
     await page.reload();
-    await expect(option(page, "Chiaro")).toBeChecked();
+    await expectTheme(page, "Chiaro");
     expect(await htmlTheme(page)).toBe("light");
   });
 
@@ -85,7 +73,7 @@ test.describe("choosing the theme in Tu", () => {
     await expect(page.locator("body")).toHaveCSS("color", "rgb(255, 246, 224)");
 
     await page.reload();
-    await expect(option(page, "Scuro")).toBeChecked();
+    await expectTheme(page, "Scuro");
     expect(await htmlTheme(page)).toBe("dark");
   });
 
@@ -104,7 +92,7 @@ test.describe("choosing the theme in Tu", () => {
     await page.addInitScript(() => localStorage.setItem("pl_theme", "sepia"));
     await page.emulateMedia({ colorScheme: "light" });
     await openTu(page);
-    await expect(option(page, "Automatico")).toBeChecked();
+    await expectTheme(page, "Automatico");
     expect(await htmlTheme(page)).toBe("light");
   });
 
@@ -172,14 +160,14 @@ test.describe("inside Telegram", () => {
     await mockApi(page);
     await stubTelegramWebApp(page, { version: "7.10", ...options });
     await page.goto("/tu/?season=2026");
-    await expect(themeGroup(page)).toBeVisible();
+    await expect(themeButton(page)).toBeVisible();
   }
 
   test("Automatico follows the colorScheme of Telegram, not prefers-color-scheme", async ({ page }) => {
     await page.emulateMedia({ colorScheme: "dark" });
     await openTelegramTu(page, { colorScheme: "light" });
     expect(await htmlTheme(page)).toBe("light");
-    await expect(option(page, "Automatico")).toBeChecked();
+    await expectTheme(page, "Automatico");
 
     await page.reload();
     expect(await htmlTheme(page)).toBe("light");

@@ -2,7 +2,6 @@
 
 import type { ReactNode } from "react";
 import { Card } from "@/components/ui/Card";
-import { ErrorState } from "@/components/ui/ErrorState";
 import { ProgressBar } from "@/components/ui/ProgressBar";
 import { SheetRow } from "@/components/ui/SheetRow";
 import { Skeleton } from "@/components/ui/Skeleton";
@@ -15,7 +14,6 @@ import { useMe } from "@/features/profile/hooks/useMe";
 import { useSeason } from "@/features/season/hooks/useSeason";
 import { withSeason } from "@/features/season/lib/seasonResolution";
 import { useTelegram } from "@/lib/telegram";
-import { ProfileSummary } from "./ProfileSummary";
 import { ThemeSwitch } from "./ThemeSwitch";
 import { TuSection } from "./TuSection";
 
@@ -30,13 +28,6 @@ export function TuView() {
   const telegram = useTelegram();
   const isAdmin = me.data?.is_admin === true;
 
-  let summary: ReactNode = (
-    <SkeletonRegion label="Caricamento profilo">
-      <Skeleton radius="hud" className="h-[272px]" />
-    </SkeletonRegion>
-  );
-  if (me.data) summary = <ProfileSummary me={me.data} />;
-  else if (me.isError) summary = <ErrorState compact title="Profilo non disponibile" onRetry={() => void me.refetch()} />;
 
   function description(row: NavChild): ReactNode {
     if (row.id !== "trofei") return row.description;
@@ -64,8 +55,7 @@ export function TuView() {
 
   return (
     <div className="flex flex-col gap-6">
-      <PageHeader />
-      {summary}
+      <PageHeader trailing={<ThemeSwitch />} />
       <TuSection title="I tuoi traguardi">
         <Card tone="cream" className="p-3">
           <ul className="m-0 flex list-none flex-col gap-3 p-0">
@@ -87,7 +77,6 @@ export function TuView() {
               </li>
             ))}
           </ul>
-          <ThemeSwitch />
           <InstallRow />
         </Card>
       </TuSection>
