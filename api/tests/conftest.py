@@ -12,7 +12,9 @@ os.environ["ENV"] = "dev"
 
 @pytest.fixture(scope="session")
 def pg_url() -> Iterator[str]:
-    with PostgresContainer("postgres:16-alpine", driver="psycopg") as pg:
+    # CI pulls from a mirror: anonymous Docker Hub pulls get rate limited on shared runners.
+    image = os.environ.get("TEST_POSTGRES_IMAGE", "postgres:16-alpine")
+    with PostgresContainer(image, driver="psycopg") as pg:
         yield pg.get_connection_url()
 
 
