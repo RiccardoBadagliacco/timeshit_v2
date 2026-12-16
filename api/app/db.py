@@ -18,7 +18,13 @@ def make_engine(url: str, **kwargs: Any) -> Engine:
 def get_engine() -> Engine:
     global _engine
     if _engine is None:
-        _engine = make_engine(get_settings().DATABASE_URL, pool_pre_ping=True)
+        settings = get_settings()
+        _engine = make_engine(
+            settings.DATABASE_URL,
+            pool_pre_ping=True,
+            pool_size=settings.DB_POOL_SIZE,
+            max_overflow=settings.DB_MAX_OVERFLOW,
+        )
     return _engine
 
 

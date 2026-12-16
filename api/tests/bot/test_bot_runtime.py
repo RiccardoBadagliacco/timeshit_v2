@@ -219,3 +219,157 @@ def test_the_outbox_is_given_the_mini_app_origin_for_the_golden_hour_button(fake
     config = runtime.load_config(settings())
     outbox = runtime._outbox(fake_bot, config, settings())
     assert outbox._cfg.origin == ORIGIN
+
+
+class Recorder:
+    """Orders what the in-process bot does around the API's lifetime."""
+
+    def __init__(self) -> None:
+        self.events: list[str] = []
+        self.stop: asyncio.Event | None = None
+
+
+@pytest.fixture
+def in_process(monkeypatch, fake_bot, scheduler):
+    rec = Recorder()
+
+    async def set_webhook(*args, **kwargs):
+        rec.events.append("webhook")
+
+    async def close():
+        rec.events.append("session closed")
+
+    async def run_forever(self, stop):
+        rec.stop = stop
+        rec.events.append("outbox start")
+        await stop.wait()
+        rec.events.append("outbox stop")
+
+    fake_bot.set_webhook = AsyncMock(side_effect=set_webhook)
+    fake_bot.session.close = AsyncMock(side_effect=close)
+    monkeypatch.setattr(runtime.OutboxDispatcher, "run_forever", run_forever)
+    monkeypatch.setattr(scheduler, "start", lambda: rec.events.append("scheduler start"))
+    monkeypatch.setattr(
+        scheduler, "shutdown", lambda wait=True: rec.events.append("scheduler shutdown")
+    )
+    monkeypatch.setattr(
+        runtime,
+        "_stop_on_signals",
+        lambda stop: pytest.fail("uvicorn owns the signals, the bot must not install handlers"),
+    )
+    return rec
+
+
+def in_process_settings(**overrides: object) -> Settings:
+    base = {
+        "TELEGRAM_WEBHOOK_SECRET": SECRET,
+        "TELEGRAM_WEBHOOK_URL": URL,
+        "SCHEDULER_ENABLED": True,
+    }
+    return settings(**(base | overrides))
+
+
+def test_in_process_registers_the_webhook_then_runs_the_outbox_and_scheduler_until_exit(
+    in_process, fake_bot
+):
+    async def scenario() -> list[str]:
+        async with runtime.run_in_process(in_process_settings()):
+            await asyncio.sleep(0)
+            running = list(in_process.events)
+            assert in_process.stop is not None and not in_process.stop.is_set()
+        assert in_process.stop.is_set()
+        return running
+
+    running = asyncio.run(scenario())
+
+    assert running == ["scheduler start", "webhook", "outbox start"]
+    assert in_process.events[3:] == ["outbox stop", "scheduler shutdown", "session closed"]
+    args, kwargs = fake_bot.set_webhook.await_args
+    assert args == (URL,)
+    assert kwargs["secret_token"] == SECRET and kwargs["allowed_updates"] == UPDATE_TYPES
+
+
+def test_in_process_without_the_scheduler_still_runs_the_outbox(in_process, scheduler):
+    async def scenario() -> None:
+        async with runtime.run_in_process(in_process_settings(SCHEDULER_ENABLED=False)):
+            await asyncio.sleep(0)
+
+    asyncio.run(scenario())
+
+    assert in_process.events == ["webhook", "outbox start", "outbox stop", "session closed"]
+    assert scheduler.built == []
+
+
+def test_in_process_stops_everything_when_the_api_dies_with_an_error(in_process):
+    async def scenario() -> None:
+        async with runtime.run_in_process(in_process_settings()):
+            raise RuntimeError("boom")
+
+    with pytest.raises(RuntimeError, match="boom"):
+        asyncio.run(scenario())
+
+    assert in_process.events[-3:] == ["outbox stop", "scheduler shutdown", "session closed"]
+
+
+def test_in_process_cleans_up_when_telegram_refuses_the_webhook(in_process, fake_bot):
+    fake_bot.set_webhook.side_effect = RuntimeError("telegram down")
+
+    async def scenario() -> None:
+        async with runtime.run_in_process(in_process_settings()):
+            pytest.fail("the API must not start serving with a bot that is not registered")
+
+    with pytest.raises(RuntimeError, match="telegram down"):
+        asyncio.run(scenario())
+
+    assert in_process.events == ["scheduler start", "scheduler shutdown", "session closed"]
+
+
+@pytest.mark.parametrize(
+    "overrides",
+    [
+        {"TELEGRAM_BOT_TOKEN": None},
+        {"TELEGRAM_GROUP_CHAT_ID": None},
+        {"WEBAPP_ORIGIN": None},
+        {"TELEGRAM_WEBHOOK_SECRET": None},
+        {"TELEGRAM_WEBHOOK_URL": None},
+    ],
+)
+def test_in_process_refuses_incomplete_config_before_touching_telegram(
+    in_process, fake_bot, monkeypatch, overrides
+):
+    made = []
+    monkeypatch.setattr(runtime, "make_bot", lambda token: made.append(token))
+
+    async def scenario() -> None:
+        async with runtime.run_in_process(in_process_settings(**overrides)):
+            pytest.fail("must not start")
+
+    with pytest.raises(runtime.ConfigurationError) as exc:
+        asyncio.run(scenario())
+
+    assert made == [] and in_process.events == []
+    assert FAKE_TOKEN not in str(exc.value) and SECRET not in str(exc.value)
+
+
+def test_the_served_app_runs_the_bot_in_its_lifespan_when_asked(in_process):
+    from fastapi.testclient import TestClient
+
+    from app.server import create_server
+
+    app = create_server(in_process_settings(RUN_BOT_IN_PROCESS=True))
+    assert in_process.events == []
+    with TestClient(app) as client:
+        assert client.get("/api/health").status_code == 200
+        assert in_process.events == ["scheduler start", "webhook", "outbox start"]
+    assert in_process.events[3:] == ["outbox stop", "scheduler shutdown", "session closed"]
+
+
+def test_the_served_app_leaves_the_bot_alone_by_default(in_process, fake_bot):
+    from fastapi.testclient import TestClient
+
+    from app.server import create_server
+
+    with TestClient(create_server(in_process_settings())) as client:
+        assert client.get("/api/health").status_code == 200
+    assert in_process.events == []
+    fake_bot.set_webhook.assert_not_awaited()

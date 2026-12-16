@@ -1,0 +1,24 @@
+.git
+.github
+**/node_modules
+**/.next
+**/out
+**/.venv
+**/__pycache__
+**/.pytest_cache
+**/.ruff_cache
+**/.env
+**/.env.*
+**/*.tsbuildinfo
+web/csp.generated.*
+web/test-results
+web/playwright-report
+api/tests
+api/var
+# Read only by scripts.load_geo_cities/build_geo_cities (run from a dev machine), never at runtime.
+api/data/geo/*.gz
+*.dump
+*.sql.gz
+legacy_dumps
+reports
+.DS_Store

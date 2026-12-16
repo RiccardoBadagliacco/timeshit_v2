@@ -44,6 +44,10 @@ class ApiSettings(BaseSettings):
     MAP_PUBLIC_PREFIX: str = Field(default="/api", pattern=r"^/$|^(/[A-Za-z0-9._-]+){1,4}$")
     # Per user, per minute: one screen of tiles and labels is a few dozen requests.
     MAP_RATE_PER_MIN: int = Field(default=600, ge=10, le=10_000)
+    # Single-origin deploy (app.server): the Next static export is served by this process, which
+    # also needs the CSP policies `npm run build` generated next to it. Unset = API only.
+    STATIC_DIR: str | None = None
+    STATIC_CSP_FILE: str | None = None
 
     # Comma-separated Telegram ids of the owner(s); they unlock the admin-only pages. Never logged.
     ADMIN_TELEGRAM_IDS: Annotated[frozenset[int], NoDecode] = frozenset()
@@ -73,11 +77,17 @@ class ApiSettings(BaseSettings):
 class Settings(ApiSettings):
     DATABASE_URL: str
     SOURCE_DATABASE_URL: str | None = None
+    # Supabase's free session pooler caps clients per role: keep pool + overflow under it.
+    DB_POOL_SIZE: int = Field(default=5, ge=1, le=50)
+    DB_MAX_OVERFLOW: int = Field(default=10, ge=0, le=50)
     # Delivery tries per outbox row before it is parked as failed (it is never deleted).
     BOT_OUTBOX_MAX_ATTEMPTS: int = Field(default=8, ge=1, le=100)
     BOT_OUTBOX_BATCH_SIZE: int = Field(default=10, ge=1, le=50)
     BOT_OUTBOX_POLL_INTERVAL_S: float = Field(default=2.0, gt=0, le=60)
     SCHEDULER_ENABLED: bool = True
+    # Webhook bot, outbox dispatcher and scheduler inside the API process (app.server), for hosts
+    # that run a single service. Needs the webhook secret and URL like `python -m app.bot webhook`.
+    RUN_BOT_IN_PROCESS: bool = False
 
 
 @lru_cache
