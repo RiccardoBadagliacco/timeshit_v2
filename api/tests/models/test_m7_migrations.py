@@ -1,5 +1,5 @@
 import importlib.util
-from datetime import UTC, date, datetime
+from datetime import UTC, datetime
 from pathlib import Path
 
 import pytest
@@ -9,8 +9,6 @@ from sqlalchemy.exc import IntegrityError
 from alembic import command
 from app.models import (
     AppUser,
-    ChallengeMember,
-    ChallengeWeek,
     GeoCity,
     PoopEntry,
     ReminderLog,
@@ -24,8 +22,6 @@ M7_TABLES = {
     "geo_city",
     "reminder_pref",
     "reminder_log",
-    "challenge_week",
-    "challenge_member",
 }
 ENTRY_PLACE_COLUMNS = {"city_id", "country_code", "geo_resolved_at"}
 
@@ -315,103 +311,7 @@ def test_reminder_log_accepts_every_kind(migrated_session, kind):
     migrated_session.flush()
 
 
-@pytest.mark.parametrize("kind", ["", "challenge_started", "Water"])
+@pytest.mark.parametrize("kind", ["", "mystery", "Water"])
 def test_reminder_log_rejects_unknown_kind(migrated_session, kind):
     user = _user(migrated_session)
     _expect_integrity_error(migrated_session, ReminderLog(user_id=user.id, kind=kind, slot="s"))
-
-
-def _week(session, week_start=date(2027, 3, 1), week_end=date(2027, 3, 7), **kw) -> ChallengeWeek:
-    data = dict(
-        season_id=_season(session).id,
-        week_start=week_start,
-        week_end=week_end,
-        kind="fasce",
-        team_a="Mattinieri",
-        team_b="Nottambuli",
-        status="active",
-    )
-    data.update(kw)
-    return ChallengeWeek(**data)
-
-
-def test_challenge_week_is_unique_per_season_and_start(migrated_session):
-    week = _week(migrated_session)
-    migrated_session.add(week)
-    migrated_session.flush()
-    migrated_session.refresh(week)
-    assert (week.score_a, week.score_b, week.winner, week.closed_at) == (None, None, None, None)
-    migrated_session.add(
-        _week(migrated_session, week_start=date(2027, 3, 8), week_end=date(2027, 3, 14))
-    )
-    migrated_session.flush()
-    _expect_integrity_error(migrated_session, _week(migrated_session))
-
-
-def test_challenge_week_may_be_a_single_day_but_not_end_before_start(migrated_session):
-    migrated_session.add(
-        _week(migrated_session, week_start=date(2027, 1, 1), week_end=date(2027, 1, 1))
-    )
-    migrated_session.flush()
-    _expect_integrity_error(
-        migrated_session,
-        _week(migrated_session, week_start=date(2027, 4, 5), week_end=date(2027, 4, 4)),
-    )
-
-
-def test_challenge_week_restricts_season_delete(migrated_session):
-    migrated_session.add(_week(migrated_session))
-    migrated_session.flush()
-    with pytest.raises(IntegrityError), migrated_session.begin_nested():
-        migrated_session.execute(delete(Season).where(Season.year == 2027))
-
-
-def test_challenge_member_defaults_pk_and_team_check(migrated_session):
-    user = _user(migrated_session)
-    week = _week(migrated_session)
-    migrated_session.add(week)
-    migrated_session.flush()
-    member = ChallengeMember(week_id=week.id, user_id=user.id, team="a")
-    migrated_session.add(member)
-    migrated_session.flush()
-    migrated_session.refresh(member)
-    assert member.points == 0
-    with pytest.raises(IntegrityError), migrated_session.begin_nested():
-        migrated_session.execute(
-            insert(ChallengeMember).values(week_id=week.id, user_id=user.id, team="b")
-        )
-
-
-@pytest.mark.parametrize("team", ["", "c", "A"])
-def test_challenge_member_rejects_other_teams(migrated_session, team):
-    user = _user(migrated_session)
-    week = _week(migrated_session)
-    migrated_session.add(week)
-    migrated_session.flush()
-    _expect_integrity_error(
-        migrated_session, ChallengeMember(week_id=week.id, user_id=user.id, team=team)
-    )
-
-
-def test_challenge_member_blocks_user_delete(migrated_session):
-    user = _user(migrated_session)
-    week = _week(migrated_session)
-    migrated_session.add(week)
-    migrated_session.flush()
-    migrated_session.add(ChallengeMember(week_id=week.id, user_id=user.id, team="a"))
-    migrated_session.flush()
-
-    with pytest.raises(IntegrityError), migrated_session.begin_nested():
-        migrated_session.execute(delete(AppUser).where(AppUser.id == user.id))
-    assert migrated_session.scalar(select(ChallengeMember.user_id)) == user.id
-
-
-def test_challenge_members_cascade_with_the_week(migrated_session):
-    user = _user(migrated_session)
-    week = _week(migrated_session)
-    migrated_session.add(week)
-    migrated_session.flush()
-    migrated_session.add(ChallengeMember(week_id=week.id, user_id=user.id, team="a"))
-    migrated_session.flush()
-    migrated_session.execute(delete(ChallengeWeek).where(ChallengeWeek.id == week.id))
-    assert migrated_session.scalar(select(ChallengeMember.user_id)) is None

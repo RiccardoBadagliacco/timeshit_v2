@@ -212,7 +212,7 @@ def test_the_real_scheduler_starts_in_the_running_loop_with_the_four_jobs(fake_b
     asyncio.run(runtime.run("dispatch", settings(SCHEDULER_ENABLED=True)))
 
     assert seen["running"] is True
-    assert seen["jobs"] == {"golden_hour", "water", "sunday_bulletin", "challenge_rollover"}
+    assert seen["jobs"] == {"golden_hour", "water", "sunday_bulletin", "reminder_log_purge"}
 
 
 def test_the_outbox_is_given_the_mini_app_origin_for_the_golden_hour_button(fake_bot):
