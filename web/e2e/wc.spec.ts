@@ -2,6 +2,7 @@ import type { Page } from "@playwright/test";
 import { mockApi } from "./fixtures/api";
 import { mockArena } from "./fixtures/arena";
 import { SEASONS, type SeasonOut } from "./fixtures/data";
+import { chooseSeason } from "./fixtures/season";
 import { expect, test } from "./fixtures/test";
 import { CSRF, mockWc } from "./fixtures/wc";
 
@@ -224,7 +225,9 @@ test("an archived season shows the screen read-only with no submit", async ({ pa
   await expect(flush(page)).toHaveCount(0);
   await expect(page.getByText(/ULTIMA SEDUTA/)).toHaveCount(0);
 
-  await page.getByRole("button", { name: "Vai alla stagione 2026" }).click();
+  await expect(page.getByText("Per registrare, scegli il 2026 dal selettore della stagione in alto.")).toBeVisible();
+  await expect(page.getByRole("button", { name: /Vai alla stagione/ })).toHaveCount(0);
+  await chooseSeason(page, 2026);
   await expect(page).toHaveURL(/season=2026/);
   await expect(flush(page)).toBeVisible();
   expect(wc.posts).toEqual([]);
@@ -293,7 +296,8 @@ test("a season that has not started announces the reset and offers no log form",
   for (const path of ["/config", "/entries/last"]) expect(api.requestsTo("GET", path)).toEqual([]);
   expect(api.requests.filter((request) => request.method === "POST")).toEqual([]);
 
-  await page.getByRole("button", { name: "Torna al 2026 e registra" }).click();
+  await expect(page.getByRole("button", { name: /Torna al/ })).toHaveCount(0);
+  await chooseSeason(page, 2026);
   await expect(page).toHaveURL(/season=2026/);
   await expect(page.getByRole("heading", { name: "Seduta a verbale!" })).toBeVisible();
   await expect(flush(page)).toBeVisible();
@@ -335,7 +339,6 @@ test("the reset card keeps the rest of the screen when the standings fail", asyn
   await expect(page.getByRole("heading", { name: "Il trono si azzera." })).toBeVisible();
   await expect(page.getByText("Classifica non disponibile")).toBeVisible();
   await expect(page.getByRole("region", { name: /Obiettivo del secchio/ })).toHaveCount(0);
-  await expect(page.getByRole("button", { name: "Torna al 2026 e registra" })).toBeVisible();
 
   arena.failing = false;
   await page.getByRole("button", { name: "Riprova" }).click();

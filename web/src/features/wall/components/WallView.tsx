@@ -7,7 +7,6 @@ import { ErrorState } from "@/components/ui/ErrorState";
 import { useSeason } from "@/features/season/hooks/useSeason";
 import { isApiError } from "@/lib/api/errors";
 import { useWall } from "../hooks/useWall";
-import { SeasonNav } from "./SeasonNav";
 import { WallContent } from "./WallContent";
 import { WallSkeleton } from "./WallSkeleton";
 
@@ -15,7 +14,7 @@ import { WallSkeleton } from "./WallSkeleton";
 const NO_WALL_FOR_SEASON = "season_not_found";
 
 export function WallView() {
-  const { season, setSeason } = useSeason();
+  const { season } = useSeason();
   const wall = useWall(season);
   const { data, error } = wall;
 
@@ -48,7 +47,6 @@ export function WallView() {
             I premi <span className="text-accent">della stagione</span>
           </>
         }
-        trailing={<SeasonNav season={season} years={data?.seasons ?? []} onSelect={setSeason} />}
       />
       {body}
     </div>

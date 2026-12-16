@@ -1,14 +1,12 @@
-import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 import { Icon } from "@/components/ui/Icon";
 
 interface ReadOnlyNoticeProps {
   season: number;
   currentSeason: number | null;
-  onGoCurrent: (year: number) => void;
 }
 
-export function ReadOnlyNotice({ season, currentSeason, onGoCurrent }: ReadOnlyNoticeProps) {
+export function ReadOnlyNotice({ season, currentSeason }: ReadOnlyNoticeProps) {
   const title = `Stagione ${season} in sola lettura`;
   return (
     <Card role="note" aria-labelledby="wc-readonly-title" className="flex items-start gap-3 p-4">
@@ -24,9 +22,9 @@ export function ReadOnlyNotice({ season, currentSeason, onGoCurrent }: ReadOnlyN
         </p>
         <p className="m-0 text-caption text-mute">Qui non si registrano sedute: il verbale è chiuso a chiave.</p>
         {currentSeason !== null && currentSeason !== season && (
-          <Button variant="outline" className="self-start" onClick={() => onGoCurrent(currentSeason)}>
-            Vai alla stagione {currentSeason}
-          </Button>
+          <p className="m-0 text-caption text-mute">
+            Per registrare, scegli il {currentSeason} dal selettore della stagione in alto.
+          </p>
         )}
       </div>
     </Card>

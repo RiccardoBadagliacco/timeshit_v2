@@ -16,7 +16,7 @@ import { WcHeaderSkeleton } from "./WcHeaderSkeleton";
 import { WcLogForm } from "./WcLogForm";
 
 export function WcView() {
-  const { season, info, isWritable, kind, seasons, setSeason } = useSeason();
+  const { season, info, isWritable, kind, seasons } = useSeason();
   const me = useMe(season);
   const create = useCreateEntry();
   const { clear } = create;
@@ -35,7 +35,7 @@ export function WcView() {
     return (
       <div className="flex flex-col gap-4">
         {pageHeader}
-        <FutureSeason season={season} info={info} current={current} onGoCurrent={setSeason} />
+        <FutureSeason season={season} info={info} current={current} />
       </div>
     );
   }
@@ -49,7 +49,7 @@ export function WcView() {
       {pageHeader}
       {header}
       {me.data ? <StreakTile me={me.data} /> : <StatTileSkeleton label="Caricamento serie" />}
-      {!writable && <ReadOnlyNotice season={season} currentSeason={currentSeason} onGoCurrent={setSeason} />}
+      {!writable && <ReadOnlyNotice season={season} currentSeason={currentSeason} />}
       {create.created ? (
         <OutcomeCard
           created={create.created}

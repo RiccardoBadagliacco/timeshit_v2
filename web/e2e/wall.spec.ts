@@ -1,6 +1,7 @@
 import type { Page } from "@playwright/test";
 import { expect, test } from "./fixtures/test";
 import { meFor } from "./fixtures/data";
+import { chooseSeason } from "./fixtures/season";
 import { mockWallApi, WALL_2025, type WallMockOptions } from "./fixtures/wall";
 
 async function openWall(page: Page, season = 2026, options: WallMockOptions = {}) {
@@ -92,26 +93,16 @@ test("an icon key the client has not drawn yet falls back on the trophy", async 
   await expect(section.getByRole("article", { name: "Premio Nuovo" })).toBeVisible();
 });
 
-test("the season arrows move ?season= and ask for the wall of that season", async ({ page }) => {
+test("the season changes only from the header and asks for the wall of that season", async ({ page }) => {
   const { wall } = await openWall(page, 2026);
-  const previous = page.getByRole("button", { name: "Stagione precedente" });
-  const next = page.getByRole("button", { name: "Stagione successiva" });
-
   await expect(page.getByText("293 log", { exact: false })).toBeVisible();
-  await expect(next).toBeDisabled();
-  await expect(previous).toBeEnabled();
+  await expect(page.getByRole("button", { name: "Stagione precedente" })).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Stagione successiva" })).toHaveCount(0);
 
-  await previous.click();
+  await chooseSeason(page, 2025);
   await expect(page).toHaveURL(/\/wall\/\?season=2025$/);
   await expect(page.getByText("80 log · 12 kg · 3 giocatori", { exact: true })).toBeVisible();
-  await expect(page.getByRole("region", { name: "MVP della stagione" })).toHaveCount(0);
-  await expect(previous).toBeDisabled();
-  await expect(next).toBeEnabled();
   expect(wall.seasons).toEqual(["2026", "2025"]);
-
-  await next.click();
-  await expect(page).toHaveURL(/\/wall\/\?season=2026$/);
-  await expect(page.getByText("293 log", { exact: false })).toBeVisible();
 });
 
 test("a 404 shows the not-found screen and nothing about the wall", async ({ page }) => {
