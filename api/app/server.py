@@ -1,9 +1,11 @@
-"""One origin for everything: the static site and the API under /api.
+"""One origin for everything: the static site, the API under /api and, optionally, the bot.
 
     uvicorn app.server:create_server --factory
 
 `/api/*` reaches the API with the prefix removed (what Caddy does elsewhere), so its routes and
 OpenAPI contract stay prefix-free; every other path is the static export (`STATIC_DIR`).
+Run ONE worker: with RUN_BOT_IN_PROCESS each worker would start its own outbox dispatcher and
+scheduler. Both are safe to duplicate (SKIP LOCKED, advisory locks), but it is wasted work.
 """
 
 import logging
@@ -17,6 +19,7 @@ from starlette.responses import PlainTextResponse
 from starlette.routing import Mount
 from starlette.types import ASGIApp, Receive, Scope, Send
 
+from app.bot.runtime import run_in_process
 from app.main import ConfigError, create_app
 from app.security.headers import SecurityHeadersMiddleware
 from app.settings import Settings, get_settings
@@ -70,7 +73,11 @@ def create_server(settings: Settings | None = None) -> Starlette:
     @asynccontextmanager
     async def lifespan(_: Starlette) -> AsyncIterator[None]:
         async with api.router.lifespan_context(api):
-            yield
+            if not settings.RUN_BOT_IN_PROCESS:
+                yield
+                return
+            async with run_in_process(settings):
+                yield
 
     app = Starlette(routes=[Mount("/", app=SingleOrigin(api, site))], lifespan=lifespan)
     app.state.api = api

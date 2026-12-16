@@ -1,4 +1,5 @@
 import json
+from contextlib import asynccontextmanager
 from pathlib import Path
 from unittest.mock import AsyncMock
 
@@ -264,3 +265,58 @@ def test_a_missing_policies_file_stops_the_boot(export, tmp_path):
         create_server(
             settings(STATIC_DIR=str(export), STATIC_CSP_FILE=str(tmp_path / "missing.json"))
         )
+
+
+def bot_settings(**overrides: object) -> Settings:
+    base: dict[str, object] = {
+        "TELEGRAM_WEBHOOK_SECRET": "test-webhook-secret_0123456789",
+        "TELEGRAM_WEBHOOK_URL": "https://timeshit.example/api/telegram/webhook",
+        "RUN_BOT_IN_PROCESS": True,
+        "SCHEDULER_ENABLED": False,
+    }
+    return production(**(base | overrides))
+
+
+@pytest.fixture
+def started(monkeypatch):
+    calls: list[str] = []
+
+    @asynccontextmanager
+    async def fake_run_in_process(settings):
+        calls.append("start")
+        yield
+        calls.append("stop")
+
+    monkeypatch.setattr("app.server.run_in_process", fake_run_in_process)
+    return calls
+
+
+def test_the_bot_runs_for_exactly_as_long_as_the_server_does(started):
+    app = create_server(bot_settings())
+    assert started == []
+    with TestClient(app) as client:
+        assert started == ["start"]
+        assert client.get("/api/health").status_code == 200
+    assert started == ["start", "stop"]
+
+
+def test_the_bot_stays_off_unless_asked_for(started):
+    with TestClient(create_server(production())) as client:
+        assert client.get("/api/health").status_code == 200
+    assert started == []
+
+
+def test_the_api_cleanup_still_runs_after_the_bot_stopped(started, monkeypatch):
+    closed = AsyncMock(side_effect=lambda: started.append("api closed"))
+    monkeypatch.setattr(MapProxy, "aclose", closed)
+    with TestClient(create_server(bot_settings())):
+        pass
+    assert started == ["start", "stop", "api closed"]
+
+
+def test_an_unconfigured_bot_stops_the_boot_with_the_missing_names(monkeypatch):
+    from app.bot.runtime import ConfigurationError
+
+    with pytest.raises(ConfigurationError, match="TELEGRAM_WEBHOOK_SECRET"):
+        with TestClient(create_server(bot_settings(TELEGRAM_WEBHOOK_SECRET=None))):
+            pytest.fail("must not serve")

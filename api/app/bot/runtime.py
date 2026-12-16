@@ -1,6 +1,8 @@
 import asyncio
+import contextlib
 import logging
 import signal
+from collections.abc import AsyncIterator
 from dataclasses import dataclass
 from typing import Literal
 
@@ -91,21 +93,34 @@ async def _run_outbox_until_stopped(outbox: OutboxDispatcher) -> None:
     await outbox.run_forever(stop)
 
 
-async def run(mode: Mode, settings: Settings) -> None:
-    config = load_config(settings)
-    if mode == "webhook" and (
-        settings.TELEGRAM_WEBHOOK_SECRET is None or settings.TELEGRAM_WEBHOOK_URL is None
-    ):
+def _require_webhook_settings(settings: Settings) -> None:
+    if settings.TELEGRAM_WEBHOOK_SECRET is None or settings.TELEGRAM_WEBHOOK_URL is None:
         raise ConfigurationError(
             "missing required settings: TELEGRAM_WEBHOOK_SECRET, TELEGRAM_WEBHOOK_URL"
         )
-    bot = make_bot(config.token)
-    outbox = _outbox(bot, config, settings)
+
+
+@contextlib.asynccontextmanager
+async def _scheduler_and_session(bot: Bot, settings: Settings) -> AsyncIterator[None]:
     scheduler = build_scheduler(get_sessionmaker()) if settings.SCHEDULER_ENABLED else None
     try:
         if scheduler is not None:
             scheduler.start()
             logger.info("scheduler started")
+        yield
+    finally:
+        if scheduler is not None:
+            scheduler.shutdown(wait=False)
+        await bot.session.close()
+
+
+async def run(mode: Mode, settings: Settings) -> None:
+    config = load_config(settings)
+    if mode == "webhook":
+        _require_webhook_settings(settings)
+    bot = make_bot(config.token)
+    outbox = _outbox(bot, config, settings)
+    async with _scheduler_and_session(bot, settings):
         if mode == "dispatch":
             logger.info("outbox dispatcher started")
             await _run_outbox_until_stopped(outbox)
@@ -113,13 +128,32 @@ async def run(mode: Mode, settings: Settings) -> None:
             await _run_webhook(bot, settings, outbox)
         else:
             await _run_polling(bot, config, settings, outbox)
-    finally:
-        if scheduler is not None:
-            scheduler.shutdown(wait=False)
-        await bot.session.close()
 
 
-async def _run_webhook(bot: Bot, settings: Settings, outbox: OutboxDispatcher) -> None:
+@contextlib.asynccontextmanager
+async def run_in_process(settings: Settings) -> AsyncIterator[None]:
+    """The webhook bot, its outbox dispatcher and the scheduler, for as long as the caller lives.
+
+    Meant for the API's own lifespan: uvicorn owns SIGINT/SIGTERM, so no signal handler is
+    installed here and leaving the context is what stops everything.
+    """
+    config = load_config(settings)
+    _require_webhook_settings(settings)
+    bot = make_bot(config.token)
+    outbox = _outbox(bot, config, settings)
+    async with _scheduler_and_session(bot, settings):
+        await _register_webhook(bot, settings)
+        stop = asyncio.Event()
+        task = asyncio.create_task(outbox.run_forever(stop))
+        logger.info("webhook registered, outbox dispatcher started")
+        try:
+            yield
+        finally:
+            stop.set()
+            await task
+
+
+async def _register_webhook(bot: Bot, settings: Settings) -> None:
     assert settings.TELEGRAM_WEBHOOK_SECRET is not None and settings.TELEGRAM_WEBHOOK_URL
     await bot.set_webhook(
         settings.TELEGRAM_WEBHOOK_URL,
@@ -127,6 +161,10 @@ async def _run_webhook(bot: Bot, settings: Settings, outbox: OutboxDispatcher) -
         allowed_updates=UPDATE_TYPES,
         max_connections=10,
     )
+
+
+async def _run_webhook(bot: Bot, settings: Settings, outbox: OutboxDispatcher) -> None:
+    await _register_webhook(bot, settings)
     logger.info("webhook registered, outbox dispatcher started")
     await _run_outbox_until_stopped(outbox)
 
