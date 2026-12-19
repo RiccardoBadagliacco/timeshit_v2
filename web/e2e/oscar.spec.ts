@@ -75,10 +75,16 @@ test("the regia presents, reveals and closes, and warns when no TV is connected"
   await expect(nominees).toHaveCount(3);
   await expect(nominees.first()).toContainText("In sala");
   await expect(nominees.nth(1)).toContainText("Senza camera");
-  await page.getByRole("button", { name: "Rivela il vincitore" }).click();
+  await expect(page.getByRole("button", { name: "Gira la lettera" })).toHaveCount(0);
+  await page.getByRole("button", { name: "Apri la busta" }).click();
+  await expect.poll(() => oscar.sent).toContainEqual({ type: "open" });
+  expect(oscar.sent).not.toContainEqual({ type: "reveal" });
+
+  oscar.push(showState("envelope", PODIUM_NOMINEES, 3));
+  await page.getByRole("button", { name: "Gira la lettera" }).click();
   await expect.poll(() => oscar.sent).toContainEqual({ type: "reveal" });
 
-  oscar.push(showState("winner", PODIUM_NOMINEES, 3));
+  oscar.push(showState("winner", PODIUM_NOMINEES, 4));
   await expect(page.getByText("Vincitore: Riccardo", { exact: true })).toBeVisible();
   await expect(page.getByRole("button", { name: /Trono d'Oro/ })).toContainText("Già svelato");
   await page.getByRole("button", { name: "Chiudi" }).click();
@@ -113,7 +119,13 @@ test.describe("the TV", () => {
     for (const name of ["Riccardo", "Martina", "Luca"]) await expect(page.getByText(name, { exact: true })).toBeVisible();
     for (const spoiler of ["Vincitore", "Classifica", "504", "489"]) await expect(page.getByText(spoiler)).toHaveCount(0);
 
-    oscar.push(showState("winner", PODIUM_NOMINEES, 2));
+    // The letter comes out face down and stays so until the regia turns it.
+    oscar.push(showState("envelope", HIDDEN_NOMINEES, 2));
+    await expect(page.getByText("E il premio va a…")).toBeVisible();
+    await page.waitForTimeout(9_000);
+    for (const spoiler of ["Vincitore", "Classifica", "504"]) await expect(page.getByText(spoiler)).toHaveCount(0);
+
+    oscar.push(showState("winner", PODIUM_NOMINEES, 3));
     // The envelope takes its time: the result is not there yet.
     await expect(page.getByText("E il premio va a…")).toBeVisible();
     await expect(page.getByText("Classifica")).toHaveCount(0);

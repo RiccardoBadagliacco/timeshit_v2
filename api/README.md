@@ -39,6 +39,7 @@ Tre pagine statiche (`/oscar/cam/`, `/oscar/regia/`, `/oscar/tv/`, senza CTA nel
 - **Premio in scena**: la regia manda `{"type":"present","season":2026,"award":"trono_oro"}` (i codici sono quelli di `GET /wall`); il server calcola
   solo quel premio con lo stesso codice del Wall (`awards.service.rank_award`, in un thread, con una sessione DB sua che chiude subito), mescola i candidati una volta
   e manda lo `State` a regia e tv. Fino a `reveal` la tv riceve `rank`, `display` e `winner` a `null`/`false`: sul suo canale non c'e' niente da spoilerare.
+  Poi due comandi separati: `open` apre la busta (scena `envelope`, lettera coperta con il solo nome del premio) e `reveal` la gira (scena `winner`).
   Ex aequo: tutti i primi a pari merito vincono. Se arriva un altro comando mentre `present` calcola, vince il comando piu' recente.
 - **Un solo processo**: stato e ticket sono in memoria, quindi `--workers 1` (gia' cosi'). Un riavvio riporta tutto a `idle`.
 - **Codice**: `hub.py` e' la macchina a stati pura e sincrona (chi e' connesso, scena, cosa va a chi; ogni connessione ha una coda in uscita limitata e

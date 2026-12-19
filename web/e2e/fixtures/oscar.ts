@@ -83,7 +83,7 @@ export function nominee(userId: number, name: string, result?: { rank: 1 | 2 | 3
   return { user_id: userId, name, photo_url: null, display: result?.display ?? null, rank: result?.rank ?? null, winner: result?.winner ?? false };
 }
 
-export function showState(scene: "nominees" | "winner", nominees: NomineeData[], seq = 1) {
+export function showState(scene: "nominees" | "envelope" | "winner", nominees: NomineeData[], seq = 1) {
   return {
     type: "state",
     state: {

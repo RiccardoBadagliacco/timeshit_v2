@@ -19,7 +19,7 @@ function isTheme(value: unknown): value is OscarTheme {
 }
 
 function isScene(value: unknown): value is Scene {
-  return value === "idle" || value === "nominees" || value === "winner" || value === "live";
+  return value === "idle" || value === "nominees" || value === "envelope" || value === "winner" || value === "live";
 }
 
 function textOf(value: unknown): string | null {
@@ -58,7 +58,7 @@ export function parseState(raw: unknown): ShowState | null {
   if (!isRecord(raw) || !isScene(raw.scene)) return null;
   const show = raw.show === null || raw.show === undefined ? null : parseShow(raw.show);
   // A nominees/winner scene without its show is unusable; anything else is just idle for the screen.
-  if ((raw.scene === "nominees" || raw.scene === "winner") && show === null) return null;
+  if ((raw.scene === "nominees" || raw.scene === "envelope" || raw.scene === "winner") && show === null) return null;
   return {
     seq: typeof raw.seq === "number" ? raw.seq : 0,
     scene: raw.scene,

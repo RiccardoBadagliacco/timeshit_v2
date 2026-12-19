@@ -10,20 +10,16 @@ import { OSCAR_ICON_PATHS } from "../lib/ornaments";
 import { winnersLabel, winnersOf } from "../lib/showView";
 import type { CamInfo, Nominee, ShowState } from "../types";
 
-// The reveal button sits where the "Presenta" button was: without this pause a double tap on "Presenta" would reveal the winner.
-const REVEAL_ARMING_MS = 1500;
+// Each step's button takes the place of the previous one: without this pause a double click would skip a step, up to the winner.
+const STEP_ARMING_MS = 1500;
 
-function useArmed(active: boolean, delayMs: number): boolean {
-  const [armed, setArmed] = useState(false);
+function useArmed(step: string, delayMs: number): boolean {
+  const [armed, setArmed] = useState<string | null>(null);
   useEffect(() => {
-    if (!active) {
-      setArmed(false);
-      return;
-    }
-    const timer = window.setTimeout(() => setArmed(true), delayMs);
+    const timer = window.setTimeout(() => setArmed(step), delayMs);
     return () => window.clearTimeout(timer);
-  }, [active, delayMs]);
-  return active && armed;
+  }, [step, delayMs]);
+  return armed === step;
 }
 
 interface NomineeRowProps {
@@ -57,14 +53,15 @@ interface RegiaControlProps {
   selectedTitle: string | null;
   online: boolean;
   onPresent: () => void;
+  onOpen: () => void;
   onReveal: () => void;
   onClear: () => void;
 }
 
-export function RegiaControl({ state, cams, selectedTitle, online, onPresent, onReveal, onClear }: RegiaControlProps) {
+export function RegiaControl({ state, cams, selectedTitle, online, onPresent, onOpen, onReveal, onClear }: RegiaControlProps) {
   const scene = state?.scene ?? "idle";
   const show = state?.show ?? null;
-  const armed = useArmed(scene === "nominees", REVEAL_ARMING_MS);
+  const armed = useArmed(scene, STEP_ARMING_MS);
   const camUsers = new Set(cams.map((cam) => cam.user_id));
   const liveCam = scene === "live" ? cams.find((cam) => cam.id === state?.cam) : undefined;
   const winners = show ? winnersOf(show) : [];
@@ -86,7 +83,7 @@ export function RegiaControl({ state, cams, selectedTitle, online, onPresent, on
         </>
       )}
 
-      {(scene === "nominees" || scene === "winner") && show && (
+      {(scene === "nominees" || scene === "envelope" || scene === "winner") && show && (
         <>
           <div className="flex flex-col gap-1">
             <p className="m-0 font-display text-title leading-tight">{show.title}</p>
@@ -100,17 +97,28 @@ export function RegiaControl({ state, cams, selectedTitle, online, onPresent, on
               <NomineeRow key={nominee.user_id} nominee={nominee} hasCam={camUsers.has(nominee.user_id)} />
             ))}
           </ul>
-          {scene === "nominees" && (
+          {(scene === "nominees" || scene === "envelope") && (
             <div className="mt-4 flex flex-col gap-3 border-t-2 border-dashed border-line pt-4">
-              <button
-                type="button"
-                onClick={onReveal}
-                disabled={!online || !armed}
-                className="press press-drop-3 inline-flex min-h-16 w-full cursor-pointer items-center justify-center gap-2 rounded-tile border-3 border-ink bg-danger px-4 font-display text-title text-ink shadow-danger disabled:cursor-not-allowed disabled:opacity-60"
-              >
-                <Icon path={OSCAR_ICON_PATHS.envelope} size={24} />
-                Rivela il vincitore
-              </button>
+              <p className="m-0 text-caption text-mute">
+                {scene === "nominees"
+                  ? "La busta si apre e la lettera esce coperta: si legge solo il nome del premio."
+                  : "La lettera è fuori, coperta. Girala quando vuoi: compare il vincitore."}
+              </p>
+              {scene === "nominees" ? (
+                <Button onClick={onOpen} disabled={!online || !armed} className="min-h-16 text-title">
+                  <Icon path={OSCAR_ICON_PATHS.envelope} size={24} />
+                  Apri la busta
+                </Button>
+              ) : (
+                <button
+                  type="button"
+                  onClick={onReveal}
+                  disabled={!online || !armed}
+                  className="press press-drop-3 inline-flex min-h-16 w-full cursor-pointer items-center justify-center gap-2 rounded-tile border-3 border-ink bg-danger px-4 font-display text-title text-ink shadow-danger disabled:cursor-not-allowed disabled:opacity-60"
+                >
+                  Gira la lettera
+                </button>
+              )}
               <Button variant="outline" onClick={onClear} disabled={!online}>
                 Chiudi
               </Button>

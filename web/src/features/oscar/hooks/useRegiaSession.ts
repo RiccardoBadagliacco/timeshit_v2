@@ -43,6 +43,7 @@ function reduce(data: RegiaData, action: Action): RegiaData {
 export interface RegiaSession extends RegiaData {
   connection: OscarConnection;
   present: (season: number, award: string) => void;
+  openEnvelope: () => void;
   reveal: () => void;
   clear: () => void;
   goLive: (cam: ConnId) => void;
@@ -67,6 +68,9 @@ export function useRegiaSession(): RegiaSession {
     },
     [send],
   );
+  const openEnvelope = useCallback(() => {
+    send({ type: "open" });
+  }, [send]);
   const reveal = useCallback(() => {
     send({ type: "reveal" });
   }, [send]);
@@ -83,5 +87,5 @@ export function useRegiaSession(): RegiaSession {
     [send],
   );
 
-  return { ...data, connection, present, reveal, clear, goLive, setTheme };
+  return { ...data, connection, present, openEnvelope, reveal, clear, goLive, setTheme };
 }

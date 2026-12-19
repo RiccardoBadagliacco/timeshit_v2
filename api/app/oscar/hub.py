@@ -17,7 +17,8 @@ from typing import Literal
 from app.security.rate_limit import TokenBucketLimiter
 
 Role = Literal["cam", "regia", "tv"]
-Scene = Literal["idle", "nominees", "winner", "live"]
+# "envelope": the letter is out, face down (only the award on it); "winner": it has been turned.
+Scene = Literal["idle", "nominees", "envelope", "winner", "live"]
 
 MAX_CAMS = 30
 MAX_TVS = 3
@@ -283,8 +284,13 @@ class Hub:
             if isinstance(season, int) and not isinstance(season, bool) and code:
                 self._epoch += 1
                 return PresentRequest(self._epoch, peer.id, season, code)
-        elif kind == "reveal":
+        elif kind == "open":
             if self.scene == "nominees":
+                self._epoch += 1
+                self._set_scene("envelope", show=self.show)
+                self._broadcast_state()
+        elif kind == "reveal":
+            if self.scene in ("nominees", "envelope"):
                 self._epoch += 1
                 self._reveal()
         elif kind == "clear":
@@ -388,7 +394,7 @@ class Hub:
         mine = [n for n in self.show.nominees if n.user_id == cam.user_id]
         if not mine:
             return
-        if self.scene == "nominees":
+        if self.scene in ("nominees", "envelope"):
             cam.send({"type": "cue", "kind": "nominee", "category": self.show.title})
             self._cued.add(cam.id)
         elif self.scene == "winner" and any(n.winner for n in mine):

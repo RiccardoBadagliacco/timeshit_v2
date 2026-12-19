@@ -528,6 +528,35 @@ def test_reveal_only_works_from_nominees(room):
     assert room.hub.seq == seq
 
 
+def test_open_takes_the_letter_out_without_spoiling_it_and_reveal_turns_it(room):
+    regia, tv = room.join("regia"), room.join("tv")
+    ann = room.cam(1, "Ann")
+    room.send(regia, type="open")
+    assert room.hub.scene == "idle"
+    room.present(regia)
+    read(tv), read(ann)
+    room.send(regia, type="open")
+    raw = "".join(tv.drain())
+    assert '"scene":"envelope"' in raw
+    assert '"rank":1' not in raw and '"winner":true' not in raw and '"99"' not in raw
+    assert read(ann) == []
+    seq = room.hub.seq
+    room.send(regia, type="open")
+    assert room.hub.seq == seq
+    late = room.cam(2, "Bea")
+    assert {"type": "cue", "kind": "nominee", "category": room.hub.show.title} in read(late)
+    room.send(regia, type="reveal")
+    assert room.hub.scene == "winner"
+
+
+def test_only_the_regia_can_open(room):
+    regia, tv, cam = room.join("regia"), room.join("tv"), room.cam(1)
+    room.present(regia)
+    for peer in (tv, cam):
+        room.send(peer, type="open")
+    assert room.hub.scene == "nominees"
+
+
 def test_clear_goes_idle_from_anywhere_and_tvs_see_it(room):
     regia, tv = room.join("regia"), room.join("tv")
     room.present(regia)

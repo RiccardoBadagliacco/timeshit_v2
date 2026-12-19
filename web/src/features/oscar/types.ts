@@ -13,7 +13,7 @@ export interface CamInfo {
   name: string;
 }
 
-export type Scene = "idle" | "nominees" | "winner" | "live";
+export type Scene = "idle" | "nominees" | "envelope" | "winner" | "live";
 
 /** `rank`, `display` and `winner` are null/false on the TV until the scene is "winner": never assume them. */
 export interface Nominee {
@@ -62,6 +62,7 @@ export type ClientMessage =
   | { type: "hello"; ticket: string }
   | { type: SignalKind; to: ConnId; data: unknown }
   | { type: "present"; season: number; award: string }
+  | { type: "open" }
   | { type: "reveal" }
   | { type: "clear" }
   | { type: "live"; cam: ConnId }

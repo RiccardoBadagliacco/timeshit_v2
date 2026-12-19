@@ -198,6 +198,7 @@ export function RegiaView() {
             selectedTitle={picked?.title ?? null}
             online={online}
             onPresent={() => picked && session.present(picked.season, picked.code)}
+            onOpen={session.openEnvelope}
             onReveal={session.reveal}
             onClear={session.clear}
           />

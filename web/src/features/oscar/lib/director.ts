@@ -6,7 +6,7 @@ const CURTAIN_DELAY_MS = 400;
 const INTRO_MS = 5200;
 const SOLO_MS = 3000;
 const SOLO_SHORT_MS = 2200;
-const GRID_MS = 3200;
+const GRID_PAINT_MS = 80;
 const ENVELOPE_APPEARS_MS = 2000;
 const DRUMROLL_MS = 3400;
 const PAPER_MS = 900;
@@ -15,6 +15,7 @@ const FLIP_MS = 2300;
 const OUTCOME_MS = 2600;
 
 type Show = NonNullable<ShowState["show"]>;
+type ShowScene = "nominees" | "envelope" | "winner";
 
 interface Waiter {
   timer: number;
@@ -29,7 +30,8 @@ interface DirectorDeps {
 // Turns the server's state into the TV's choreography. The server state is the only input:
 //  - a state seen live plays the scene (curtains, intro, solo shots, grid, envelope; or card flip and winner);
 //  - the first state after a join or a reconnect lands on the scene's final layout, without replaying it;
-//  - the nominees end on the card out of its envelope, face down (award name on its back): it waits for the regia;
+//  - the nominees end on their grid, which waits for the regia;
+//  - "envelope" opens it: the card comes out face down (only the award on it) and waits again;
 //  - a reveal that arrives before that cuts straight to the card, then flips it.
 export class ShowDirector {
   private view: TvView | null = null;
@@ -48,6 +50,9 @@ export class ShowDirector {
         break;
       case "nominees":
         if (state.show) this.nominees(state.show, fresh);
+        break;
+      case "envelope":
+        if (state.show) this.envelope(state.show, fresh);
         break;
       case "winner":
         if (state.show) this.winner(state.show, fresh);
@@ -99,11 +104,11 @@ export class ShowDirector {
     this.set({ kind: "live", cam });
   }
 
-  private showView(show: Show, scene: "nominees" | "winner", step: TvStep, open = true, instant = false): TvView {
+  private showView(show: Show, scene: ShowScene, step: TvStep, open = true, instant = false): TvView {
     return { kind: "show", show, scene, curtainsOpen: open, step, instant };
   }
 
-  private current(show: Show): { scene: "nominees" | "winner" } | null {
+  private current(show: Show): { scene: ShowScene } | null {
     const view = this.view;
     return view?.kind === "show" && showKey(view.show) === showKey(show) ? { scene: view.scene } : null;
   }
@@ -114,10 +119,22 @@ export class ShowDirector {
     this.cancel();
     if (fresh) {
       this.deps.audio.end();
-      this.set(this.showView(show, "nominees", { kind: "grid", reveal: true, envelope: "out", decided: false }, true, true));
+      this.set(this.showView(show, "nominees", { kind: "grid", reveal: false, envelope: "closed", decided: false }, true, true));
       return;
     }
     void this.playNominees(show);
+  }
+
+  private envelope(show: Show, fresh: boolean): void {
+    const known = this.current(show);
+    if (known?.scene === "envelope") return;
+    this.cancel();
+    if (fresh || known === null) {
+      this.deps.audio.end();
+      this.set(this.showView(show, "envelope", { kind: "grid", reveal: true, envelope: "out", decided: false }, true, true));
+      return;
+    }
+    void this.playEnvelope(show);
   }
 
   private winner(show: Show, fresh: boolean): void {
@@ -154,9 +171,17 @@ export class ShowDirector {
       audio.chime();
       if (!(await this.wait(soloMs))) return;
     }
-    const grid = (envelope: EnvelopeStage, reveal: boolean): TvView => this.showView(show, "nominees", { kind: "grid", reveal, envelope, decided: false });
-    this.set(grid("closed", false));
-    if (!(await this.wait(GRID_MS))) return;
+    this.set(this.showView(show, "nominees", { kind: "grid", reveal: false, envelope: "closed", decided: false }));
+  }
+
+  private async playEnvelope(show: Show): Promise<void> {
+    const { audio } = this.deps;
+    const grid = (envelope: EnvelopeStage, reveal: boolean, instant = false): TvView =>
+      this.showView(show, "envelope", { kind: "grid", reveal, envelope, decided: false }, true, instant);
+    audio.begin();
+    // The grid at rest first (at once if the intro or the solos were still on), so the envelope arrives through its transitions.
+    this.set(grid("closed", false, true));
+    if (!(await this.wait(GRID_PAINT_MS))) return;
     this.set(grid("closed", true));
     if (!(await this.wait(ENVELOPE_APPEARS_MS))) return;
     this.set(grid("shake", true));

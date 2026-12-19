@@ -16,7 +16,7 @@ export type TvView =
       kind: "show";
       show: ShowInfo;
       /** "winner" once the server has revealed: the envelope sequence and the final layout both carry it. */
-      scene: "nominees" | "winner";
+      scene: "nominees" | "envelope" | "winner";
       curtainsOpen: boolean;
       step: TvStep;
       /** Mounted straight in its final layout (a join or a reconnect): no entrance animation. */
