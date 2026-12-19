@@ -368,6 +368,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/oscar/ticket": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Create Ticket */
+        post: operations["create_ticket_oscar_ticket_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/reminders": {
         parameters: {
             query?: never;
@@ -1685,6 +1702,25 @@ export interface components {
             /** Title */
             title: string;
         };
+        /** TicketIn */
+        TicketIn: {
+            /**
+             * Role
+             * @description cam: any member; regia and tv: admins only.
+             * @enum {string}
+             */
+            role: "cam" | "regia" | "tv";
+        };
+        /** TicketOut */
+        TicketOut: {
+            /** Expires In S */
+            expires_in_s: number;
+            /**
+             * Ticket
+             * @description Single use, never put it in a URL: send it as the first WebSocket message.
+             */
+            ticket: string;
+        };
         /**
          * TopTrophyOut
          * @description The caller's rarest unlock of the season.
@@ -2537,6 +2573,53 @@ export interface operations {
                         [key: string]: unknown;
                     };
                 };
+            };
+        };
+    };
+    create_ticket_oscar_ticket_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TicketIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TicketOut"];
+                };
+            };
+            /** @description regia and tv are for admins: anyone else sees an unknown route */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Too many writes, or too many tickets waiting: see Retry-After */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
         };
     };
