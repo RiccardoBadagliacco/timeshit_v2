@@ -20,7 +20,7 @@ interface AwardRowProps {
 
 function AwardRow({ award, selected, revealed, onSelect }: AwardRowProps) {
   return (
-    <li>
+    <li className="flex">
       <button
         type="button"
         aria-pressed={selected}
@@ -80,7 +80,7 @@ function CategoryBlock({ category, season, selected, revealed, onSelect }: {
         <WallIcon icon={category.icon} size={20} />
         {category.title}
       </h3>
-      <ul className="m-0 flex list-none flex-col gap-2 p-0">
+      <ul className="m-0 grid list-none gap-2 p-0 sm:grid-cols-2 lg:gap-3 xl:grid-cols-3">
         {category.awards.map((award) => {
           const key = awardKey(season, award.code);
           return <AwardRow key={award.code} award={award} selected={selected === key} revealed={revealed.has(key)} onSelect={() => onSelect(award)} />;
@@ -118,7 +118,7 @@ export function RegiaAwards({ wall, loading, failed, empty, season, selected, re
     );
   }
   return (
-    <div className="flex flex-col gap-4">
+    <div className="flex flex-col gap-4 lg:gap-6">
       {wall.categories.map((category) => (
         <CategoryBlock key={category.code} category={category} season={season} selected={selected} revealed={revealed} onSelect={onSelect} />
       ))}

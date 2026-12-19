@@ -95,7 +95,9 @@ export function GridPhase({ show, cams, streams, animate: live, step }: GridPhas
     return () => window.removeEventListener("resize", apply);
   }, [count]);
 
-  const open = step.envelope === "open" || step.envelope === "out";
+  const flipped = step.envelope === "flipped";
+  const out = step.envelope === "out" || flipped;
+  const open = step.envelope === "open" || out;
   return (
     <div className={phaseClass(animate, css.gridPhase, step.reveal && css.revealed)}>
       <div className={css.head}>
@@ -104,11 +106,17 @@ export function GridPhase({ show, cams, streams, animate: live, step }: GridPhas
       </div>
       <div className={css.envWrap}>
         <div className={css.q}>E il premio va a…</div>
-        <div className={cn(css.env, step.envelope === "shake" && css.shake, open && css.envOpen, step.envelope === "out" && css.envOut)}>
+        <div className={cn(css.env, step.envelope === "shake" && css.shake, open && css.envOpen, out && css.envOut, flipped && css.envFlipped)}>
           <div className={css.envBack} />
           <div className={css.envCard}>
-            <div className={css.ck}>{show.title}</div>
-            <div className={cn(css.cn, cardName.length > 18 && css.cnLong)}>{cardName}</div>
+            <div className={cn(css.cardFace, css.cardBack)}>
+              <div className={css.cardAward}>{show.title}</div>
+              <Gem />
+            </div>
+            <div className={cn(css.cardFace, css.cardFront)}>
+              <div className={css.ck}>{show.title}</div>
+              <div className={cn(css.cn, cardName.length > 18 && css.cnLong)}>{cardName}</div>
+            </div>
           </div>
           <div className={css.envFront} />
           <div className={css.flap} />

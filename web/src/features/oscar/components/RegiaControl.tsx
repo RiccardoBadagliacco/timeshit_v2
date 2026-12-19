@@ -77,7 +77,7 @@ export function RegiaControl({ state, cams, selectedTitle, online, onPresent, on
         <>
           <p className="m-0 text-lead font-black">{selectedTitle ?? "Nessun premio scelto"}</p>
           <p className="m-0 text-caption text-mute">
-            {selectedTitle ? "Sul TV compaiono le tende e i candidati, uno alla volta." : "Scegli un premio dalla lista qui sotto."}
+            {selectedTitle ? "Sul TV compaiono le tende e i candidati, uno alla volta." : "Scegli un premio dalla lista."}
           </p>
           <Button onClick={onPresent} disabled={!online || selectedTitle === null} className="min-h-14 text-title">
             <Icon path={OSCAR_ICON_PATHS.play} size={22} />

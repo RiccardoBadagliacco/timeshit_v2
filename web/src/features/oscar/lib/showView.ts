@@ -1,6 +1,6 @@
 import type { ConnId, Nominee, ShowInfo } from "../types";
 
-export type EnvelopeStage = "closed" | "shake" | "open" | "out";
+export type EnvelopeStage = "closed" | "shake" | "open" | "out" | "flipped";
 
 export type TvStep =
   | { kind: "intro" }

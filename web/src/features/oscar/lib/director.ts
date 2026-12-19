@@ -1,16 +1,18 @@
 import type { ShowState } from "../types";
 import type { ShowAudio } from "./showAudio";
-import { showKey, winnersOf, type TvStep, type TvView } from "./showView";
+import { showKey, winnersOf, type EnvelopeStage, type TvStep, type TvView } from "./showView";
 
 const CURTAIN_DELAY_MS = 400;
 const INTRO_MS = 5200;
 const SOLO_MS = 3000;
 const SOLO_SHORT_MS = 2200;
-const GRID_PAINT_MS = 80;
+const GRID_MS = 3200;
 const ENVELOPE_APPEARS_MS = 2000;
 const DRUMROLL_MS = 3400;
 const PAPER_MS = 900;
-const OUTCOME_MS = 2200;
+const CARD_OUT_MS = 1400;
+const FLIP_MS = 1000;
+const OUTCOME_MS = 2600;
 
 type Show = NonNullable<ShowState["show"]>;
 
@@ -25,9 +27,10 @@ interface DirectorDeps {
 }
 
 // Turns the server's state into the TV's choreography. The server state is the only input:
-//  - a state seen live plays the scene (curtains, intro, solo shots, grid; or envelope and winner);
+//  - a state seen live plays the scene (curtains, intro, solo shots, grid, envelope; or card flip and winner);
 //  - the first state after a join or a reconnect lands on the scene's final layout, without replaying it;
-//  - a reveal that arrives while the intro or the solos are still playing cuts straight to the envelope.
+//  - the nominees end on the card out of its envelope, face down (award name on its back): it waits for the regia;
+//  - a reveal that arrives before that cuts straight to the card, then flips it.
 export class ShowDirector {
   private view: TvView | null = null;
   private readonly waiters = new Set<Waiter>();
@@ -111,7 +114,7 @@ export class ShowDirector {
     this.cancel();
     if (fresh) {
       this.deps.audio.end();
-      this.set(this.showView(show, "nominees", { kind: "grid", reveal: false, envelope: "closed", decided: false }, true, true));
+      this.set(this.showView(show, "nominees", { kind: "grid", reveal: true, envelope: "out", decided: false }, true, true));
       return;
     }
     void this.playNominees(show);
@@ -151,17 +154,9 @@ export class ShowDirector {
       audio.chime();
       if (!(await this.wait(soloMs))) return;
     }
-    this.set(this.showView(show, "nominees", { kind: "grid", reveal: false, envelope: "closed", decided: false }));
-  }
-
-  private async playReveal(show: Show): Promise<void> {
-    const { audio } = this.deps;
-    const grid = (envelope: "closed" | "shake" | "open" | "out", reveal: boolean, decided = false): TvView =>
-      this.showView(show, "winner", { kind: "grid", reveal, envelope, decided });
-    audio.begin();
-    // The grid at rest first (instantly if the intro or the solos were still on), so the envelope arrives through its transitions.
-    this.set(this.showView(show, "winner", { kind: "grid", reveal: false, envelope: "closed", decided: false }, true, true));
-    if (!(await this.wait(GRID_PAINT_MS))) return;
+    const grid = (envelope: EnvelopeStage, reveal: boolean): TvView => this.showView(show, "nominees", { kind: "grid", reveal, envelope, decided: false });
+    this.set(grid("closed", false));
+    if (!(await this.wait(GRID_MS))) return;
     this.set(grid("closed", true));
     if (!(await this.wait(ENVELOPE_APPEARS_MS))) return;
     this.set(grid("shake", true));
@@ -170,7 +165,23 @@ export class ShowDirector {
     this.set(grid("open", true));
     audio.paper();
     if (!(await this.wait(PAPER_MS))) return;
-    this.set(grid("out", true, true));
+    this.set(grid("out", true));
+  }
+
+  private async playReveal(show: Show): Promise<void> {
+    const { audio } = this.deps;
+    const grid = (envelope: EnvelopeStage, decided = false): TvView => this.showView(show, "winner", { kind: "grid", reveal: true, envelope, decided });
+    const waiting = this.view?.kind === "show" && this.view.step.kind === "grid" && this.view.step.envelope === "out";
+    if (!waiting) audio.end();
+    audio.begin();
+    if (!waiting) {
+      this.set(this.showView(show, "winner", { kind: "grid", reveal: true, envelope: "out", decided: false }, true, true));
+      if (!(await this.wait(CARD_OUT_MS))) return;
+    }
+    this.set(grid("flipped"));
+    audio.paper();
+    if (!(await this.wait(FLIP_MS))) return;
+    this.set(grid("flipped", true));
     if (!(await this.wait(OUTCOME_MS))) return;
     this.set(this.showView(show, "winner", { kind: "winner" }));
     audio.hit();
