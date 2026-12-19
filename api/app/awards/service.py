@@ -1,3 +1,5 @@
+from dataclasses import dataclass
+
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
@@ -50,19 +52,47 @@ def _floor(award: AwardDef, awards: SeasonAwards) -> int:
     return max(award.min_logs, awards.min_logs_rates if award.rate_floor else 0)
 
 
+def _logs(session: Session, season: Season) -> dict[int, int]:
+    return {u: int(v.value) for u, v in logs_by_user(session, season).items()}
+
+
+def _rank(
+    session: Session, season: Season, awards: SeasonAwards, award: AwardDef, logs: dict[int, int]
+) -> list[Place]:
+    values = award.metric(session, season)
+    return rank_podium(values, direction=award.direction, logs=logs, min_logs=_floor(award, awards))
+
+
+@dataclass(frozen=True, slots=True)
+class RankedAward:
+    award: AwardDef
+    podium: list[Place]
+    players: dict[int, PlayerOut]
+
+
+def rank_award(
+    session: Session, season: Season, awards: SeasonAwards, code: str
+) -> RankedAward | None:
+    """One award of the season's set, ranked as the Wall does it; None if the set lacks it."""
+    for category in awards.categories:
+        for ref in category.awards:
+            award = resolve(ref)
+            if award.code == code:
+                podium = _rank(session, season, awards, award, _logs(session, season))
+                ids = {u for place in podium for u, _ in place.entries}
+                return RankedAward(award, podium, _players_by_id(session, ids))
+    return None
+
+
 def build_wall(
     session: Session, season: Season, awards: SeasonAwards, seasons: list[int]
 ) -> WallOut:
-    logs = {u: int(v.value) for u, v in logs_by_user(session, season).items()}
+    logs = _logs(session, season)
     ranked: list[tuple[AwardDef, list[Place]]] = []
     for category in awards.categories:
         for ref in category.awards:
             award = resolve(ref)
-            values = award.metric(session, season)
-            podium = rank_podium(
-                values, direction=award.direction, logs=logs, min_logs=_floor(award, awards)
-            )
-            ranked.append((award, podium))
+            ranked.append((award, _rank(session, season, awards, award, logs)))
 
     mvp = pick_mvp((podium for _, podium in ranked), logs)
     on_wall = {u for _, podium in ranked for place in podium for u, _ in place.entries}
