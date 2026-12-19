@@ -18,6 +18,7 @@ from starlette.applications import Starlette
 from starlette.responses import PlainTextResponse
 from starlette.routing import Mount
 from starlette.types import ASGIApp, Receive, Scope, Send
+from starlette.websockets import WebSocketClose
 
 from app.bot.runtime import run_in_process
 from app.main import ConfigError, create_app
@@ -45,6 +46,9 @@ class SingleOrigin:
                 "raw_path": scope.get("raw_path", b"")[len(API_PREFIX) :] or b"/",
             }
             await self.api(scope, receive, send)
+        elif scope["type"] == "websocket":
+            # The site is plain HTTP: a socket anywhere else is refused, not handed to StaticFiles.
+            await WebSocketClose(code=1008)(scope, receive, send)
         else:
             await self.site(scope, receive, send)
 

@@ -3199,6 +3199,45 @@
         "title": "TargetOut",
         "type": "object"
       },
+      "TicketIn": {
+        "additionalProperties": false,
+        "properties": {
+          "role": {
+            "description": "cam: any member; regia and tv: admins only.",
+            "enum": [
+              "cam",
+              "regia",
+              "tv"
+            ],
+            "title": "Role",
+            "type": "string"
+          }
+        },
+        "required": [
+          "role"
+        ],
+        "title": "TicketIn",
+        "type": "object"
+      },
+      "TicketOut": {
+        "properties": {
+          "expires_in_s": {
+            "title": "Expires In S",
+            "type": "integer"
+          },
+          "ticket": {
+            "description": "Single use, never put it in a URL: send it as the first WebSocket message.",
+            "title": "Ticket",
+            "type": "string"
+          }
+        },
+        "required": [
+          "ticket",
+          "expires_in_s"
+        ],
+        "title": "TicketOut",
+        "type": "object"
+      },
       "TopTrophyOut": {
         "description": "The caller's rarest unlock of the season.",
         "properties": {
@@ -4749,6 +4788,53 @@
           }
         },
         "summary": "Whoami"
+      }
+    },
+    "/oscar/ticket": {
+      "post": {
+        "operationId": "create_ticket_oscar_ticket_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TicketIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TicketOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "404": {
+            "description": "regia and tv are for admins: anyone else sees an unknown route"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          },
+          "429": {
+            "description": "Too many writes, or too many tickets waiting: see Retry-After"
+          }
+        },
+        "summary": "Create Ticket",
+        "tags": [
+          "oscar"
+        ]
       }
     },
     "/reminders": {
