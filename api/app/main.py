@@ -12,6 +12,9 @@ from app.auth.membership import MembershipChecker, TelegramMembershipChecker
 from app.auth.routes import new_login_limiter
 from app.auth.routes import router as auth_router
 from app.auth.sessions import CSRF_HEADER
+from app.db import get_sessionmaker
+from app.oscar.runtime import OscarRuntime
+from app.oscar.show import make_loader
 from app.routes.achievements import router as achievements_router
 from app.routes.arena import router as arena_router
 from app.routes.bulletin import router as bulletin_router
@@ -21,6 +24,7 @@ from app.routes.feed import router as feed_router
 from app.routes.geo import router as geo_router
 from app.routes.maps import router as maps_router
 from app.routes.me import router as me_router
+from app.routes.oscar import router as oscar_router
 from app.routes.reminders import router as reminders_router
 from app.routes.seasons import router as seasons_router
 from app.routes.stats import router as stats_router
@@ -132,6 +136,10 @@ def create_app(
     if settings.is_dev:
         origins.append(DEV_FRONTEND_ORIGIN)
         allow_headers.append(DEV_AUTH_HEADER)
+    app.state.oscar = OscarRuntime(
+        allowed_origins=frozenset(origins),
+        loader=make_loader(lambda: get_sessionmaker()()),
+    )
     app.add_middleware(
         SecurityHeadersMiddleware,
         hsts=not settings.is_dev,
@@ -170,6 +178,7 @@ def create_app(
     app.include_router(reminders_router)
     app.include_router(wall_router)
     app.include_router(stats_router)
+    app.include_router(oscar_router)
     if settings.TELEGRAM_WEBHOOK_SECRET is not None:
         from app.bot.webhook import router as telegram_webhook_router
 

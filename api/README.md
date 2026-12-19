@@ -23,6 +23,28 @@ si legge dal TileJSON (`/planet`, in memoria 1 ora) e deve restare sull'host di 
 gli id Telegram in `ADMIN_TELEGRAM_IDS` (lista separata da virgole, default vuota, mai loggata) lo vedono: per chiunque altro e' un 404 identico a una rotta
 inesistente. `GET /me` espone `is_admin`. Stagione senza set di premi o inesistente: 404.
 
+## La Notte dei Premi (Oscar)
+
+Tre pagine statiche (`/oscar/cam/`, `/oscar/regia/`, `/oscar/tv/`, senza CTA nell'app) parlano con un relay WebSocket in memoria (`app/oscar/`):
+`cam` = telefono di un membro (solo video), `regia` e `tv` = admin (`ADMIN_TELEGRAM_IDS`). Il relay passa solo gli SDP/ICE tra una `cam` e una `tv` (WebRTC peer to peer).
+
+- **Ticket**: `POST /oscar/ticket {"role": "cam"|"regia"|"tv"}` (stesso login e stesso rate limit delle altre scritture, CSRF col cookie) risponde
+  `{ticket, expires_in_s: 30}`. `regia`/`tv` per un non admin e' il solito 404. Il ticket e' monouso, 30 s, legato a utente e ruolo, tenuto in memoria
+  (solo l'hash), al massimo 5 per utente e 1000 in tutto (`429` oltre), mai nei log ne' in un URL.
+- **Socket**: `/api/oscar/ws` (`/oscar/ws` sull'API). Il primo messaggio entro 5 s e' `{"type":"hello","ticket":...}`, altrimenti chiusura **4401** (stessa risposta per
+  ticket scaduto, gia' usato o inventato). L'`Origin` deve essere `WEBAPP_ORIGIN` (in dev anche `http://localhost:3000`), altrimenti l'handshake e' rifiutato (403).
+  Il ruolo viene dal ticket, mai da un messaggio. Chiusure: **4409** la stessa persona ha aperto una seconda `cam` (la piu' recente vince, il client non deve riconnettersi),
+  **4429** troppe connessioni (30 cam, 3 tv, 5 regie), flood (200 messaggi di burst, 50/s) o client troppo lento, **1009** messaggio oltre 64 KiB
+  (`--ws-max-size 65536` nel Dockerfile). Messaggi malformati o non permessi al ruolo vengono ignorati.
+- **Premio in scena**: la regia manda `{"type":"present","season":2026,"award":"trono_oro"}` (i codici sono quelli di `GET /wall`); il server calcola
+  solo quel premio con lo stesso codice del Wall (`awards.service.rank_award`, in un thread, con una sessione DB sua che chiude subito), mescola i candidati una volta
+  e manda lo `State` a regia e tv. Fino a `reveal` la tv riceve `rank`, `display` e `winner` a `null`/`false`: sul suo canale non c'e' niente da spoilerare.
+  Ex aequo: tutti i primi a pari merito vincono. Se arriva un altro comando mentre `present` calcola, vince il comando piu' recente.
+- **Un solo processo**: stato e ticket sono in memoria, quindi `--workers 1` (gia' cosi'). Un riavvio riporta tutto a `idle`.
+- **Codice**: `hub.py` e' la macchina a stati pura e sincrona (chi e' connesso, scena, cosa va a chi; ogni connessione ha una coda in uscita limitata e
+  se la riempie viene scollegata) e si testa senza socket; `runtime.py` e' solo trasporto (handshake, un task di lettura e uno di scrittura per connessione);
+  `tickets.py` il magazzino dei ticket; `show.py` legge il premio dal DB.
+
 ## Citta' e Paesi (offline)
 
 Citta' e Paese di ogni log (Bollettino, trofei dei Paesi dal 2027) si risolvono sul nostro server da `geo_city`, la lista GeoNames

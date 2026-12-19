@@ -5,6 +5,7 @@ from unittest.mock import AsyncMock
 
 import pytest
 from fastapi.testclient import TestClient
+from starlette.websockets import WebSocketDisconnect
 
 from app.main import ConfigError
 from app.security.headers import API_CSP
@@ -12,6 +13,7 @@ from app.server import create_server
 from app.services.map_proxy import MapProxy
 from app.settings import Settings
 from tests.auth.helpers import FAKE_TOKEN, GROUP_ID, ORIGIN
+from tests.oscar.ws_support import Tracked, finished
 
 POLICIES = {
     "app": "default-src 'none'; script-src 'self' 'sha256-app'",
@@ -326,3 +328,59 @@ def test_an_unconfigured_bot_stops_the_boot_with_the_missing_names(monkeypatch):
     with pytest.raises(ConfigurationError, match="TELEGRAM_WEBHOOK_SECRET"):
         with TestClient(create_server(bot_settings(TELEGRAM_WEBHOOK_SECRET=None))):
             pytest.fail("must not serve")
+
+
+DEV_ORIGIN = "http://localhost:3000"
+
+
+def hello(ws, ticket: str) -> list[dict]:
+    ws.send_json({"type": "hello", "ticket": ticket})
+    return [ws.receive_json(), ws.receive_json()]
+
+
+def test_the_oscar_socket_works_through_the_single_origin_under_api(export, csp_file):
+    app = create_server(settings(STATIC_DIR=str(export), STATIC_CSP_FILE=str(csp_file)))
+    with TestClient(Tracked(app)) as client:
+        ticket = app.state.api.state.oscar.tickets.issue(user_id=1, name="Ann", role="cam")
+        session = client.websocket_connect("/api/oscar/ws", headers={"origin": DEV_ORIGIN})
+        with finished(session) as ws:
+            welcome, theme = hello(ws, ticket)
+            assert (welcome["type"], welcome["role"], theme["type"]) == ("welcome", "cam", "theme")
+            assert len(app.state.api.state.oscar.hub.peers) == 1
+        assert client.get("/tu/").text == "<h1>tu</h1>"
+
+
+def test_the_origin_is_still_checked_behind_the_prefix(export, csp_file):
+    app = create_server(settings(STATIC_DIR=str(export), STATIC_CSP_FILE=str(csp_file)))
+    with TestClient(app) as client:
+        for headers in ({"origin": "https://evil.example"}, {}):
+            with pytest.raises(WebSocketDisconnect):
+                client.websocket_connect("/api/oscar/ws", headers=headers).__enter__()
+
+
+@pytest.mark.parametrize(
+    "path",
+    [
+        "/",
+        "/oscar/ws",
+        "/tu/",
+        "/missing/",
+        "/_next/static/chunks/app.js",
+        "/apix/oscar/ws",
+        "/API/oscar/ws",
+        "/api/nope",
+    ],
+)
+def test_a_websocket_anywhere_else_is_refused_cleanly(export, csp_file, path):
+    app = create_server(settings(STATIC_DIR=str(export), STATIC_CSP_FILE=str(csp_file)))
+    with TestClient(app) as client:
+        with pytest.raises(WebSocketDisconnect):
+            client.websocket_connect(path, headers={"origin": DEV_ORIGIN}).__enter__()
+        assert client.get("/tu/").status_code == 200
+
+
+def test_a_websocket_is_refused_cleanly_without_a_static_dir_too():
+    with TestClient(create_server(settings())) as client:
+        with pytest.raises(WebSocketDisconnect):
+            client.websocket_connect("/oscar/ws", headers={"origin": DEV_ORIGIN}).__enter__()
+        assert client.get("/api/health").status_code == 200

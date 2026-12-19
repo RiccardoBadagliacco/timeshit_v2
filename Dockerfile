@@ -35,6 +35,7 @@ ENV PATH="/app/api/.venv/bin:$PATH" \
     STATIC_CSP_FILE=/app/web/csp.generated.json \
     MAP_CACHE_DIR=/tmp/map-cache
 EXPOSE 10000
-# Exactly one worker: the bot's outbox dispatcher and scheduler run inside it. Render sets PORT.
-# FORWARDED_ALLOW_IPS defaults to every peer, which is only right behind Render's proxy.
-CMD ["sh", "-c", "alembic upgrade head && exec uvicorn app.server:create_server --factory --host 0.0.0.0 --port \"${PORT:-10000}\" --workers 1 --proxy-headers --forwarded-allow-ips \"${FORWARDED_ALLOW_IPS:-*}\""]
+# Exactly one worker: the bot's outbox dispatcher, the scheduler and the Oscar night's in-memory
+# state (tickets, connections) live in it. Render sets PORT. FORWARDED_ALLOW_IPS defaults to every
+# peer, which is only right behind Render's proxy. --ws-max-size caps a WebSocket message at 64 KiB.
+CMD ["sh", "-c", "alembic upgrade head && exec uvicorn app.server:create_server --factory --host 0.0.0.0 --port \"${PORT:-10000}\" --workers 1 --ws-max-size 65536 --proxy-headers --forwarded-allow-ips \"${FORWARDED_ALLOW_IPS:-*}\""]
