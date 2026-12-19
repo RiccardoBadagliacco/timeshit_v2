@@ -6,10 +6,6 @@ export type OscarTheme = "oscar" | "arcade";
 /** Connection id the server gives to each socket. Kept as received: it is echoed back as `to`, `peer` and `cam`. */
 export type ConnId = string | number;
 
-export interface TicketOut {
-  ticket: string;
-  expires_in_s: number;
-}
 
 export interface CamInfo {
   id: ConnId;
