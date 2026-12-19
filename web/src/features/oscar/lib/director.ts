@@ -11,7 +11,7 @@ const ENVELOPE_APPEARS_MS = 2000;
 const DRUMROLL_MS = 3400;
 const PAPER_MS = 900;
 const CARD_OUT_MS = 1400;
-const FLIP_MS = 1000;
+const FLIP_MS = 2300;
 const OUTCOME_MS = 2600;
 
 type Show = NonNullable<ShowState["show"]>;
@@ -180,7 +180,9 @@ export class ShowDirector {
     }
     this.set(grid("flipped"));
     audio.paper();
+    audio.curtainSwoosh();
     if (!(await this.wait(FLIP_MS))) return;
+    audio.chime();
     this.set(grid("flipped", true));
     if (!(await this.wait(OUTCOME_MS))) return;
     this.set(this.showView(show, "winner", { kind: "winner" }));

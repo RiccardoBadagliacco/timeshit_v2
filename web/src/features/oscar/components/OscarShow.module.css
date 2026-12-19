@@ -400,7 +400,32 @@
 .envOpen .seal { transform: scale(1.6) rotate(25deg); opacity: 0; }
 .envOpen .flap { transform: rotateX(180deg); z-index: 1; }
 .envOut .envCard { transform: translateY(-78%) perspective(140vh) rotateY(0deg); }
-.envFlipped .envCard { transform: translateY(-78%) perspective(140vh) rotateY(180deg); transition: transform 1s cubic-bezier(0.5, 0, 0.2, 1); }
+/* The reveal: the card leaves the pocket, comes to the front turning one and a half times, and lands on the name. */
+.envFlipped .envCard {
+  z-index: 6;
+  transform: translateY(0) scale(2.1) perspective(140vh) rotateY(540deg);
+  transition: none;
+  animation: cardReveal 2.3s;
+}
+@keyframes cardReveal {
+  0% { z-index: 2; transform: translateY(-78%) scale(1) perspective(140vh) rotateY(0deg); animation-timing-function: cubic-bezier(0.5, 0, 0.6, 1); }
+  24% { z-index: 2; transform: translateY(-122%) scale(1) perspective(140vh) rotateY(0deg); animation-timing-function: cubic-bezier(0.45, 0, 0.15, 1); }
+  25% { z-index: 6; }
+  88% { z-index: 6; transform: translateY(0) scale(2.2) perspective(140vh) rotateY(540deg); }
+  100% { z-index: 6; transform: translateY(0) scale(2.1) perspective(140vh) rotateY(540deg); }
+}
+.envFlipped .cardFace { box-shadow: 0 0 5vh rgba(243, 226, 166, 0.5); }
+.envFlipped .envBack, .envFlipped .envFront, .envFlipped .flap { opacity: 0; transition: opacity 0.6s 0.7s; }
+.envFlipped .cardFront { justify-content: center; padding: 0; }
+.envFlipped .cardFront::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(110deg, transparent 40%, rgba(255, 214, 110, 0.75) 50%, transparent 60%);
+  transform: translateX(-100%);
+  animation: cardShine 1.1s 2.1s;
+}
+@keyframes cardShine { to { transform: translateX(100%); } }
 .arcade .envBack { background: #fff6e0; border: 3px solid #0b0a18; border-radius: 10px; }
 .arcade .envFront { background: #f2e6c4; border: 3px solid #0b0a18; }
 .arcade .flap { background: #ffd23f; }
@@ -550,7 +575,7 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .beamL, .beamR, .shake { animation: none; }
+  .beamL, .beamR, .shake, .envFlipped .envCard, .envFlipped .cardFront::after { animation: none; }
   .flash, .glitter { display: none; }
   .animated .rrow, .animated .box, .animated .in { animation-duration: 0.01s; }
 }
