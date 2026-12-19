@@ -1,17 +1,17 @@
 import type { ShowState } from "../types";
 import type { ShowAudio } from "./showAudio";
-import { showKey, winnersOf, type EnvelopeStage, type TvStep, type TvView } from "./showView";
+import { hasQuickSolos, showKey, winnersOf, type EnvelopeStage, type TvStep, type TvView } from "./showView";
 
 const CURTAIN_DELAY_MS = 400;
 const INTRO_MS = 5200;
-const SOLO_MS = 3000;
-const SOLO_SHORT_MS = 2200;
+const SOLO_MS = 4200;
+const SOLO_SHORT_MS = 3100;
 const GRID_PAINT_MS = 80;
 const ENVELOPE_APPEARS_MS = 2000;
 const DRUMROLL_MS = 3400;
 const PAPER_MS = 900;
 const CARD_OUT_MS = 1400;
-const FLIP_MS = 2300;
+const FLIP_MS = 3000;
 const OUTCOME_MS = 2600;
 
 type Show = NonNullable<ShowState["show"]>;
@@ -165,10 +165,10 @@ export class ShowDirector {
     }
     audio.stinger();
     if (!(await this.wait(INTRO_MS))) return;
-    const soloMs = show.nominees.length > 5 ? SOLO_SHORT_MS : SOLO_MS;
+    const soloMs = hasQuickSolos(show) ? SOLO_SHORT_MS : SOLO_MS;
     for (let index = 0; index < show.nominees.length; index += 1) {
       this.set(this.showView(show, "nominees", { kind: "solo", index }));
-      audio.chime();
+      audio.entrance();
       if (!(await this.wait(soloMs))) return;
     }
     this.set(this.showView(show, "nominees", { kind: "grid", reveal: false, envelope: "closed", decided: false }));

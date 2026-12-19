@@ -4,7 +4,7 @@ import { Fragment, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { WallIcon } from "@/features/wall/components/WallIcon";
 import { cn } from "@/lib/cn";
 import { Glitter } from "../lib/particles";
-import { gridVariables, rankingOf, winnersLabel, winnersOf, type TvStep } from "../lib/showView";
+import { gridVariables, hasQuickSolos, rankingOf, winnersLabel, winnersOf, type TvStep } from "../lib/showView";
 import type { CamInfo, ConnId, OscarTheme, ShowInfo } from "../types";
 import css from "./OscarShow.module.css";
 import { Gem, NomineeMedia, streamFor } from "./ShowParts";
@@ -48,25 +48,75 @@ export function IntroPhase({ show, animate: live }: Pick<PhaseProps, "show" | "a
   );
 }
 
+/** The name, one span per letter so each can arrive in turn; words never break in the middle. */
+function NameLetters({ name }: { name: string }) {
+  const ref = useRef<HTMLDivElement>(null);
+  // The delay of each letter is a CSS variable set through the CSSOM (no style attribute).
+  useLayoutEffect(() => {
+    ref.current?.querySelectorAll<HTMLElement>("[data-letter]").forEach((letter, index) => letter.style.setProperty("--i", String(Math.min(index, 18))));
+  }, [name]);
+  const length = Array.from(name).length;
+  return (
+    <div ref={ref} className={cn(css.soloName, css.serif, length > 14 ? css.soloNameLong : length > 8 && css.soloNameMid)}>
+      <span className="sr-only">{name}</span>
+      <span aria-hidden="true">
+        {name.split(/\s+/).map((word, wordIndex) => (
+          <Fragment key={wordIndex}>
+            {wordIndex > 0 && " "}
+            <span className={css.word}>
+              {Array.from(word).map((letter, index) => (
+                <span key={index} data-letter="" className={cn(css.letter, css.goldtext)}>
+                  {letter}
+                </span>
+              ))}
+            </span>
+          </Fragment>
+        ))}
+      </span>
+    </div>
+  );
+}
+
+function Shutters({ className }: { className?: string }) {
+  return (
+    <div aria-hidden="true" className={cn(css.shutters, className)}>
+      <span />
+      <span />
+      <span />
+    </div>
+  );
+}
+
 export function SoloPhase({ show, cams, streams, animate: live, index }: PhaseProps & { index: number }) {
   const [animate] = useState(live);
   const nominee = show.nominees[index];
   if (!nominee) return null;
+  const last = index === show.nominees.length - 1;
   return (
-    <div className={phaseClass(animate, css.letterbox, css.solo)}>
-      {/* Keyed by position: every nominee gets its own entrance. */}
-      <Fragment key={index}>
-        <div className={css.media}>
-          <NomineeMedia nominee={nominee} stream={streamFor(nominee, cams, streams)} placeholderClassName={css.soloAvatar} />
+    // Keyed by position: every nominee gets its own entrance, from alternating sides.
+    <div key={index} className={cn(css.phase, animate && css.animated, hasQuickSolos(show) && css.quick)}>
+      <div className={cn(css.phase, css.solo, index % 2 === 1 && css.soloFlip)}>
+        <div aria-hidden="true" className={css.rays} />
+        <div className={css.portrait}>
+          <div className={css.portraitFrame}>
+            <NomineeMedia nominee={nominee} stream={streamFor(nominee, cams, streams)} />
+          </div>
         </div>
-        <div className={cn(css.caps, css.tag)}>Candidato</div>
-        <div className={css.lowerthird}>
-          <div className={css.bar} />
-          <div className={cn(css.caps, css.k)}>{show.title}</div>
-          <div className={cn(css.n, css.serif)}>{nominee.name}</div>
-          {show.subtitle && <div className={css.f}>{show.subtitle}</div>}
+        <div className={css.soloText}>
+          <div className={css.caps}>In nomination</div>
+          <NameLetters name={nominee.name} />
+          <div className={css.soloBar} />
+          <div className={css.soloAward}>{show.title}</div>
+          {/* Dots and not a number: "1" next to a name would read as a placing. */}
+          <div aria-hidden="true" className={css.dots}>
+            {show.nominees.map((other, position) => (
+              <span key={other.user_id} className={cn(css.gem, position === index && css.gemOn)} />
+            ))}
+          </div>
         </div>
-      </Fragment>
+      </div>
+      <Shutters className={css.shutOpen} />
+      {!last && <Shutters className={css.shutClose} />}
     </div>
   );
 }

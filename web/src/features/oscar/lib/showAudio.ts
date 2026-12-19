@@ -125,6 +125,16 @@ export class ShowAudio {
     [1318.5, 1975.5].forEach((f, i) => this.tone(f, t + i * 0.05, 1.4, 0.04, "sine", 6000));
   }
 
+  /** A nominee's entrance: the shutters' whoosh, a low hit as the portrait lands, a bright arpeggio on the name. */
+  entrance(): void {
+    if (!this.ctx) return;
+    const t = this.ctx.currentTime;
+    this.hiss(t, 0.5, 0.22, "bandpass", 900, 0.6);
+    this.hiss(t + 0.45, 0.45, 0.5, "lowpass", 140);
+    this.tone(98, t + 0.45, 1.2, 0.09, "sine", 400);
+    [783.99, 1046.5, 1318.5, 1567.98].forEach((f, i) => this.tone(f, t + 0.85 + i * 0.09, 1.1, 0.028, "sine", 6000));
+  }
+
   drumroll(ms: number): void {
     if (!this.ctx) return;
     const t0 = this.ctx.currentTime;

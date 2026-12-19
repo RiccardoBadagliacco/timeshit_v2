@@ -50,6 +50,11 @@ export function nomineeInitial(nominee: Pick<Nominee, "name">): string {
   return first ? first.toUpperCase() : "?";
 }
 
+/** Many nominees: each solo shot is shorter. The shutters' delays in OscarShow.module.css follow SOLO_MS and SOLO_SHORT_MS. */
+export function hasQuickSolos(show: Pick<ShowInfo, "nominees">): boolean {
+  return show.nominees.length > 5;
+}
+
 /** CSS variables of the nominees grid, in px: the layout depends on how many nominees there are and on the screen. */
 export function gridVariables(count: number, width: number, height: number): Record<string, string> {
   const n = Math.max(count, 1);

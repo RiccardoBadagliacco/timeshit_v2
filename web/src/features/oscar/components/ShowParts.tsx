@@ -3,7 +3,6 @@
 import { useState } from "react";
 import type { CamInfo, ConnId, Nominee } from "../types";
 import { safeAvatarUrl } from "@/features/profile/lib/profileDisplay";
-import { cn } from "@/lib/cn";
 import { nomineeInitial } from "../lib/showView";
 import { CamVideo } from "./CamVideo";
 import css from "./OscarShow.module.css";
@@ -22,12 +21,10 @@ export function streamFor(nominee: Nominee, cams: readonly CamInfo[], streams: R
 interface NomineeMediaProps {
   nominee: Nominee;
   stream: MediaStream | null;
-  /** Extra class of the placeholder (the size of the initial). */
-  placeholderClassName?: string;
 }
 
 // Camera first; without one the Telegram avatar (only hosts the CSP allows), then the initial.
-export function NomineeMedia({ nominee, stream, placeholderClassName }: NomineeMediaProps) {
+export function NomineeMedia({ nominee, stream }: NomineeMediaProps) {
   // Telegram photo links expire, and a hidden photo comes back as a 1x1 transparent GIF that loads
   // without an error: neither may leave a black box on the TV.
   const [failedAvatar, setFailedAvatar] = useState<string | null>(null);
@@ -49,5 +46,5 @@ export function NomineeMedia({ nominee, stream, placeholderClassName }: NomineeM
       />
     );
   }
-  return <div aria-hidden="true" className={cn(css.ph, placeholderClassName)}>{nomineeInitial(nominee)}</div>;
+  return <div aria-hidden="true" className={css.ph}>{nomineeInitial(nominee)}</div>;
 }
