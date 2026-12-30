@@ -14,10 +14,9 @@ import { useInstallPrompt } from "@/features/install/hooks/useInstallPrompt";
 import { useTelegram } from "@/lib/telegram";
 import { postWidgetLogin } from "../api";
 import { loginFailure, type LoginFailure } from "../lib/loginErrors";
+import { afterLoginPath } from "../lib/returnPath";
 import { parseWidgetUser } from "../lib/widgetUser";
 import { TelegramLoginButton } from "./TelegramLoginButton";
-
-const HOME = "/wc/";
 
 export function LoginView() {
   const telegram = useTelegram();
@@ -29,7 +28,7 @@ export function LoginView() {
 
   // Inside Telegram the Mini App already authenticates with initData: there is nothing to log into.
   useEffect(() => {
-    if (telegram !== null) router.replace(HOME);
+    if (telegram !== null) router.replace(afterLoginPath(window.location.search));
   }, [telegram, router]);
 
   const handleAuth = useCallback(async (raw: unknown) => {
@@ -45,7 +44,7 @@ export function LoginView() {
     const outcome = await postWidgetLogin(fields);
     if (outcome.ok) {
       // Full navigation so the app starts clean with the new session cookie.
-      window.location.replace(HOME);
+      window.location.replace(afterLoginPath(window.location.search));
       return;
     }
     busy.current = false;

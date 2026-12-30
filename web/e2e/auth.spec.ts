@@ -182,6 +182,28 @@ test.describe("browser login", () => {
     });
   });
 
+  for (const [next, landing] of [
+    ["/oscar/cam/", /\/oscar\/cam\/$/],
+    ["/oscar/regia/", /\/oscar\/regia\/$/],
+    ["/oscar/tv/", /\/oscar\/tv\/$/],
+    ["/gruppo/", /\/wc\//],
+    ["https://evil.example/", /\/wc\//],
+    ["//evil.example/oscar/cam/", /\/wc\//],
+  ] as const) {
+    test(`a login started with next=${next} lands only on an Oscar page, anything else on the home`, async ({ page }) => {
+      test.skip(!process.env.NEXT_PUBLIC_BOT_USERNAME || !process.env.NEXT_PUBLIC_BOT_ID, NO_BOT);
+      await mockApi(page, { widget: "ok" });
+      await stubWidget(page);
+      await page.goto(`/login/?next=${encodeURIComponent(next)}`);
+      await page.getByRole("button", { name: "Accedi con Telegram" }).click();
+
+      await finishLogin(page, { id: 1, first_name: "Test", auth_date: 1_700_000_000, hash: "deadbeef" });
+
+      await expect(page).toHaveURL(landing);
+      expect(new URL(page.url()).origin).toBe(ORIGIN);
+    });
+  }
+
   test("a user outside the group is told so", async ({ page }) => {
     test.skip(!process.env.NEXT_PUBLIC_BOT_USERNAME || !process.env.NEXT_PUBLIC_BOT_ID, NO_BOT);
     await mockApi(page, { widget: "forbidden" });

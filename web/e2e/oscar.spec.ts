@@ -38,6 +38,8 @@ test("someone who is not signed in gets the access screen, not the room", async 
   await page.goto("/oscar/tv/");
 
   await expect(page.getByRole("heading", { name: "Apri da Telegram" })).toBeVisible();
+  // The browser sign-in brings the user back to this page, not to the app's home.
+  await expect(page.getByRole("link", { name: "Accedi dal browser" })).toHaveAttribute("href", "/login/?next=%2Foscar%2Ftv%2F");
   expect(oscar.sockets).toHaveLength(0);
 });
 

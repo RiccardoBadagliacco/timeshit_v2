@@ -5,6 +5,7 @@ import { Screen } from "@/components/ui/Screen";
 import type { AccessIssue } from "@/lib/api/accessIssue";
 import { BOT_URL } from "@/lib/env";
 import { useTelegram } from "@/lib/telegram";
+import { loginHref } from "@/features/auth/lib/returnPath";
 
 interface AccessScreenProps {
   issue: AccessIssue;
@@ -39,7 +40,7 @@ export function AccessScreen({ issue }: AccessScreenProps) {
           Riprova
         </Button>
         {telegram === null && (
-          <ButtonLink href="/login/" variant="outline">
+          <ButtonLink href={loginHref(window.location.pathname)} variant="outline">
             Accedi dal browser
           </ButtonLink>
         )}
