@@ -20,6 +20,7 @@ from app.bot.formatting import GOLDEN_HOUR_TEXT, water_text
 from app.models import AppUser, Outbox, PoopEntry, ReminderPref
 from app.services import reminder_rules as rules
 from tests.bot.conftest import GROUP_ID, NOW, add_entry, add_user
+from tests.reminder_support import opted_in
 
 Sessions = Callable[[], Session]
 UTC = dt.UTC
@@ -182,8 +183,8 @@ def test_water_queued_by_the_scheduler_reaches_only_the_private_chat_of_enabled_
 ):
     users = {n: add_user(sessions, telegram_id=500 + i) for i, n in enumerate("abcd")}
     with sessions() as session:
-        session.add(ReminderPref(user_id=users["b"], water=False))
-        session.add(ReminderPref(user_id=users["c"], dm_blocked_at=NOW - dt.timedelta(days=2)))
+        session.merge(opted_in(users["b"], water=False))
+        session.merge(opted_in(users["c"], dm_blocked_at=NOW - dt.timedelta(days=2)))
         session.commit()
     assert scheduler.water(sessions, NOW + dt.timedelta(minutes=2)) == 2
     clock.now = NOW + dt.timedelta(minutes=3)
@@ -258,7 +259,7 @@ def test_the_switches_and_the_block_are_read_again_at_send_time(
     sessions, user, fake_bot, make_dispatcher, at_half_past_ten_rome, change
 ):
     with sessions() as session:
-        session.add(ReminderPref(user_id=user, **change))
+        session.merge(opted_in(user, **change))
         session.commit()
     outbox_id = golden(sessions, user)
 
@@ -324,7 +325,7 @@ def test_a_refusal_keeps_the_switches_the_user_already_chose(
     sessions, user, fake_bot, make_dispatcher, at_half_past_ten_rome
 ):
     with sessions() as session:
-        session.add(ReminderPref(user_id=user, water=False, sunday_bulletin=True))
+        session.merge(opted_in(user, water=False, sunday_bulletin=True))
         session.commit()
     fake_bot.send_errors.append(forbidden())
     golden(sessions, user)
@@ -355,13 +356,13 @@ def test_other_telegram_errors_on_a_dm_are_retried_as_before(
     run(dispatcher(make_dispatcher, fake_bot).run_once())
     row = get(sessions, outbox_id)
     assert row.sent_at is None and row.next_attempt_at is not None
-    assert pref(sessions, user) is None
+    assert pref(sessions, user).dm_blocked_at is None
 
     fake_bot.send_errors.append(TelegramBadRequest(SEND, "Bad Request: can't parse entities"))
     other = golden(sessions, user, slot="2027-03-11", due=GOLDEN_DUE + dt.timedelta(days=1))
     at_half_past_ten_rome.now += dt.timedelta(hours=24)
     run(dispatcher(make_dispatcher, fake_bot).run_once())
-    assert pref(sessions, user) is None and get(sessions, other).sent_at is None
+    assert pref(sessions, user).dm_blocked_at is None and get(sessions, other).sent_at is None
 
 
 def test_a_429_on_a_dm_defers_only_that_row_and_the_rest_of_the_batch_goes_out(
@@ -378,7 +379,7 @@ def test_a_429_on_a_dm_defers_only_that_row_and_the_rest_of_the_batch_goes_out(
     assert deferred.sent_at is None and deferred.attempts == 0
     assert deferred.next_attempt_at == at_half_past_ten_rome.now + dt.timedelta(seconds=30)
     assert all(r.sent_at is not None for r in sent)
-    assert pref(sessions, user) is None
+    assert pref(sessions, user).dm_blocked_at is None
 
 
 def test_a_429_on_a_dm_is_capped_and_never_spends_an_attempt(
@@ -400,7 +401,7 @@ def test_a_refusal_from_the_group_is_not_a_blocked_user(
     fake_bot.send_errors.append(forbidden())
     add_entry(sessions, user)
     run(make_dispatcher(fake_bot).run_once())
-    assert pref(sessions, user) is None
+    assert pref(sessions, user).dm_blocked_at is None
     with sessions() as session:
         created = session.scalars(select(Outbox).where(Outbox.kind == "entry_created")).one()
         assert created.sent_at is None and created.attempts == 1
@@ -514,7 +515,7 @@ def test_an_overtake_that_was_switched_off_since_is_not_sent(
 ):
     author = other_user(sessions, first_name="Luigi")
     with sessions() as session:
-        session.add(ReminderPref(user_id=user, overtake=False))
+        session.merge(opted_in(user, overtake=False))
         session.commit()
     for kind in ("overtake", "overtake_close"):
         add_row(
@@ -590,7 +591,7 @@ def bulletin_payload(user_id: int, **extra) -> dict[str, Any]:
 
 def test_the_sunday_bulletin_reads_like_the_spec(sessions, user, fake_bot, make_dispatcher, clock):
     with sessions() as session:
-        session.add(ReminderPref(user_id=user, sunday_bulletin=True))
+        session.merge(opted_in(user, sunday_bulletin=True))
         session.commit()
     add_row(sessions, "sunday_bulletin", bulletin_payload(user))
 
@@ -624,7 +625,7 @@ def test_the_sunday_bulletin_variants(
     sessions, user, fake_bot, make_dispatcher, clock, extra, expected
 ):
     with sessions() as session:
-        session.add(ReminderPref(user_id=user, sunday_bulletin=True))
+        session.merge(opted_in(user, sunday_bulletin=True))
         session.commit()
     add_row(sessions, "sunday_bulletin", bulletin_payload(user, **extra))
     run(dispatcher(make_dispatcher, fake_bot).run_once())
@@ -682,7 +683,7 @@ def test_water_for_a_user_with_a_blocked_dm_is_not_sent_anywhere(
 ):
     clock.now = WATER_DUE + dt.timedelta(minutes=1)
     with sessions() as session:
-        session.add(ReminderPref(user_id=user, dm_blocked_at=WATER_DUE))
+        session.merge(opted_in(user, dm_blocked_at=WATER_DUE))
         session.commit()
     outbox_id = water(sessions, user)
 

@@ -373,3 +373,10 @@ def test_the_served_app_leaves_the_bot_alone_by_default(in_process, fake_bot):
         assert client.get("/api/health").status_code == 200
     assert in_process.events == []
     fake_bot.set_webhook.assert_not_awaited()
+
+
+@pytest.mark.parametrize(("env", "expected"), [({}, False), ({"GROUP_ENTRY_FEED": True}, True)])
+def test_the_group_entry_feed_is_off_unless_turned_on(fake_bot, env, expected):
+    current = settings(**env)
+    dispatcher = runtime._outbox(fake_bot, runtime.load_config(current), current)
+    assert dispatcher._cfg.entry_feed is expected

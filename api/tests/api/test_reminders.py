@@ -10,7 +10,7 @@ from tests.api.bulletin_support import at, log
 from tests.api.conftest import JAN_2_2027
 from tests.auth.helpers import CSRF_COOKIE, ORIGIN, make_widget_data
 
-DEFAULTS = {"golden_hour": True, "water": True, "overtake": True, "sunday_bulletin": False}
+DEFAULTS = {"golden_hour": False, "water": False, "overtake": False, "sunday_bulletin": False}
 CHANGED = {"golden_hour": False, "water": True, "overtake": False, "sunday_bulletin": True}
 MARCH_2027 = at(2027, 3, 10, 12, 0)
 
@@ -74,11 +74,8 @@ def test_put_replaces_the_previous_switches_in_place(put, get, me, migrated_sess
     clock.now = datetime(2026, 12, 15, 8, 0, tzinfo=UTC)
     assert put(DEFAULTS).json()["sunday_bulletin"] is False
     (row,) = rows(migrated_session)
-    assert (row.golden_hour, row.water, row.overtake, row.sunday_bulletin) == (
-        True,
-        True,
-        True,
-        False,
+    assert (row.golden_hour, row.water, row.overtake, row.sunday_bulletin) == tuple(
+        DEFAULTS.values()
     )
     assert row.updated_at == clock.now
     assert {k: get().json()[k] for k in DEFAULTS} == DEFAULTS

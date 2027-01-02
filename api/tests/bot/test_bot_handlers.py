@@ -17,6 +17,7 @@ from app.bot.handlers import BotContext, build_dispatcher
 from app.models import AppUser, LoginToken, ReminderPref
 from tests.auth.helpers import FAKE_TOKEN, GROUP_ID, ORIGIN, FakeChecker
 from tests.bot.conftest import NOW
+from tests.reminder_support import opted_in
 
 ME = 4242
 
@@ -316,7 +317,7 @@ def refused_dms(sessions, *, telegram_id: int = ME, **prefs) -> int:
         user = AppUser(telegram_id=telegram_id, first_name="Mario", is_member=True)
         session.add(user)
         session.flush()
-        session.add(ReminderPref(user_id=user.id, dm_blocked_at=NOW, **prefs))
+        session.merge(opted_in(user.id, dm_blocked_at=NOW, **prefs))
         session.commit()
         return user.id
 

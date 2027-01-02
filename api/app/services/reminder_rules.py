@@ -10,7 +10,7 @@ import datetime as dt
 from collections.abc import Sequence
 from zoneinfo import ZoneInfo
 
-from sqlalchemy import Select, delete, false, func, select, true
+from sqlalchemy import Select, delete, false, func, select
 from sqlalchemy.dialects.postgresql import insert as pg_insert
 from sqlalchemy.orm import Session
 
@@ -34,11 +34,12 @@ _PREF = {
     OVERTAKE_CLOSE: ReminderPref.overtake,
     SUNDAY_BULLETIN: ReminderPref.sunday_bulletin,
 }
+# Without a saved row every reminder is off: each user turns on the ones they want.
 _DEFAULT = {
-    GOLDEN_HOUR: true(),
-    WATER: true(),
-    OVERTAKE: true(),
-    OVERTAKE_CLOSE: true(),
+    GOLDEN_HOUR: false(),
+    WATER: false(),
+    OVERTAKE: false(),
+    OVERTAKE_CLOSE: false(),
     SUNDAY_BULLETIN: false(),
 }
 

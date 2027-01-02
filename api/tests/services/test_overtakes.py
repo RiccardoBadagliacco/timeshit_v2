@@ -4,9 +4,10 @@ import logging
 import pytest
 from sqlalchemy import select, text
 
-from app.models import AppUser, Outbox, PoopEntry, ReminderLog, ReminderPref, UserSeasonStats
+from app.models import AppUser, Outbox, PoopEntry, ReminderLog, UserSeasonStats
 from app.schemas.entries import EntryCreate
 from app.services import entries as svc
+from tests.reminder_support import opted_in
 
 UTC = dt.UTC
 # Wednesday 10 March 2027, 11:00 in Rome (UTC+1 until the end of March).
@@ -19,6 +20,8 @@ KINDS = ("overtake", "overtake_close")
 def player(session, telegram_id: int, **fields) -> AppUser:
     user = AppUser(telegram_id=telegram_id, is_member=True, **fields)
     session.add(user)
+    session.flush()
+    session.add(opted_in(user.id))
     session.flush()
     return user
 
@@ -208,7 +211,7 @@ def test_every_rival_who_is_passed_gets_their_own_row(svc_session, pair):
 )
 def test_a_rival_who_opted_out_or_cannot_be_reached_is_not_queued(svc_session, pair, prefs):
     author, rival = pair
-    svc_session.add(ReminderPref(user_id=rival.id, **prefs))
+    svc_session.merge(opted_in(rival.id, **prefs))
     svc_session.flush()
     log(svc_session, rival, times=2)
     log(svc_session, author, times=3)
@@ -218,7 +221,7 @@ def test_a_rival_who_opted_out_or_cannot_be_reached_is_not_queued(svc_session, p
 
 def test_the_other_switches_do_not_matter_and_a_pref_row_defaults_to_on(svc_session, pair):
     author, rival = pair
-    svc_session.add(ReminderPref(user_id=rival.id, golden_hour=False, water=False))
+    svc_session.merge(opted_in(rival.id, golden_hour=False, water=False))
     svc_session.flush()
     log(svc_session, rival, times=2)
     log(svc_session, author, times=3)

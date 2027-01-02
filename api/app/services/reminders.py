@@ -17,7 +17,7 @@ from app.services.seasons import SeasonNotFound, current_season
 # An author this close under a rival (and not before the entry) is worth an "occhio" DM.
 CLOSE_GAP_G = 1000
 
-DEFAULTS = RemindersIn(golden_hour=True, water=True, overtake=True, sunday_bulletin=False)
+DEFAULTS = RemindersIn(golden_hour=False, water=False, overtake=False, sunday_bulletin=False)
 
 
 def _present(

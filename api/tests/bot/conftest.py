@@ -13,6 +13,7 @@ from app.models import AppUser
 from app.schemas.entries import EntryCreate
 from app.services import entries as svc
 from tests.models.conftest import scratch_db  # noqa: F401
+from tests.reminder_support import opted_in
 from tests.services.dbsupport import migrated_scratch_db
 
 UTC = dt.UTC
@@ -105,12 +106,16 @@ def add_user(
     telegram_id: int = 4242,
     first_name: str | None = "Mario",
     username: str | None = "mario",
+    reminders: bool = True,
 ) -> int:
     with sessions() as session:
         user = AppUser(
             telegram_id=telegram_id, first_name=first_name, username=username, is_member=True
         )
         session.add(user)
+        session.flush()
+        if reminders:
+            session.add(opted_in(user.id))
         session.commit()
         return user.id
 

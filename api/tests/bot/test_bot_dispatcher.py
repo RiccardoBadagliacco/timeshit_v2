@@ -92,6 +92,24 @@ def test_entry_created_is_announced_to_the_group_in_html_and_remembered(
     assert row(sessions, created_id).sent_at is not None
 
 
+def test_with_the_entry_feed_off_a_log_is_consumed_without_a_group_message(
+    sessions, fake_bot, make_dispatcher
+):
+    user_id = add_user(sessions)
+    entry_id = add_entry(sessions, user_id)
+    dispatcher = make_dispatcher(fake_bot, entry_feed=False)
+
+    run(dispatcher.run_once())
+    remove_entry(sessions, user_id, entry_id)
+    run(dispatcher.run_once())
+
+    assert [m for m in fake_bot.sent if "flushato" in m.text] == []
+    assert fake_bot.deleted == []
+    assert stored_messages(sessions) == []
+    for outbox_id in outbox_ids(sessions, "entry_created") + outbox_ids(sessions, "entry_deleted"):
+        assert row(sessions, outbox_id).sent_at is not None
+
+
 def test_name_falls_back_to_the_username_and_is_escaped(sessions, fake_bot, make_dispatcher):
     user_id = add_user(sessions, first_name=None, username="mario_rossi")
     add_entry(sessions, user_id)

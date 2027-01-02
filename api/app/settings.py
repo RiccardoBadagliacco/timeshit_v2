@@ -85,6 +85,8 @@ class Settings(ApiSettings):
     BOT_OUTBOX_BATCH_SIZE: int = Field(default=10, ge=1, le=50)
     BOT_OUTBOX_POLL_INTERVAL_S: float = Field(default=2.0, gt=0, le=60)
     SCHEDULER_ENABLED: bool = True
+    # Posts each new entry in the group. Off for now: the group only gets trophies and bulletins.
+    GROUP_ENTRY_FEED: bool = False
     # Webhook bot, outbox dispatcher and scheduler inside the API process (app.server), for hosts
     # that run a single service. Needs the webhook secret and URL like `python -m app.bot webhook`.
     RUN_BOT_IN_PROCESS: bool = False

@@ -267,10 +267,11 @@ def test_reminder_pref_defaults_and_cascade(migrated_session):
     migrated_session.add(pref)
     migrated_session.flush()
     migrated_session.refresh(pref)
+    # Off since 0013: each user turns on the reminders they want.
     assert (pref.golden_hour, pref.water, pref.overtake, pref.sunday_bulletin) == (
-        True,
-        True,
-        True,
+        False,
+        False,
+        False,
         False,
     )
     assert pref.dm_blocked_at is None

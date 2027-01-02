@@ -69,6 +69,8 @@ class DispatcherConfig:
     mark_sent_backoff_s: float = 0.2
     # Where the Mini App lives; the golden hour DM carries a button to it when this is set.
     origin: str | None = None
+    # Off: entry_created rows are consumed without a message (and so entry_deleted finds none).
+    entry_feed: bool = True
 
     def backoff_s(self, attempts: int) -> float:
         return min(self.backoff_max_s, self.backoff_base_s * 2 ** max(0, attempts - 1))
@@ -404,6 +406,8 @@ class OutboxDispatcher:
         return formatting.display_name(first_name, username)
 
     def _plan_entry_created(self, session: Session, row: Claimed) -> Plan:
+        if not self._cfg.entry_feed:
+            return Nothing()
         payload = row.payload
         entry_id = _int(payload.get("entry_id"))
         user_id = _int(payload.get("user_id"))
