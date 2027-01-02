@@ -91,6 +91,9 @@ Variabili lette dal bot: `ENV`, `DATABASE_URL`, `TELEGRAM_BOT_TOKEN`, `TELEGRAM_
 `TELEGRAM_WEBHOOK_SECRET`, `TELEGRAM_WEBHOOK_URL`, `BOT_OUTBOX_MAX_ATTEMPTS`, `BOT_OUTBOX_BATCH_SIZE`,
 `BOT_OUTBOX_POLL_INTERVAL_S` (default in `.env.example`).
 
+`GROUP_ENTRY_FEED` (default `false`): con `true` il bot pubblica nel gruppo ogni nuova seduta; spento, il gruppo riceve
+solo trofei e bollettini. I promemoria privati partono spenti: ognuno attiva i suoi in Tu → Promemoria.
+
 ### Modalita'
 
 | Comando | Cosa fa |

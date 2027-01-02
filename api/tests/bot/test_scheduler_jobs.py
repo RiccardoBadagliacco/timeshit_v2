@@ -14,6 +14,7 @@ from app.bot import scheduler
 from app.models import AppUser, Outbox, PoopEntry, ReminderLog, ReminderPref, Season
 from app.services import reminder_rules as rules
 from tests.bot.conftest import add_entry, add_user
+from tests.reminder_support import opted_in
 
 UTC = dt.UTC
 Sessions = Callable[[], Session]
@@ -42,7 +43,7 @@ def logged(sessions: Sessions) -> list[tuple[int, str, str]]:
 
 def prefs(sessions: Sessions, user_id: int, **fields) -> None:
     with sessions() as session:
-        session.add(ReminderPref(user_id=user_id, **fields))
+        session.merge(opted_in(user_id, **fields))
         session.commit()
 
 
@@ -86,6 +87,15 @@ def test_golden_hour_queues_a_dm_for_each_member_without_a_log_today(sessions, u
         (users["b"], "golden_hour", "2027-03-10"),
         (users["c"], "golden_hour", "2027-03-10"),
     }
+
+
+def test_a_member_who_never_turned_reminders_on_gets_none(sessions):
+    quiet = add_user(sessions, telegram_id=900, reminders=False)
+
+    scheduler.golden_hour(sessions, GOLDEN)
+    scheduler.water(sessions, ELEVEN)
+
+    assert [r for r in outbox(sessions) if r.payload.get("user_id") == quiet] == []
 
 
 def test_golden_hour_slot_and_due_time_are_the_rome_day_and_ten_oclock(sessions, users):

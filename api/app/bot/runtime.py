@@ -77,6 +77,7 @@ def _outbox(bot: Bot, config: BotConfig, settings: Settings) -> OutboxDispatcher
             max_attempts=settings.BOT_OUTBOX_MAX_ATTEMPTS,
             poll_interval_s=settings.BOT_OUTBOX_POLL_INTERVAL_S,
             origin=config.origin,
+            entry_feed=settings.GROUP_ENTRY_FEED,
         ),
     )
 

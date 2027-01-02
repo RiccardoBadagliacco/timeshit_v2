@@ -9,8 +9,9 @@ from sqlalchemy.orm import Session
 
 from app import db_locks
 from app.bot import scheduler
-from app.models import Outbox, ReminderPref
+from app.models import Outbox
 from tests.bot.conftest import add_entry, add_user
+from tests.reminder_support import opted_in
 
 UTC = dt.UTC
 Sessions = Callable[[], Session]
@@ -71,7 +72,7 @@ def test_a_job_skips_its_run_while_porting_holds_the_lock_and_works_again_after(
     users = seed_players(sessions, dt.date(2027, 3, 8))
     for uid in users:
         with sessions() as session:
-            session.add(ReminderPref(user_id=uid, sunday_bulletin=True))
+            session.merge(opted_in(uid, sunday_bulletin=True))
             session.commit()
     with sessions() as session:
         session.execute(text("DELETE FROM outbox"))
@@ -105,7 +106,7 @@ def test_a_job_that_runs_holds_the_shared_lock_so_porting_has_to_wait(sessions, 
 
     for uid in users:
         with sessions() as session:
-            session.add(ReminderPref(user_id=uid, sunday_bulletin=True))
+            session.merge(opted_in(uid, sunday_bulletin=True))
             session.commit()
     monkeypatch.setattr(scheduler.bulletin_svc, "bulletin", probe)
     scheduler.sunday_bulletin(sessions, SUNDAY)
